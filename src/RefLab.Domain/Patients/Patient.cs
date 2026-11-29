@@ -72,6 +72,29 @@ public sealed class Patient
     /// <summary>The second additional-information field, added in version 2.</summary>
     public string? AdditionalInfo2 { get; private set; }
 
+    /// <summary>
+    /// The physiological condition that qualifies the reference ranges of this
+    /// patient.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Legacy evidence: the reference system resolves the range of an analyte
+    /// with a cascade whose first steps filter on <c>normalrange.pregsmok</c>,
+    /// so the physiological condition of the patient decides which band applies.
+    /// The reference system carries the condition on the result rows of the
+    /// pregnancy test rather than on the patient, and it stores the range text
+    /// of a pregnant patient in <c>pregnancy.normalrange3</c>.
+    /// </para>
+    /// <para>
+    /// Ref Lab carries the condition on the patient, because the reference
+    /// range is frozen onto the order when the test is requested and the
+    /// condition has to be known at that moment. The vocabulary of the
+    /// condition is chosen by the laboratory and is not established by the
+    /// evidence.
+    /// </para>
+    /// </remarks>
+    public string? ConditionCode { get; private set; }
+
     /// <summary>Creates a patient.</summary>
     /// <exception cref="InvalidPatientOrderException">The name is empty.</exception>
     public static Patient Create(
@@ -79,7 +102,8 @@ public sealed class Patient
         Sex sex,
         decimal? age = null,
         AgeUnit? ageUnit = null,
-        DateOnly? birthDate = null)
+        DateOnly? birthDate = null,
+        string? conditionCode = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -99,6 +123,7 @@ public sealed class Patient
             Age = age,
             AgeUnit = ageUnit,
             BirthDate = birthDate,
+            ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim(),
         };
     }
 
@@ -131,6 +156,17 @@ public sealed class Patient
 
     /// <summary>Records the patient's date of birth.</summary>
     public void SetBirthDate(DateOnly? birthDate) => BirthDate = birthDate;
+
+    /// <summary>
+    /// Records the physiological condition that qualifies the patient's
+    /// reference ranges.
+    /// </summary>
+    /// <remarks>
+    /// The condition is compared without regard to case against the condition of
+    /// a reference range.
+    /// </remarks>
+    public void SetCondition(string? conditionCode) =>
+        ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim();
 
     /// <summary>Records the patient's age as captured on the order.</summary>
     public void SetAge(decimal? age, AgeUnit? ageUnit)

@@ -93,6 +93,8 @@ internal static class ClinicalKnowledgeConfigurations
             builder.Property(range => range.PregnancySmokingFactor)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
+            builder.Property(range => range.ConditionCode).HasMaxLength(ColumnWidths.Short);
+
             builder.HasIndex(range => new { range.TestCode, range.SubGroupCode, range.SexScope });
 
             builder.OwnsOne(range => range.AgeBand, ageBand =>

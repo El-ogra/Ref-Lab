@@ -97,7 +97,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 |---|---|
 | `src/RefLab.Domain/Rules/ClinicalDerivationPolicy.cs` | اشتقاق الهيماتوكريت والنسبة والـ ISI |
 | `src/RefLab.Domain/Rules/ClinicalConstantResolver.cs` | قراءة العوامل كبيانات وقت التشغيل |
-| `src/RefLab.Domain/Rules/ReferenceRangeSelector.cs` | اختيار النطاق المرجعي الجنس/العمر |
+| `src/RefLab.Domain/Rules/ReferenceRangeSelector.cs` | اختيار النطاق المرجعي: الحالة الفيزيولوجية ثم الجنس/العمر |
 | `src/RefLab.Domain/Rules/ResultClassificationPolicy.cs` | تصنيف النتيجة (حرج/طبيعي/شاذ) |
 | `src/RefLab.Domain/Rules/CommissionCalculator.cs` | حساب عمولة الإحالة |
 | `src/RefLab.Domain/Rules/IdentifierAllocator.cs` | بناء مُعرّف الطلب (13 خانة) |
@@ -123,6 +123,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 `src/RefLab.Domain/Enums/AgeUnit.cs` ·
 `src/RefLab.Domain/Enums/AttendanceEventType.cs` ·
 `src/RefLab.Domain/Enums/RecordStatus.cs` ·
+`src/RefLab.Domain/Enums/ReferenceBandKind.cs` ·
 `src/RefLab.Domain/Enums/ReportCategory.cs` ·
 `src/RefLab.Domain/Enums/ReportHeadingMode.cs` ·
 `src/RefLab.Domain/Enums/ResultClassification.cs` ·
@@ -156,6 +157,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261110103458_InitialCreate.cs` | المخطط الكامل |
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261111083113_AddReportFooterAndLayoutText.cs` | تذييل ونص التخطيط |
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261111122338_AddReportBrandingAndSampleOrigin.cs` | العلامة التجارية + عيّنة خارج المعمل |
+| `src/RefLab.Infrastructure/Persistence/Migrations/20261129163335_AddReferenceRangePhysiologicalCondition.cs` | البُعد الفيزيولوجي والنطاق المرجعي |
 | `src/RefLab.Infrastructure/Persistence/Migrations/RefLabDbContextModelSnapshot.cs` | لقطة المخطط |
 | `src/RefLab.Infrastructure/Reports/QuestPdfReportRenderer.cs` | بناء مستند PDF |
 | `src/RefLab.Infrastructure/Reports/QuestPdfExporter.cs` | كتابة الملف + العلامة التجارية |

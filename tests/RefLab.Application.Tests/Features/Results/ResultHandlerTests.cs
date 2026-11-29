@@ -30,6 +30,55 @@ public class OrderTestsHandlerTests
     }
 
     [Fact]
+    public async Task A_condition_qualified_range_is_frozen_for_a_patient_who_carries_the_condition()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Female, age: 30m, conditionCode: "Pregnant");
+        var order = TestData.CreateOrder(patient);
+
+        host.Db.Seed(
+            patient,
+            order,
+            TestData.CreateTestDefinition(),
+            TestData.CreateReferenceRange(id: 1, low: 12m, high: 16m),
+            TestData.CreateReferenceRange(id: 2, low: 10m, high: 14m, referenceRangeType: "1", conditionCode: "Pregnant"));
+
+        await host.Sender.Send(
+            new OrderTestsCommand(order.Id, new[] { 56 }),
+            CancellationToken.None);
+
+        var snapshot = host.Db.Items<OrderTest>().Single().ReferenceSnapshot;
+
+        Assert.NotNull(snapshot);
+        Assert.Equal(10m, snapshot!.Interval.LowLimit);
+        Assert.Equal("Pregnant", snapshot.ConditionCode);
+    }
+
+    [Fact]
+    public async Task A_condition_qualified_range_does_not_apply_to_a_patient_without_the_condition()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Female, age: 30m);
+        var order = TestData.CreateOrder(patient);
+
+        host.Db.Seed(
+            patient,
+            order,
+            TestData.CreateTestDefinition(),
+            TestData.CreateReferenceRange(id: 1, low: 12m, high: 16m),
+            TestData.CreateReferenceRange(id: 2, low: 10m, high: 14m, referenceRangeType: "1", conditionCode: "Pregnant"));
+
+        await host.Sender.Send(
+            new OrderTestsCommand(order.Id, new[] { 56 }),
+            CancellationToken.None);
+
+        var snapshot = host.Db.Items<OrderTest>().Single().ReferenceSnapshot;
+
+        Assert.NotNull(snapshot);
+        Assert.Equal(12m, snapshot!.Interval.LowLimit);
+    }
+
+    [Fact]
     public async Task The_catalogue_price_is_attached_to_the_requested_test()
     {
         using var host = new ApplicationTestHost();
@@ -222,6 +271,71 @@ public class PrintResultReportHandlerTests
         await Assert.ThrowsAsync<ConflictException>(() =>
             host.Sender.Send(
                 new PrintResultReportCommand(orderTest.Id, ReportCategory.Individual, @"D:\PDF"),
+                CancellationToken.None));
+
+        Assert.Equal(0, host.Renderer.CallCount);
+    }
+
+    [Fact]
+    public async Task The_patient_result_report_carries_every_result_of_the_order_grouped_by_sub_group()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+
+        var first = TestData.CreateOrderTest(order, 56, "Hgb", 11);
+        first.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        first.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        var second = TestData.CreateOrderTest(order, 12, "Glucose", 13);
+        second.EnterResult(ResultValue.FromNumber(95m), DateTimeOffset.UtcNow, "lab.tech");
+        second.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        host.Db.Seed(patient, order, first, second);
+
+        var result = await host.Sender.Send(
+            new PrintPatientResultReportCommand(order.Id, ReportCategory.Individual, @"D:\PDF\Individual"),
+            CancellationToken.None);
+
+        Assert.Equal(1, host.Renderer.CallCount);
+        Assert.Equal(2, result.Sections.Count);
+        Assert.Equal("Hgb", result.Sections[0].Rows[0].TestName);
+        Assert.Equal("Glucose", result.Sections[1].Rows[0].TestName);
+        Assert.Equal(2, host.Db.Items<PrintAudit>().Count());
+    }
+
+    [Fact]
+    public async Task An_unreviewed_result_cannot_be_printed_on_the_patient_report()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+
+        host.Db.Seed(patient, order, orderTest);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            host.Sender.Send(
+                new PrintPatientResultReportCommand(order.Id, ReportCategory.Individual, @"D:\PDF"),
+                CancellationToken.None));
+
+        Assert.Equal(0, host.Renderer.CallCount);
+    }
+
+    [Fact]
+    public async Task An_order_without_a_result_cannot_be_printed_on_the_patient_report()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+
+        host.Db.Seed(patient, order, orderTest);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            host.Sender.Send(
+                new PrintPatientResultReportCommand(order.Id, ReportCategory.Individual, @"D:\PDF"),
                 CancellationToken.None));
 
         Assert.Equal(0, host.Renderer.CallCount);

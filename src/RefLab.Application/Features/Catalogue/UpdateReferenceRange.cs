@@ -13,7 +13,7 @@ namespace RefLab.Application.Features.Catalogue;
 /// <remarks>
 /// Legacy evidence: the vendor guide documents the capability of adding or amending the normal reference values of a test.
 /// </remarks>
-public sealed record UpdateReferenceRangeCommand(int Id, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null) : IRequest<ReferenceRangeDto>, IRequirePermission
+public sealed record UpdateReferenceRangeCommand(int Id, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? ReferenceRangeType = null, string? ConditionCode = null) : IRequest<ReferenceRangeDto>, IRequirePermission
 
 {
     /// <inheritdoc />
@@ -49,6 +49,18 @@ public sealed class UpdateReferenceRangeHandler : IRequestHandler<UpdateReferenc
             request.LowExceptionText,
             request.HighExceptionText,
             request.RangeText);
+
+        // The condition marker and the condition itself decide how the band
+        // takes part in the selection, so they are amended with the limits.
+        if (request.ReferenceRangeType is not null)
+        {
+            range.SetReferenceRangeType(request.ReferenceRangeType);
+        }
+
+        if (request.ConditionCode is not null)
+        {
+            range.SetCondition(request.ConditionCode);
+        }
 
         _unitOfWork.Update(range);
 

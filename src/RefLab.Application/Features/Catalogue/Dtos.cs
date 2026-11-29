@@ -70,7 +70,10 @@ public sealed record ReferenceRangeDto(
     string? Unit,
     decimal? LowCriticalLimit,
     decimal? HighCriticalLimit,
-    string? CriticalExceptionText)
+    string? CriticalExceptionText,
+    string? ReferenceRangeType = null,
+    string? ConditionCode = null,
+    ReferenceBandKind BandKind = ReferenceBandKind.Sex)
 {
     /// <summary>Projects a reference range onto its DTO.</summary>
     public static ReferenceRangeDto FromDomain(ReferenceRange range) =>
@@ -90,7 +93,10 @@ public sealed record ReferenceRangeDto(
             range.Interval.Unit,
             range.Interval.CriticalInterval.LowCriticalLimit,
             range.Interval.CriticalInterval.HighCriticalLimit,
-            range.Interval.CriticalInterval.CriticalExceptionText);
+            range.Interval.CriticalInterval.CriticalExceptionText,
+            range.ReferenceRangeType,
+            range.ConditionCode,
+            range.BandKind);
 }
 
 /// <summary>

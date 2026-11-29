@@ -48,7 +48,8 @@ public sealed class GetReferenceRangeForPatientHandler
             request.TestCode,
             patient.Sex,
             patient.Age ?? 0m,
-            patient.AgeUnit ?? AgeUnit.Years);
+            patient.AgeUnit ?? AgeUnit.Years,
+            patient.ConditionCode);
 
         if (selected is null)
         {

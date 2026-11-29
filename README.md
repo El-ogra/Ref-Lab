@@ -70,7 +70,7 @@ Ref Lab/
 │   │   ├── DATA-MODEL.md         The 27 tables
 │   │   ├── features/             One file per functional area (14)
 │   │   └── generated/             Machine-generated indexes — never hand-edited
-│   ├── USE_CASE_INVENTORY.md    Generated from the source — 73 use cases
+│   ├── USE_CASE_INVENTORY.md    Generated from the source — 74 use cases
 │   ├── RL-P3-Completion-Report.md
 │   ├── RL-P4-Completion-Report.md
 │   └── LOCAL_AGENT_IMPLEMENTATION_GUIDE.md
@@ -87,8 +87,8 @@ Ref Lab/
 ```
 
 **Status at commit `f4daec94396796076082442e1cdcb81917293910`:
-73 / 73 use cases implemented, 73 / 73 with a validator,
-73 / 73 covered by a test, 722 tests passing (plus 16 Presentation tests that
+74 / 74 use cases implemented, 74 / 74 with a validator,
+74 / 74 covered by a test, 741 tests passing (plus 16 Presentation tests that
 require Windows), 0 build warnings.**
 
 > The earlier figure of "70 / 70 … 535 tests" was the Phase 4 baseline of the

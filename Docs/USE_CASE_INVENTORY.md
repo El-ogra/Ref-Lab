@@ -10,12 +10,12 @@
 
 | Metric | Value |
 |---|---:|
-| Use cases implemented | **73** |
-| Commands | 48 |
+| Use cases implemented | **74** |
+| Commands | 49 |
 | Queries | 25 |
-| With a FluentValidation validator | 73 |
-| Requiring a permission | 47 |
-| Referenced by a test | 73 |
+| With a FluentValidation validator | 74 |
+| Requiring a permission | 48 |
+| Referenced by a test | 74 |
 | Feature areas | 14 |
 
 ## 2. Inventory
@@ -84,17 +84,18 @@
 | 60 | UC-060 | `GetMethodSheetQuery` | Results | Query | — | GetMethodSheetValidator | V2-REQ-039 |
 | 61 | UC-061 | `HandOverResultsCommand` | Results | Command | HandOverResults | HandOverResultsValidator | V2-REQ-018 |
 | 62 | UC-062 | `OrderTestsCommand` | Results | Command | OrderTests | OrderTestsValidator | V2-REQ-007 |
-| 63 | UC-063 | `PrintResultReportCommand` | Results | Command | PrintReports | PrintResultReportValidator | V2-REQ-041, V2-REQ-043 |
-| 64 | UC-064 | `ReviewResultCommand` | Results | Command | ReviewResults | ReviewResultValidator | V2-REQ-017 |
-| 65 | UC-065 | `CreateSendOutRequestCommand` | SendOut | Command | ManageAccounting | CreateSendOutRequestValidator | V2-REQ-024 |
-| 66 | UC-066 | `DispatchSendOutSampleCommand` | SendOut | Command | ManageAccounting | DispatchSendOutSampleValidator | V2-REQ-024 |
-| 67 | UC-067 | `GetSendOutQueueQuery` | SendOut | Query | — | GetSendOutQueueValidator | V2-REQ-024 |
-| 68 | UC-068 | `SettleSendOutSampleCommand` | SendOut | Command | ManageAccounting | SettleSendOutSampleValidator | V2-REQ-024 |
-| 69 | UC-069 | `SplitOrWithdrawSampleCommand` | SendOut | Command | ManageAccounting | SplitOrWithdrawSampleValidator | V2-REQ-061 |
-| 70 | UC-070 | `GetLaboratoryStatisticsQuery` | Statistics | Query | — | GetLaboratoryStatisticsValidator | V2-REQ-054 |
-| 71 | UC-071 | `GetPerformanceStatisticsQuery` | Statistics | Query | — | GetPerformanceStatisticsValidator | V2-REQ-055 |
-| 72 | UC-072 | `BuildPatientGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildPatientGroupWorkSheetValidator | V2-REQ-057 |
-| 73 | UC-073 | `BuildTestGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildTestGroupWorkSheetValidator | V2-REQ-058 |
+| 63 | UC-063 | `PrintPatientResultReportCommand` | Results | Command | PrintReports | PrintPatientResultReportValidator | V2-REQ-041, V2-REQ-043 |
+| 64 | UC-064 | `PrintResultReportCommand` | Results | Command | PrintReports | PrintResultReportValidator | V2-REQ-041, V2-REQ-043 |
+| 65 | UC-065 | `ReviewResultCommand` | Results | Command | ReviewResults | ReviewResultValidator | V2-REQ-017 |
+| 66 | UC-066 | `CreateSendOutRequestCommand` | SendOut | Command | ManageAccounting | CreateSendOutRequestValidator | V2-REQ-024 |
+| 67 | UC-067 | `DispatchSendOutSampleCommand` | SendOut | Command | ManageAccounting | DispatchSendOutSampleValidator | V2-REQ-024 |
+| 68 | UC-068 | `GetSendOutQueueQuery` | SendOut | Query | — | GetSendOutQueueValidator | V2-REQ-024 |
+| 69 | UC-069 | `SettleSendOutSampleCommand` | SendOut | Command | ManageAccounting | SettleSendOutSampleValidator | V2-REQ-024 |
+| 70 | UC-070 | `SplitOrWithdrawSampleCommand` | SendOut | Command | ManageAccounting | SplitOrWithdrawSampleValidator | V2-REQ-061 |
+| 71 | UC-071 | `GetLaboratoryStatisticsQuery` | Statistics | Query | — | GetLaboratoryStatisticsValidator | V2-REQ-054 |
+| 72 | UC-072 | `GetPerformanceStatisticsQuery` | Statistics | Query | — | GetPerformanceStatisticsValidator | V2-REQ-055 |
+| 73 | UC-073 | `BuildPatientGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildPatientGroupWorkSheetValidator | V2-REQ-057 |
+| 74 | UC-074 | `BuildTestGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildTestGroupWorkSheetValidator | V2-REQ-058 |
 
 ## 3. Contracts
 
@@ -109,7 +110,7 @@
 | `RunPeriodStockTakeQuery` | `(DateTimeOffset From, DateTimeOffset To, string CurrencyCode)` | `StockTakeDto` | `RunPeriodStockTakeHandler` |
 | `RunStockTakeByPhysicianOrPartyQuery` | `(DateTimeOffset From, DateTimeOffset To, string CurrencyCode, string? ReferringPartyCode = null, string? TreatingPhysicianCode = null)` | `StockTakeDto` | `RunStockTakeByPhysicianOrPartyHandler` |
 | `SetDefaultAccountTypeCommand` | `(string? AccountType = null)` | `LaboratorySettingsDto` | `SetDefaultAccountTypeHandler` |
-| `CreateReferenceRangeCommand` | `(int TestCode, string TestSimpleName, int SubGroupCode, SexScope SexScope, AgeUnit AgeUnit, decimal? AgeFrom = null, decimal? AgeTo = null, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? Unit = null)` | `ReferenceRangeDto` | `CreateReferenceRangeHandler` |
+| `CreateReferenceRangeCommand` | `(int TestCode, string TestSimpleName, int SubGroupCode, SexScope SexScope, AgeUnit AgeUnit, decimal? AgeFrom = null, decimal? AgeTo = null, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? Unit = null, string? ReferenceRangeType = null, string? ConditionCode = null)` | `ReferenceRangeDto` | `CreateReferenceRangeHandler` |
 | `CreateTestDefinitionCommand` | `(int Code, string Name, string SimpleName, int SubGroupCode, decimal PatientPrice, decimal LabPrice, decimal OtherLabPrice, string? SampleType = null, string? ArabicName = null, string? Abbreviation = null)` | `TestDefinitionDto` | `CreateTestDefinitionHandler` |
 | `CreateTestGroupCommand` | `(string Name, IReadOnlyList<int> TestCodes, string? ArabicName = null)` | `ClinicalSubGroupDto` | `CreateTestGroupHandler` |
 | `GetReferenceRangeForPatientQuery` | `(Guid PatientId, int TestCode)` | `ReferenceRangeDto` | `GetReferenceRangeForPatientHandler` |
@@ -118,7 +119,7 @@
 | `ManageAbbreviationsCommand` | `(int Id, string Text, string Meaning)` | `AbbreviationDto` | `ManageAbbreviationsHandler` |
 | `ManageClinicalSubGroupsCommand` | `(int Code, string Name, string? ArabicName = null, bool? IsDeleteProtected = null)` | `ClinicalSubGroupDto` | `ManageClinicalSubGroupsHandler` |
 | `ManageUnitsAndConversionsCommand` | `(string? UnitName = null, string? ConversionTestSimpleName = null, string? FromUnit = null, string? ToUnit = null, decimal? Factor = null, int FromDecimals = 0, int ToDecimals = 0)` | `UnitsAndConversionsDto` | `ManageUnitsAndConversionsHandler` |
-| `UpdateReferenceRangeCommand` | `(int Id, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null)` | `ReferenceRangeDto` | `UpdateReferenceRangeHandler` |
+| `UpdateReferenceRangeCommand` | `(int Id, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? ReferenceRangeType = null, string? ConditionCode = null)` | `ReferenceRangeDto` | `UpdateReferenceRangeHandler` |
 | `UpdateTestDefinitionCommand` | `(int Code, string? Name = null, string? SimpleName = null, string? Abbreviation = null, string? ArabicName = null, string? SampleType = null, string? Description = null, decimal? PatientPrice = null, decimal? LabPrice = null, decimal? OtherLabPrice = null, bool? IsActive = null)` | `TestDefinitionDto` | `UpdateTestDefinitionHandler` |
 | `ConfigureConnectionReceiptCommand` | `(string? Header = null, string? Footer = null)` | `LaboratorySettingsDto` | `ConfigureConnectionReceiptHandler` |
 | `ConfigureLaboratorySettingsCommand` | `(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null)` | `LaboratorySettingsDto` | `ConfigureLaboratorySettingsHandler` |
@@ -147,7 +148,7 @@
 | `GeneratePatientBarcodeCommand` | `(Guid OrderId)` | `BarcodeDto` | `GeneratePatientBarcodeHandler` |
 | `GetPatientHistoryQuery` | `(Guid PatientId)` | `IReadOnlyList<PatientHistoryDto>` | `GetPatientHistoryHandler` |
 | `GetPatientOrderQuery` | `(Guid OrderId)` | `PatientOrderDto` | `GetPatientOrderHandler` |
-| `RegisterPatientCommand` | `(string Name, Sex Sex, decimal? Age, AgeUnit? AgeUnit, DateOnly? BirthDate, string? Address, string? Phone, string? Mobile, string? Fax, string? Email, string? ReferringPhysicianCode, string? ReceptionNote, string CurrencyCode, bool CreateOrder, string? LegacyOrderIdentifier = null, string? ReferringPartyCode = null)` | `PatientOrderDto` | `RegisterPatientHandler` |
+| `RegisterPatientCommand` | `(string Name, Sex Sex, decimal? Age, AgeUnit? AgeUnit, DateOnly? BirthDate, string? Address, string? Phone, string? Mobile, string? Fax, string? Email, string? ReferringPhysicianCode, string? ReceptionNote, string CurrencyCode, bool CreateOrder, string? LegacyOrderIdentifier = null, string? ReferringPartyCode = null, string? ConditionCode = null)` | `PatientOrderDto` | `RegisterPatientHandler` |
 | `SearchPatientsQuery` | `(string? Name, string? Phone, PageRequest Page)` | `PagedResult<PatientDto>` | `SearchPatientsHandler` |
 | `ConfigurePrintersCommand` | `(PrinterRole Role, string? PrinterName = null)` | `LaboratorySettingsDto` | `ConfigurePrintersHandler` |
 | `ConfigureReportHeaderFooterCommand` | `(PaperSize? PaperSize = null, string? GlobalHeaderText = null, string? GlobalHeaderSecondaryText = null, string? FooterText = null)` | `LaboratorySettingsDto` | `ConfigureReportHeaderFooterHandler` |
@@ -162,6 +163,7 @@
 | `GetMethodSheetQuery` | `(int TestCode)` | `MethodSheetDto` | `GetMethodSheetHandler` |
 | `HandOverResultsCommand` | `(Guid OrderId, decimal? Amount = null, int PaymentType = 0)` | `IReadOnlyList<OrderTestDto>` | `HandOverResultsHandler` |
 | `OrderTestsCommand` | `(Guid OrderId, IReadOnlyList<int> TestCodes, IReadOnlyDictionary<int, int>? GroupMembers = null)` | `IReadOnlyList<OrderTestDto>` | `OrderTestsHandler` |
+| `PrintPatientResultReportCommand` | `(Guid OrderId, ReportCategory Category, string DestinationDirectory)` | `PatientResultReportDto` | `PrintPatientResultReportHandler` |
 | `PrintResultReportCommand` | `(Guid OrderTestId, ReportCategory Category, string DestinationDirectory)` | `PrintResultReportDto` | `PrintResultReportHandler` |
 | `ReviewResultCommand` | `(Guid OrderTestId)` | `OrderTestDto` | `ReviewResultHandler` |
 | `CreateSendOutRequestCommand` | `(Guid OrderTestId, string DestinationLabName, decimal? OutPrice = null, decimal? OutPriceBeforeDiscount = null)` | `SendOutRequestDto` | `CreateSendOutRequestHandler` |
@@ -240,6 +242,7 @@
 | `GetMethodSheetQuery` | `tests/RefLab.Application.Tests/Features/Results/ResultEntryTests.cs` |
 | `HandOverResultsCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs` |
 | `OrderTestsCommand` | `tests/RefLab.Application.Tests/Features/Results/OrderAmountsTests.cs`<br>`tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs` |
+| `PrintPatientResultReportCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs` |
 | `PrintResultReportCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs` |
 | `ReviewResultCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs` |
 | `CreateSendOutRequestCommand` | `tests/RefLab.Application.Tests/Features/SendOut/SendOutWorkflowTests.cs` |

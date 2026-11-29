@@ -106,7 +106,8 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 definition.Code,
                 patient.Sex,
                 patient.Age ?? 0m,
-                patient.AgeUnit ?? AgeUnit.Years);
+                patient.AgeUnit ?? AgeUnit.Years,
+                patient.ConditionCode);
 
             if (range is not null)
             {

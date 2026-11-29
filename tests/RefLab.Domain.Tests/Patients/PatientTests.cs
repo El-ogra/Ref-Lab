@@ -71,4 +71,22 @@ public class PatientTests
 
         Assert.Equal("PW-12", patient.ReferringPhysicianCode);
     }
+
+    [Fact]
+    public void The_physiological_condition_is_recorded_and_trimmed()
+    {
+        var patient = Patient.Create("Name", Sex.Female, 30m, AgeUnit.Years, null, "  Pregnant  ");
+
+        Assert.Equal("Pregnant", patient.ConditionCode);
+    }
+
+    [Fact]
+    public void The_physiological_condition_is_cleared_when_it_is_empty()
+    {
+        var patient = Patient.Create("Name", Sex.Female, 30m, AgeUnit.Years, null, "Pregnant");
+
+        patient.SetCondition("   ");
+
+        Assert.Null(patient.ConditionCode);
+    }
 }

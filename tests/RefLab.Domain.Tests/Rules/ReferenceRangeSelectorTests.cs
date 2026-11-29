@@ -87,4 +87,143 @@ public class ReferenceRangeSelectorTests
         Assert.Equal(2, selected[1].Id);
         Assert.Equal(1, selected[2].Id);
     }
+
+    [Fact]
+    public void A_condition_qualified_band_outranks_the_sex_scoped_band()
+    {
+        var sexScoped = CreateRange(1, SexScope.All, 0m, 120m);
+        var conditioned = CreateConditionRange(2, "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { sexScoped, conditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "Pregnant");
+
+        Assert.Equal(2, selected!.Id);
+    }
+
+    [Fact]
+    public void A_condition_qualified_band_does_not_apply_to_a_patient_without_the_condition()
+    {
+        var sexScoped = CreateRange(1, SexScope.All, 0m, 120m);
+        var conditioned = CreateConditionRange(2, "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { sexScoped, conditioned }, 56, Sex.Female, 30m, AgeUnit.Years);
+
+        Assert.Equal(1, selected!.Id);
+    }
+
+    [Fact]
+    public void A_condition_qualified_band_does_not_apply_to_a_patient_with_another_condition()
+    {
+        var sexScoped = CreateRange(1, SexScope.All, 0m, 120m);
+        var conditioned = CreateConditionRange(2, "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { sexScoped, conditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "Smoker");
+
+        Assert.Equal(1, selected!.Id);
+    }
+
+    [Fact]
+    public void A_condition_is_matched_without_regard_to_case()
+    {
+        var conditioned = CreateConditionRange(2, "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { conditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "pregnant");
+
+        Assert.Equal(2, selected!.Id);
+    }
+
+    [Fact]
+    public void A_condition_qualified_band_whose_sex_covers_the_patient_is_preferred()
+    {
+        var maleConditioned = CreateConditionRange(2, "Pregnant", SexScope.Male);
+        var femaleConditioned = CreateConditionRange(3, "Pregnant", SexScope.Female);
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { maleConditioned, femaleConditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "Pregnant");
+
+        Assert.Equal(3, selected!.Id);
+    }
+
+    [Fact]
+    public void A_condition_qualified_band_that_names_no_condition_falls_back_to_the_base_rule()
+    {
+        // The reference system filters its sex-scoped query on the sex alone,
+        // without the range marker, so a band that names no condition still
+        // answers that query. Ref Lab keeps that behaviour, so no band of an
+        // analyte is ever lost.
+        var unconditioned = ReferenceRange.Create(
+            2, 56, "Hgb", 11, SexScope.All, AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 12m, highLimit: 16m),
+            referenceRangeType: "1");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { unconditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "Pregnant");
+
+        Assert.Equal(2, selected!.Id);
+    }
+
+    [Fact]
+    public void A_sex_scoped_condition_band_does_not_apply_to_a_patient_of_the_other_sex()
+    {
+        // The legacy '3' band is answered on the sex and the condition
+        // together, so it applies only to a patient of the sex it was written
+        // for.
+        var maleConditioned = ReferenceRange.Create(
+            2, 56, "Hgb", 11, SexScope.Male,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 11m, highLimit: 15m),
+            referenceRangeType: "3",
+            conditionCode: "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { maleConditioned }, 56, Sex.Female, 30m, AgeUnit.Years, "Pregnant");
+
+        Assert.Null(selected);
+    }
+
+    [Fact]
+    public void A_sex_scoped_condition_band_applies_to_a_patient_of_that_sex()
+    {
+        var maleConditioned = ReferenceRange.Create(
+            2, 56, "Hgb", 11, SexScope.Male,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 11m, highLimit: 15m),
+            referenceRangeType: "3",
+            conditionCode: "Pregnant");
+
+        var selected = ReferenceRangeSelector.Select(
+            new[] { maleConditioned }, 56, Sex.Male, 30m, AgeUnit.Years, "Pregnant");
+
+        Assert.Equal(2, selected!.Id);
+    }
+
+    [Fact]
+    public void The_legacy_range_marker_decides_the_kind_of_band()
+    {
+        Assert.Equal(ReferenceBandKind.Condition, ReferenceRange.BandKindOf("1"));
+        Assert.Equal(ReferenceBandKind.SexCondition, ReferenceRange.BandKindOf("3"));
+        Assert.Equal(ReferenceBandKind.AgeBand, ReferenceRange.BandKindOf("2"));
+        Assert.Equal(ReferenceBandKind.Sex, ReferenceRange.BandKindOf("0"));
+        Assert.Equal(ReferenceBandKind.Sex, ReferenceRange.BandKindOf(null));
+    }
+
+    private static ReferenceRange CreateConditionRange(
+        int id,
+        string conditionCode,
+        SexScope sexScope = SexScope.All)
+    {
+        return ReferenceRange.Create(
+            id,
+            56,
+            "Hgb",
+            11,
+            sexScope,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 11m, highLimit: 15m),
+            referenceRangeType: "1",
+            conditionCode: conditionCode);
+    }
 }

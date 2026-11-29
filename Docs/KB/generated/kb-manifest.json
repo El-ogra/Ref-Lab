@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-16T17:47:13Z",
+  "generated_at": "2026-11-29T17:06:16Z",
   "generator": "scripts/kb_build.py",
-  "source_tree_fingerprint": "fcf01a5c08806c9dab84f2f3ba1a003d4c4811aada9c7025d6179eeb8007f6a7",
-  "verified_against_commit": "1a3a0281282ac66c009d013b1271986d56f39cbb",
+  "source_tree_fingerprint": "450d88df5edd30f89bedc2320070d802604c36155d0fa79c2a704e4abe713e88",
+  "verified_against_commit": "unknown",
   "counts": {
-    "source_files": 408,
-    "symbols": 475,
-    "use_cases": 73,
+    "source_files": 412,
+    "symbols": 483,
+    "use_cases": 74,
     "tables": 27,
     "screens": 14,
     "panels": 2,
@@ -40,23 +40,23 @@
       "bytes": 2147,
       "characters": 1483,
       "sha256": "043319679712e9379bd23a6194e66f33238867fae98870ecc5d810dd60eb35a1",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/ARCHITECTURE.md",
       "provenance": "curated-verified",
-      "bytes": 17573,
-      "characters": 15002,
-      "sha256": "1f2836daac2755eb842500cfcb5acf615e2ec973cf695d32ab818065abcc9d01",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 17848,
+      "characters": 15225,
+      "sha256": "f122e7329541f2abb754a8eec3ada3bc3132e974171a74c3d5607fc47d2b562b",
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/CONVENTIONS.md",
       "provenance": "curated-verified",
       "bytes": 11491,
       "characters": 8290,
-      "sha256": "f197e5948fa6e5bd8a09fc090e13c6a05d097b7fd3c563e9ad23173ca3e99387",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "sha256": "16f03cbb0ac73f3875953d2789b49924f8e8d825f157aecc8dc082620fba6b9d",
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/DATA-MODEL.md",
@@ -64,7 +64,7 @@
       "bytes": 8616,
       "characters": 6670,
       "sha256": "3962db19dd191e4227f3d0f268178605a26ad89c1d30b1cadf9c13774f2543a4",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/DOMAIN-RULES.md",
@@ -72,7 +72,7 @@
       "bytes": 10959,
       "characters": 8075,
       "sha256": "f5cbcdb529abc44beb06387e91676502f8df432a4272f22dd73c6e503195adb4",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/OPERATIONS.md",
@@ -80,15 +80,15 @@
       "bytes": 8083,
       "characters": 6219,
       "sha256": "b71992a3edde25c9306b709fae7b57686e044cd8fb1e83f7d750e4388ac18391",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/START-HERE.md",
       "provenance": "curated-verified",
-      "bytes": 9560,
-      "characters": 6892,
-      "sha256": "8c1ebcf1b6d34655402cf2bbfbcd80f39a35bd7debcb78fbd2dac94496a87c5a",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 9438,
+      "characters": 6770,
+      "sha256": "5bb2b0e47229c3a8ffaaf7f671577b5677d357f7448fcd502ebc042ee2b5e921",
+      "verified_against": "unknown"
     },
     {
       "path": "Docs/KB/history/PHASES.md",
@@ -96,7 +96,7 @@
       "bytes": 5651,
       "characters": 4092,
       "sha256": "6f6c3d60857037c3833a0c62984964d698b43f8ad2bb433497e77807280c9962",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "IDEA.md",
@@ -104,15 +104,15 @@
       "bytes": 13192,
       "characters": 13190,
       "sha256": "c8b8a9753e87f3bf675bb07b1ae0ead4534c866708a3f29d774fdd43e320810f",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "README.md",
       "provenance": "curated-verified",
-      "bytes": 15087,
-      "characters": 14434,
-      "sha256": "0b9d743db990a117888a46e33e61e7d3de4c886fa584a299d469754dd0f05f9b",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 14799,
+      "characters": 14146,
+      "sha256": "9be1a022273d1cc82857ade19392b8360c3bd6869c67635e98b3566edc829533",
+      "verified_against": "unknown"
     },
     {
       "path": "ReferenceIndex/README.md",
@@ -120,31 +120,31 @@
       "bytes": 3748,
       "characters": 2546,
       "sha256": "a366de9e338c5578a954217f77a21e3219475123d3122d7b429e29f4df248934",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "verified_against": "unknown"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_COMPLETE_INDEX.md",
       "provenance": "legacy-evidence",
-      "bytes": 36896,
-      "characters": 36411,
-      "sha256": "6fb465c75ee495cc05e019844b79d74cf2c7a2bb5febe6a49a7eed0f666fe450",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 36206,
+      "characters": 35721,
+      "sha256": "8b6d9a6100926e368810d39c1cd07092774c6bf5fae34c1df267cef90d954066",
+      "verified_against": "unknown"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_FILE_INVENTORY.csv",
       "provenance": "legacy-evidence",
-      "bytes": 78345,
-      "characters": 69810,
-      "sha256": "d85b32b47e92e8119687bf6bb1d0eaf63ad92295033b259309d15d9f8184b86c",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 78244,
+      "characters": 69709,
+      "sha256": "955d759653d7b44c528356bd13f0c49053813bc8ff81bedacc75de7779ba38e9",
+      "verified_against": "unknown"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_OPEN_ITEMS_MAP.csv",
       "provenance": "legacy-evidence",
-      "bytes": 45428,
-      "characters": 45428,
-      "sha256": "3eb0920e4dedc07e571b0975db21b37df78bdb3db6851ddce1be37988a6afcf0",
-      "verified_against": "1a3a0281282ac66c009d013b1271986d56f39cbb"
+      "bytes": 44935,
+      "characters": 44935,
+      "sha256": "10a15dca3d4a5bea31b006c3b748e5f991fde56d9613002a0c0259644b300912",
+      "verified_against": "unknown"
     }
   ],
   "feature_files": [

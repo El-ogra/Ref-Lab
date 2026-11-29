@@ -36,9 +36,10 @@ public static class TestData
         Sex sex = Sex.Male,
         decimal? age = 30m,
         AgeUnit? ageUnit = AgeUnit.Years,
-        string? mobile = "0111111111")
+        string? mobile = "0111111111",
+        string? conditionCode = null)
     {
-        var patient = Patient.Create(name, sex, age, ageUnit);
+        var patient = Patient.Create(name, sex, age, ageUnit, conditionCode: conditionCode);
         patient.UpdateContactDetails(mobile: mobile);
         return patient;
     }
@@ -113,7 +114,9 @@ public static class TestData
         int testCode = 56,
         SexScope sexScope = SexScope.All,
         decimal? low = 12m,
-        decimal? high = 16m)
+        decimal? high = 16m,
+        string? referenceRangeType = null,
+        string? conditionCode = null)
     {
         return ReferenceRange.Create(
             id,
@@ -122,7 +125,9 @@ public static class TestData
             11,
             sexScope,
             AgeBand.Create(0m, 120m, AgeUnit.Years),
-            ReferenceInterval.Create(lowLimit: low, highLimit: high));
+            ReferenceInterval.Create(lowLimit: low, highLimit: high),
+            referenceRangeType,
+            conditionCode: conditionCode);
     }
 
     /// <summary>Creates the blood-count constant group of the legacy system.</summary>

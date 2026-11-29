@@ -50,6 +50,8 @@ internal static class PatientConfigurations
             builder.Property(patient => patient.AdditionalInfo).HasMaxLength(ColumnWidths.Note);
             builder.Property(patient => patient.AdditionalInfo2).HasMaxLength(ColumnWidths.Note);
 
+            builder.Property(patient => patient.ConditionCode).HasMaxLength(ColumnWidths.Short);
+
             builder.Property(patient => patient.Age)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
@@ -188,6 +190,13 @@ internal static class PatientConfigurations
 
                 snapshot.Property(value => value.CapturedAt)
                     .HasColumnName("ReferenceSnapshot_CapturedAt");
+
+                snapshot.Property(value => value.ConditionCode)
+                    .HasMaxLength(ColumnWidths.Short)
+                    .HasColumnName("ReferenceSnapshot_ConditionCode");
+
+                snapshot.Property(value => value.BandKind)
+                    .HasColumnName("ReferenceSnapshot_BandKind");
 
                 snapshot.OwnsOne(value => value.AgeBand, ageBand =>
                     ageBand.ConfigureAgeBand("ReferenceSnapshot_AgeBand"));

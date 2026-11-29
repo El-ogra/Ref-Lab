@@ -55,12 +55,55 @@ public sealed class ReferenceRange
     /// </remarks>
     public decimal? PregnancySmokingFactor { get; private set; }
 
+    /// <summary>
+    /// The physiological condition that qualifies this band.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Legacy evidence: the reference system resolves a range with a cascade
+    /// whose first two steps filter on <c>normalrange.pregsmok</c> — a band
+    /// qualified by the patient's physiological condition outranks the band
+    /// scoped by an age window and the band scoped by the sex. The value that
+    /// the runtime compares against is supplied by the caller, so the
+    /// vocabulary of the condition is not established by the evidence.
+    /// </para>
+    /// <para>
+    /// Ref Lab therefore carries the condition as a code chosen by the
+    /// laboratory, and compares codes without regard to case. A row whose
+    /// <see cref="BandKind"/> is <see cref="ReferenceBandKind.Condition"/> and
+    /// whose condition is empty never qualifies, because a condition band
+    /// without a condition cannot be matched against a patient.
+    /// </para>
+    /// </remarks>
+    public string? ConditionCode { get; private set; }
+
     /// <summary>The limits, texts and the human-readable range of this row.</summary>
     public ReferenceInterval Interval { get; private set; } = null!;
 
     /// <summary>The reference-range type code shared with the test catalogue.</summary>
     public string? ReferenceRangeType { get; private set; }
 
+    /// <summary>
+    /// The kind of band this row represents, read from <see cref="ReferenceRangeType"/>.
+    /// </summary>
+    /// <remarks>
+    /// A row whose <c>REFRANGE</c> is empty, <c>'0'</c> or unrecognised is a
+    /// sex-scoped band, which is how the shipped rows behave.
+    /// </remarks>
+    public ReferenceBandKind BandKind => BandKindOf(ReferenceRangeType);
+
+    /// <summary>
+    /// The kind of band a <c>REFRANGE</c> code denotes.
+    /// </summary>
+    /// <param name="referenceRangeType">The legacy <c>REFRANGE</c> code.</param>
+    /// <returns>The kind of band the code denotes.</returns>
+    public static ReferenceBandKind BandKindOf(string? referenceRangeType) => referenceRangeType switch
+    {
+        "1" => ReferenceBandKind.Condition,
+        "3" => ReferenceBandKind.SexCondition,
+        "2" => ReferenceBandKind.AgeBand,
+        _ => ReferenceBandKind.Sex,
+    };
     /// <summary>Creates a reference range.</summary>
     /// <exception cref="InvalidTestDefinitionException">
     /// The test code is not positive or the analyte name is empty.
@@ -74,7 +117,8 @@ public sealed class ReferenceRange
         AgeBand ageBand,
         ReferenceInterval interval,
         string? referenceRangeType = null,
-        decimal? pregnancySmokingFactor = null)
+        decimal? pregnancySmokingFactor = null,
+        string? conditionCode = null)
     {
         if (id <= 0)
         {
@@ -105,6 +149,7 @@ public sealed class ReferenceRange
             Interval = interval,
             ReferenceRangeType = string.IsNullOrWhiteSpace(referenceRangeType) ? null : referenceRangeType.Trim(),
             PregnancySmokingFactor = pregnancySmokingFactor,
+            ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim(),
         };
     }
 
@@ -149,19 +194,80 @@ public sealed class ReferenceRange
     }
 
     /// <summary>
+    /// Records the physiological condition that qualifies this band.
+    /// </summary>
+    /// <remarks>
+    /// A condition-qualified band carries the legacy <c>REFRANGE</c> marker
+    /// <c>'1'</c> or <c>'3'</c>. Clearing the condition of a band therefore
+    /// clears the marker as well, so that the band never claims to be
+    /// condition-qualified while naming no condition.
+    /// </remarks>
+    public void SetCondition(string? conditionCode)
+    {
+        ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim();
+
+        if (ConditionCode is null && ReferenceRangeType is "1" or "3")
+        {
+            ReferenceRangeType = null;
+        }
+    }
+
+    /// <summary>
+    /// Records the legacy <c>REFRANGE</c> marker that decides how this band
+    /// takes part in the selection.
+    /// </summary>
+    /// <remarks>
+    /// The marker <c>'1'</c> or <c>'3'</c> makes the band condition-qualified.
+    /// A band that carries such a marker and names no condition never matches
+    /// a patient.
+    /// </remarks>
+    public void SetReferenceRangeType(string? referenceRangeType) =>
+        ReferenceRangeType = string.IsNullOrWhiteSpace(referenceRangeType) ? null : referenceRangeType.Trim();
+
+    /// <summary>
     /// Indicates whether this range applies to a patient of the given sex and age.
     /// </summary>
     public bool Matches(Sex sex, decimal age, AgeUnit ageUnit)
     {
-        var scopeMatches = SexScope switch
+        return SexScopeMatches(sex) && AgeBand.Contains(age, ageUnit);
+    }
+
+    /// <summary>
+    /// Indicates whether the sex scope of this range covers the given sex.
+    /// </summary>
+    public bool SexScopeMatches(Sex sex)
+    {
+        return SexScope switch
         {
             SexScope.All => true,
             SexScope.Male => sex == Sex.Male,
             SexScope.Female => sex == Sex.Female,
             _ => false,
         };
+    }
 
-        return scopeMatches && AgeBand.Contains(age, ageUnit);
+    /// <summary>
+    /// Indicates whether this range is qualified by the given physiological condition.
+    /// </summary>
+    /// <remarks>
+    /// A condition-qualified band matches when its own condition equals the
+    /// condition of the patient, compared without regard to case. A band that
+    /// declares no condition never matches, and a patient who carries no
+    /// condition never matches a condition-qualified band.
+    /// </remarks>
+    public bool MatchesCondition(string? patientConditionCode)
+    {
+        if (string.IsNullOrWhiteSpace(ConditionCode))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(patientConditionCode))
+        {
+            return false;
+        }
+
+        return string.Equals(ConditionCode, patientConditionCode.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

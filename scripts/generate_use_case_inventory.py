@@ -24,7 +24,7 @@ FEATURES = os.path.join(ROOT, "src", "RefLab.Application", "Features")
 VALIDATION = os.path.join(ROOT, "src", "RefLab.Application", "Validation")
 TESTS = os.path.join(ROOT, "tests", "RefLab.Application.Tests", "Features")
 
-EXPECTED_TOTAL = 73
+EXPECTED_TOTAL = 74
 
 # The legacy requirement each Ref Lab use case satisfies. Several legacy
 # requirements are split into more than one use case; the SMS and NATIGH.COM
@@ -53,6 +53,7 @@ LEGACY = {
     "ManageClinicalSubGroups": "V2-REQ-031",
     "CreateTestGroup": "V2-REQ-031",
     "PrintResultReport": "V2-REQ-041, V2-REQ-043", "GetPrintAuditTrail": "V2-REQ-041",
+    "PrintPatientResultReport": "V2-REQ-041, V2-REQ-043",
     "ProduceConsolidatedReport": "V2-REQ-062", "ProduceEmptyReport": "V2-REQ-063",
     "PrintPatientInvoice": "V2-REQ-042", "PrintPatientIdCard": "V2-REQ-042",
     "CustomiseReportLayout": "V2-REQ-023, V2-REQ-036",

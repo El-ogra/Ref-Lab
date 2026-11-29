@@ -122,6 +122,24 @@ public sealed class PrintResultReportValidator : AbstractValidator<PrintResultRe
 }
 
 /// <summary>
+/// Validates the request to print the result report of a patient order.
+/// </summary>
+public sealed class PrintPatientResultReportValidator : AbstractValidator<PrintPatientResultReportCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public PrintPatientResultReportValidator()
+    {
+        RuleFor(request => request.OrderId)
+            .NotEmpty()
+            .WithMessage("The order identifier is required.");
+
+        RuleFor(request => request.DestinationDirectory)
+            .NotEmpty()
+            .WithMessage("The destination directory is required.");
+    }
+}
+
+/// <summary>
 /// Validates the hand-over request.
 /// </summary>
 public sealed class HandOverResultsValidator : AbstractValidator<HandOverResultsCommand>

@@ -69,7 +69,8 @@ public class MigrationTests
         Assert.All(additive, migration =>
             Assert.True(
                 migration.EndsWith("_AddReportFooterAndLayoutText", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddReportBrandingAndSampleOrigin", StringComparison.Ordinal),
+                migration.EndsWith("_AddReportBrandingAndSampleOrigin", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddReferenceRangePhysiologicalCondition", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -110,6 +111,11 @@ public class MigrationTests
         Assert.Contains("ADD [LogoHeightPx]", script, StringComparison.Ordinal);
         Assert.Contains("ADD [HeadingMode]", script, StringComparison.Ordinal);
         Assert.Contains("ADD [SampleTakenOutsideLab]", script, StringComparison.Ordinal);
+
+        // The physiological-condition dimension of the reference range.
+        Assert.Contains("ADD [ConditionCode]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [ReferenceSnapshot_ConditionCode]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [ReferenceSnapshot_BandKind]", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -268,9 +274,10 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 3, "An additive migration is missing.");
+        Assert.True(pending.Length >= 4, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^1], StringComparison.Ordinal);
     }
 }

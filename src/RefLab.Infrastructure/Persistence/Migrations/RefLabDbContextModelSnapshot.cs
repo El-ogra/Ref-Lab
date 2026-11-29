@@ -383,6 +383,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<string>("ConditionCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<decimal?>("PregnancySmokingFactor")
                         .HasPrecision(9, 4)
                         .HasColumnType("decimal(9,4)");
@@ -1103,6 +1107,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("BirthDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("ConditionCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
@@ -1643,9 +1651,18 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("OrderTestId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<int>("BandKind")
+                                .HasColumnType("int")
+                                .HasColumnName("ReferenceSnapshot_BandKind");
+
                             b1.Property<DateTimeOffset>("CapturedAt")
                                 .HasColumnType("datetimeoffset")
                                 .HasColumnName("ReferenceSnapshot_CapturedAt");
+
+                            b1.Property<string>("ConditionCode")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("ReferenceSnapshot_ConditionCode");
 
                             b1.Property<int>("SexScope")
                                 .HasColumnType("int")

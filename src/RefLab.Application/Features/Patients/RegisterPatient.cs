@@ -39,7 +39,8 @@ public sealed record RegisterPatientCommand(
     string CurrencyCode,
     bool CreateOrder,
     string? LegacyOrderIdentifier = null,
-    string? ReferringPartyCode = null) : IRequest<PatientOrderDto>, IRequirePermission
+    string? ReferringPartyCode = null,
+    string? ConditionCode = null) : IRequest<PatientOrderDto>, IRequirePermission
 {
     /// <inheritdoc />
     public Permission Permission => Permission.RegisterPatient;
@@ -81,7 +82,8 @@ public sealed class RegisterPatientHandler : IRequestHandler<RegisterPatientComm
             request.Sex,
             request.Age,
             request.AgeUnit,
-            request.BirthDate);
+            request.BirthDate,
+            request.ConditionCode);
 
         patient.UpdateContactDetails(
             request.Address,

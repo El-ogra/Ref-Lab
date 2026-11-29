@@ -38,6 +38,17 @@ public sealed class ReferenceSnapshot
     /// <summary>The age band the snapshot was scoped to.</summary>
     public AgeBand AgeBand { get; private set; } = null!;
 
+    /// <summary>
+    /// The physiological condition the snapshot was qualified by, when the
+    /// applied band is a condition-qualified band.
+    /// </summary>
+    public string? ConditionCode { get; private set; }
+
+    /// <summary>
+    /// The kind of band the snapshot was taken from.
+    /// </summary>
+    public ReferenceBandKind BandKind { get; private set; }
+
     /// <summary>The frozen limits, texts and human-readable range.</summary>
     public ReferenceInterval Interval { get; private set; } = null!;
 
@@ -51,7 +62,9 @@ public sealed class ReferenceSnapshot
         SexScope sexScope,
         AgeBand ageBand,
         ReferenceInterval interval,
-        DateTimeOffset capturedAt)
+        DateTimeOffset capturedAt,
+        string? conditionCode = null,
+        ReferenceBandKind bandKind = ReferenceBandKind.Sex)
     {
         ArgumentNullException.ThrowIfNull(ageBand);
         ArgumentNullException.ThrowIfNull(interval);
@@ -70,6 +83,8 @@ public sealed class ReferenceSnapshot
             AgeBand = ageBand.Copy(),
             Interval = interval.Copy(),
             CapturedAt = capturedAt,
+            ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim(),
+            BandKind = bandKind,
         };
     }
 
@@ -88,6 +103,8 @@ public sealed class ReferenceSnapshot
             range.SexScope,
             range.AgeBand,
             range.Interval,
-            capturedAt);
+            capturedAt,
+            range.ConditionCode,
+            range.BandKind);
     }
 }

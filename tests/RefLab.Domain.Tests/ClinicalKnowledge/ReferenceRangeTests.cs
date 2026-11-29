@@ -137,4 +137,46 @@ public class ReferenceRangeTests
 
         Assert.Null(selected);
     }
+
+    [Fact]
+    public void A_range_records_the_condition_that_qualifies_it()
+    {
+        var range = ReferenceRange.Create(
+            1, 56, "Hgb", 11, SexScope.All,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 12m, highLimit: 16m),
+            referenceRangeType: "1",
+            conditionCode: "  Pregnant  ");
+
+        Assert.Equal("Pregnant", range.ConditionCode);
+        Assert.Equal(ReferenceBandKind.Condition, range.BandKind);
+    }
+
+    [Fact]
+    public void Clearing_the_condition_of_a_condition_qualified_range_clears_the_marker()
+    {
+        var range = ReferenceRange.Create(
+            1, 56, "Hgb", 11, SexScope.All,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 12m, highLimit: 16m),
+            referenceRangeType: "1",
+            conditionCode: "Pregnant");
+
+        range.SetCondition(null);
+
+        Assert.Null(range.ConditionCode);
+        Assert.Equal(ReferenceBandKind.Sex, range.BandKind);
+    }
+
+    [Fact]
+    public void A_range_without_a_condition_code_never_matches_a_condition()
+    {
+        var range = ReferenceRange.Create(
+            1, 56, "Hgb", 11, SexScope.All,
+            AgeBand.Create(0m, 120m, AgeUnit.Years),
+            ReferenceInterval.Create(lowLimit: 12m, highLimit: 16m));
+
+        Assert.False(range.MatchesCondition("Pregnant"));
+        Assert.False(range.MatchesCondition(null));
+    }
 }
