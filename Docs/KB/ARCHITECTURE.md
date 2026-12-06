@@ -1,7 +1,7 @@
 # ARCHITECTURE — بنية النظام وتوصيله
 
 > كيف يعمل النظام فعلاً. **ليس** دليل برمجة: هو العقد المعماري الذي يحميه
-> 18 اختبار حارس.
+> 25 اختبار حارس — منها 18 عند حدّ العرض.
 
 **المراجعة:** `f4daec94396796076082442e1cdcb81917293910` · **الدقة:** كل مسار
 ومسار في هذه الوثيقة مولّد من `Docs/KB/generated/`.
@@ -121,6 +121,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 ### 5.3 التعدادات
 
 `src/RefLab.Domain/Enums/AgeUnit.cs` ·
+`src/RefLab.Domain/Enums/ClinicalRuleStatus.cs` ·
 `src/RefLab.Domain/Enums/AttendanceEventType.cs` ·
 `src/RefLab.Domain/Enums/RecordStatus.cs` ·
 `src/RefLab.Domain/Enums/ReferenceBandKind.cs` ·
@@ -148,7 +149,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 | الملف | الدور |
 |---|---|
 | `src/RefLab.Infrastructure/InfrastructureServiceCollectionExtensions.cs` | تسجيل المحوّلات وطبقة persistence |
-| `src/RefLab.Infrastructure/Persistence/RefLabDbContext.cs` | السياق: 27 `DbSet` + 27 `Configure*()` |
+| `src/RefLab.Infrastructure/Persistence/RefLabDbContext.cs` | السياق: 28 `DbSet` + 28 `Configure*()` |
 | `src/RefLab.Infrastructure/Persistence/RefLabDbContextFactory.cs` | مصنع زمن التصميم |
 | `src/RefLab.Infrastructure/Persistence/DatabaseInitializer.cs` | **مسجَّل ولا يُحلّ أبداً** |
 | `src/RefLab.Infrastructure/Persistence/Configurations/OperationalConfigurations.cs` | إعدادات العمليات |
@@ -158,6 +159,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261111083113_AddReportFooterAndLayoutText.cs` | تذييل ونص التخطيط |
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261111122338_AddReportBrandingAndSampleOrigin.cs` | العلامة التجارية + عيّنة خارج المعمل |
 | `src/RefLab.Infrastructure/Persistence/Migrations/20261129163335_AddReferenceRangePhysiologicalCondition.cs` | البُعد الفيزيولوجي والنطاق المرجعي |
+| `src/RefLab.Infrastructure/Persistence/Migrations/20261206134727_AddPhysiologicalConditionCatalogue.cs` | جدول كتالوج الحالات الفيزيولوجية |
 | `src/RefLab.Infrastructure/Persistence/Migrations/RefLabDbContextModelSnapshot.cs` | لقطة المخطط |
 | `src/RefLab.Infrastructure/Reports/QuestPdfReportRenderer.cs` | بناء مستند PDF |
 | `src/RefLab.Infrastructure/Reports/QuestPdfExporter.cs` | كتابة الملف + العلامة التجارية |
@@ -202,7 +204,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 **العرض المادي:** لوحة المريض **عربية على اليمين (RTL)** ولوحة الكتالوج
 **إنجليزية على اليسار (LTR)** داخل النافذة نفسها.
 
-## 8. الحُرّاس المعماريون — 18 اختباراً
+## 8. الحُرّاس المعماريون — 25 اختباراً (18 منها عند حدّ العرض)
 
 `tests/RefLab.Domain.Tests/Architecture/DomainLayerBoundaryTests.cs`:
 `Domain_does_not_reference_framework_dependencies` ·

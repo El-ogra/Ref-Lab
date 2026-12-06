@@ -134,7 +134,7 @@ Login uses the `patients` operator table (`patientusname`, `grant1..grant12`, sh
 
 ## 21. Guard against cross-source confusion
 
-The local repository `C:\Users\LAP LINK\source\repos\Ref Lab` contains a **C#/.NET 8/WPF/MediatR/EF Core clean-architecture reconstruction** of the lab domain (73 use cases, 27 tables, 14 screens). It is **not** the target. Facts about `App.xaml.cs`, MediatR, QuestPDF, migrations, or DI in that repository must never be attributed to REAL LAB SYSTEM v1.605. [VERIFIED: `Docs/KB/START-HERE.md`, infrastructure audit]
+The local repository `C:\Users\LAP LINK\source\repos\Ref Lab` contains a **C#/.NET 8/WPF/MediatR/EF Core clean-architecture reconstruction** of the lab domain (79 use cases, 28 tables, 14 screens). It is **not** the target. Facts about `App.xaml.cs`, MediatR, QuestPDF, migrations, or DI in that repository must never be attributed to REAL LAB SYSTEM v1.605. [VERIFIED: `Docs/KB/START-HERE.md`, infrastructure audit]
 
 ---
 

@@ -115,8 +115,8 @@ The modern `Ref Lab` (C#/.NET 8, Clean Architecture, MediatR, EF Core 8) already
 - PBKDF2-HMAC-SHA256 (210,000 iterations, 16-byte salt, constant-time compare) replacing the clear-text `sa`/`12345678`.
 - No SMS/NATIGH/online publishing/WhatsApp/email-sending (explicitly excluded and guarded by 6+ architecture tests).
 - QuestPDF-based PDF generation replacing the external Bullzip printer dependency.
-- 27 EF Core tables, 8 FKs, 27 indexes, no seeding, one migration.
-- 73 use cases, 14 screens, 15 permissions, 4 behaviours, 18 guards.
+- 28 EF Core tables, 8 FKs, 28 indexes, no seeding, five migrations.
+- 79 use cases, 14 screens, 15 permissions, 4 behaviours, 25 guards.
 - Environment-variable-driven connection strings (`REFLAB_CONNECTION_STRING`), no `appsettings.json`.
 - Architecture boundary tests (Domain references only BCL; Application no persistence; Presentation no persistence/PDF).
 

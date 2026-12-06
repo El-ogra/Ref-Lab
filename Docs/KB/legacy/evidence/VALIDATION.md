@@ -28,7 +28,7 @@ recorded and explained in §3.
 | 11 | Document character budgets | `kb_check.py` V8 | **PASS** — all curated documents within budget, no hand-edited generated blocks |
 | 12 | Numeric claims in prose against the generated indexes | `kb_check.py` V9 | **PASS** |
 | 13 | Convention guards still exist | `kb_check.py` V10 | **PASS** — all five cited guards found |
-| 14 | Source-file and use-case coverage | `kb_check.py` V5 | **PASS** — 73 use cases, each claimed by exactly one feature file |
+| 14 | Source-file and use-case coverage | `kb_check.py` V5 | **PASS** — 79 use cases, each claimed by exactly one feature file |
 | 15 | Generated-index freshness | `kb_check.py` V3 | **FAIL — pre-existing.** See §3 |
 | 16 | Modern-side symbol existence | `kb_check.py` V2 | **PASS with 26 warnings** — all for legacy identifiers, which are expected |
 | 17 | Archive filename integrity | custom byte analysis | **DEFECT FOUND** — 47 corpus filenames carry unrecoverable byte sequences (§6.1) |
@@ -46,8 +46,8 @@ Command: `python3 scripts/kb_check.py` — run from the repository root.
 ```
 Checking the Ref Lab knowledge base...
 
-  V4  use-case drift    OK  73 use cases (48 commands, 25 queries, 14 areas)
-  V5  coverage          OK  73 use cases, each in exactly one feature file
+  V4  use-case drift    OK  79 use cases (52 commands, 27 queries, 14 areas)
+  V5  coverage          OK  79 use cases, each in exactly one feature file
   V6  broken links      OK
   V7  duplicate content OK
   V8  budgets           OK  all sizes within budget, no hand-edited blocks

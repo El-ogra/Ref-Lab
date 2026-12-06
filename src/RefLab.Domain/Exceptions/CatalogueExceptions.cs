@@ -35,6 +35,31 @@ public sealed class TestNumberImmutableException : TestCatalogueException
 }
 
 /// <summary>
+/// Raised when a clinical rule definition is created with inconsistent data.
+/// </summary>
+public sealed class InvalidClinicalRuleDefinitionException : TestCatalogueException
+{
+    /// <summary>Initialises a new exception.</summary>
+    public InvalidClinicalRuleDefinitionException(string message)
+        : base(message)
+    {
+    }
+}
+
+/// <summary>
+/// Raised when a physiological condition is created or renamed with
+/// inconsistent data.
+/// </summary>
+public sealed class InvalidPhysiologicalConditionException : TestCatalogueException
+{
+    /// <summary>Initialises a new exception.</summary>
+    public InvalidPhysiologicalConditionException(string message)
+        : base(message)
+    {
+    }
+}
+
+/// <summary>
 /// Raised when a test definition is created with inconsistent data.
 /// </summary>
 public sealed class InvalidTestDefinitionException : TestCatalogueException

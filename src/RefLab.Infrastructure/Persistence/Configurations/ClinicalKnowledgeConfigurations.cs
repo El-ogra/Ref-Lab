@@ -143,6 +143,38 @@ internal static class ClinicalKnowledgeConfigurations
         });
     }
 
+    /// <summary>
+    /// Maps the catalogue of physiological conditions.
+    /// </summary>
+    /// <remarks>
+    /// The catalogue is laboratory data, not application code: the laboratory
+    /// decides which conditions exist, and the code is the key that reference
+    /// ranges and patients name a condition by. The code is therefore unique
+    /// and is not changed once the condition exists.
+    /// </remarks>
+    public static void ConfigurePhysiologicalCondition(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<PhysiologicalCondition>(builder =>
+        {
+            builder.ToTable("PhysiologicalConditions");
+            builder.HasKey(condition => condition.Id);
+            builder.Property(condition => condition.Id).ValueGeneratedNever();
+
+            builder.Property(condition => condition.Code)
+                .HasMaxLength(ColumnWidths.Short)
+                .IsRequired();
+
+            builder.Property(condition => condition.DisplayName)
+                .HasMaxLength(ColumnWidths.Name)
+                .IsRequired();
+
+            builder.HasIndex(condition => condition.Code).IsUnique();
+            builder.HasIndex(condition => condition.SortOrder);
+        });
+    }
+
     /// <summary>Maps the measurement units.</summary>
     public static void ConfigureTestUnit(this ModelBuilder modelBuilder)
     {

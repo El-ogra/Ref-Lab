@@ -59,6 +59,9 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
     /// <summary>The clinical sub-groups.</summary>
     public DbSet<ClinicalSubGroup> ClinicalSubGroups => Set<ClinicalSubGroup>();
 
+    /// <summary>The catalogue of physiological conditions.</summary>
+    public DbSet<PhysiologicalCondition> PhysiologicalConditions => Set<PhysiologicalCondition>();
+
     /// <summary>The measurement units.</summary>
     public DbSet<TestUnit> TestUnits => Set<TestUnit>();
 
@@ -137,6 +140,7 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
         modelBuilder.ConfigureReferenceRange();
         modelBuilder.ConfigureClinicalConstant();
         modelBuilder.ConfigureClinicalSubGroup();
+        modelBuilder.ConfigurePhysiologicalCondition();
         modelBuilder.ConfigureTestUnit();
         modelBuilder.ConfigureConversionFactor();
         modelBuilder.ConfigureAbbreviation();

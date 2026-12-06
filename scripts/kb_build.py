@@ -737,15 +737,29 @@ def build_legacy_corpus_index() -> list[dict]:
 
 
 def source_fingerprint() -> str:
-    """SHA-256 over the sorted (path, size) list of every source file."""
+    """SHA-256 over the sorted (path, normalised content) list of every source file.
+
+    The content is normalised for line endings before it is hashed, so the
+    fingerprint is the same on a Windows checkout that has CRLF working-tree
+    files and on a Linux checkout that has LF ones.
+
+    Hashing the byte size alone was not enough. The size of a file changes
+    with its line endings, so the very same tree produced two different
+    fingerprints, and the generated index looked stale on every platform but
+    the one that wrote it. Hashing the content also detects a change that
+    keeps the size unchanged, which hashing the size could not.
+    """
     digest = hashlib.sha256()
     entries = []
     for path in source_files():
-        entries.append((rel(path), os.path.getsize(path)))
-    for path, size in sorted(entries):
+        with open(path, "rb") as handle:
+            data = handle.read()
+        data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        entries.append((rel(path), hashlib.sha256(data).hexdigest()))
+    for path, content_hash in sorted(entries):
         digest.update(path.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(str(size).encode("ascii"))
+        digest.update(content_hash.encode("ascii"))
         digest.update(b"\n")
     return digest.hexdigest()
 

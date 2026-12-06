@@ -90,6 +90,29 @@ public sealed class EnterResultValidator : AbstractValidator<EnterResultCommand>
 }
 
 /// <summary>
+/// Validates the combined entry of a result and the issuing of its report.
+/// </summary>
+public sealed class EnterResultAndIssueReportValidator
+    : AbstractValidator<EnterResultAndIssueReportCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public EnterResultAndIssueReportValidator()
+    {
+        RuleFor(request => request.OrderTestId)
+            .NotEmpty()
+            .WithMessage("The requested test identifier is required.");
+
+        RuleFor(request => request.Value)
+            .NotEmpty()
+            .WithMessage("The result value is required.");
+
+        RuleFor(request => request.Category)
+            .IsInEnum()
+            .WithMessage("The filing category is not known.");
+    }
+}
+
+/// <summary>
 /// Validates the result-review request.
 /// </summary>
 public sealed class ReviewResultValidator : AbstractValidator<ReviewResultCommand>

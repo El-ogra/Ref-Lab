@@ -39,7 +39,7 @@ its rationale is undocumented, state `RATIONALE NOT DOCUMENTED`.
 |---|---|---|---|---|---|---|
 | Runtime | VB6 native, `MSVBVM60.DLL` | .NET 8, WPF, MediatR, EF Core | Yes | Modern stack migration (project mandate) | `Complete_Reverse_Engineering_Reference_V1/V2` §2 | `Docs/KB/ARCHITECTURE.md` |
 | Layers | 5-layer (wrapper/identity/logic/data/behaviour) | 4-layer Clean Architecture (Domain/Application/Infrastructure/Presentation) | Yes | Clean Architecture mandate | `Complete_Reverse_Engineering_Reference_V1/V2` §2.1 | `Docs/KB/ARCHITECTURE.md` |
-| Object count | 169 (V1) / 210 (V2) VB6 objects | 73 MediatR use cases, 14 screens | Yes | Reimplementation, not port | `Complete_Reverse_Engineering_Reference_V1/V2` §2 | `Docs/KB/START-HERE.md` |
+| Object count | 169 (V1) / 210 (V2) VB6 objects | 79 MediatR use cases, 14 screens | Yes | Reimplementation, not port | `Complete_Reverse_Engineering_Reference_V1/V2` §2 | `Docs/KB/START-HERE.md` |
 | DB access | Raw SQL strings, no ORM | EF Core 8 code-first | Yes | Modern data access | `Complete_Reverse_Engineering_Reference_V1` §5.6 | `Docs/KB/DATA-MODEL.md` |
 | Seeding | (none in either) | None (`DatabaseInitializer` migrates only) | Yes | Gated migration policy | Comprehensive Local Development Environment, Tools, Runtime, and Database Infrastructure Audit.md §A.5 | Comprehensive Local Development Environment, Tools, Runtime, and Database Infrastructure Audit.md §A.5 |
 

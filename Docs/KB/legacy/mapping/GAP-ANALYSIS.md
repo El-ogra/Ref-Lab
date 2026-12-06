@@ -3,8 +3,9 @@
 **Purpose:** A technically grounded comparison of the current project against the reconstructed
 reference system, identifying what the modern system already supports, what differs, what is
 missing, and what cannot be determined from the available evidence.
-**Scope:** the modern `Ref Lab` solution at commit `e42bfca0ebad33752c383ba0e17353b78410664b`
-(4 projects, 408 source files, 73 use cases, 14 feature areas, 27 database tables) against
+**Scope:** the modern `Ref Lab` solution at commit `67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9`
+(4 projects, 429 source files, 79 use cases, 14 feature areas, 28 database tables) against
+**Re-derived:** 2026-12-06.
 **V-CD-2019 (v1.605)**, the latest identifiable reference-system version.
 **Audience:** engineers and architects planning the transformation.
 **Companion:** `mapping/TRANSFORMATION.md` (the plan) · `mapping/LEGACY-TO-MODERN.md` (the earlier,
@@ -21,13 +22,13 @@ OUTDATED · UNKNOWN / NOT VERIFIED.
 |---|---|---|
 | Solution | `RefLab.sln` — 4 `src/` projects, 5 test projects | `scripts/kb_build.py` |
 | Stack | .NET 8 / C# 12 / WPF, EF Core 8, MediatR CQRS, QuestPDF | `Directory.Build.props`, `src/` |
-| Source files | 408 (301 `src/`, 116 `tests/`, others) | `git ls-files` |
+| Source files | 429 (313 `src/`, 116 `tests/`) | `git ls-files` |
 | Symbols | 475 | `Docs/KB/generated/symbol-index.csv` |
-| Use cases | **73**, each with a handler, validator, DTO, permission and tests | `Docs/KB/generated/usecase-index.csv` |
+| Use cases | **79**, each with a handler, validator, DTO, permission and tests | `Docs/KB/generated/usecase-index.csv` |
 | Feature areas | 14 | `Docs/KB/features/` |
-| Database tables | **27** (EF Core) | `RefLabDbContext.cs` |
-| EF migrations | 3 (`InitialCreate`, `AddReportFooterAndLayoutText`, `AddReportBrandingAndSampleOrigin`) | `src/RefLab.Infrastructure/Persistence/Migrations/` |
-| Domain entities | 65 files under `RefLab.Domain` | `src/RefLab.Domain/` |
+| Database tables | **28** (EF Core) | `RefLabDbContext.cs` |
+| EF migrations | 5 (`InitialCreate`, `AddReportFooterAndLayoutText`, `AddReportBrandingAndSampleOrigin`, `AddReferenceRangePhysiologicalCondition`, `AddPhysiologicalConditionCatalogue`) | `src/RefLab.Infrastructure/Persistence/Migrations/` |
+| Domain entities | 74 files under `RefLab.Domain` | `src/RefLab.Domain/` |
 | Legacy requirement traceability | **50 distinct `V2-REQ-*`** identifiers referenced by the use-case index | `usecase-index.csv` |
 
 ---
@@ -37,11 +38,11 @@ OUTDATED · UNKNOWN / NOT VERIFIED.
 | Aspect | Legacy (v1.605) | Modern | Classification |
 |---|---|---|---|
 | Application shape | VB6 fat client, 210 objects, 8,026 methods | .NET 8 Clean Architecture, 4 layers | **DIFFERENT IMPLEMENTATION** — deliberate |
-| Data access | Jet 4 / ADO / raw SQL, 1,797 SQL statements | EF Core 8 over 27 tables, repository + unit-of-work | **DIFFERENT IMPLEMENTATION** |
+| Data access | Jet 4 / ADO / raw SQL, 1,797 SQL statements | EF Core 8 over 28 tables, repository + unit-of-work | **DIFFERENT IMPLEMENTATION** |
 | Query language | SQL + 27 Jet-4 `SHAPE` statements | LINQ / EF | **DIFFERENT IMPLEMENTATION** |
 | UI | 132 VB6 forms + 66 DataReport templates + 223 `Data\*.ini` | WPF, 14 feature areas | **DIFFERENT IMPLEMENTATION** |
 | Reporting | Bullzip PDF Printer driver + VB6 DataReports + INI templates | QuestPDF, `QuestPdfReportRenderer` | **DIFFERENT IMPLEMENTATION** — see §7.1 |
-| Schema evolution | 268 embedded DDL statements applied at start-up, partially | 3 EF migrations, **never auto-applied** (`DatabaseInitializer` is registered but never resolved) | **ALREADY ALIGNED (in intent, deliberately stricter)** |
+| Schema evolution | 268 embedded DDL statements applied at start-up, partially | 5 EF migrations, **never auto-applied** (`DatabaseInitializer` is registered but never resolved) | **ALREADY ALIGNED (in intent, deliberately stricter)** |
 | Branch model | Master + reception branches | Single site; branch position absorbed | **DIFFERENT IMPLEMENTATION — deliberate scope removal** |
 | Integration | 41 new V2 objects, `Patient Data Transport.exe` | MediatR in-process; no out-of-process transport | **PARTIALLY ALIGNED** |
 
@@ -71,12 +72,12 @@ line. That is the correct answer to the legacy failure mode and is enforced by a
 | Test order / result | `patienttest`, 46 columns, with a frozen range snapshot | `PatientOrder` + `OrderTest` + `ReferenceSnapshot` | **ALREADY ALIGNED** |
 | Range snapshot at order time | `patienttest.normalrang/lowlimit/highlimit/…` | `ReferenceSnapshot` value object | **ALREADY ALIGNED** — the mechanism is reproduced deliberately |
 | Critical limits on the range row | **Not persistable** — no `critical*` column in the live schema | `CriticalInterval` value object | **DIFFERENT IMPLEMENTATION** — the modern schema *can* store what the legacy could not |
-| `pregsmok` dimension | 852 of 852 rows populated; role unknown | Not modelled | **MISSING** — see §5.3 |
-| `REFRANGE` runtime-band marker | Present in the legacy schema; semantics unresolved | Not modelled | **MISSING** — see §5.3 |
+| `pregsmok` dimension | 852 of 852 rows populated; role unknown | **Modelled** — see §5.3 | **PARTIALLY ALIGNED** |
+| `REFRANGE` runtime-band marker | Present in the legacy schema; semantics unresolved | **Modelled** — see §5.3 | **ALREADY ALIGNED** — as a band kind |
 | `history` generic 20-column table | Present | Not modelled | **OUTDATED** — a generic EAV table is a design smell |
 | `Paste Errors` landing table | Present (V2) | Not modelled | **ALREADY ALIGNED (deliberately dropped)** |
 | Send-out | `patienttest.sentout/send/otherlabname` + `testtable.inotherlab` | `SendOutRequest` + `SampleDisposition` with a state machine | **ALREADY ALIGNED (improved)** |
-| Barcode | `patientinfo.barcode`, `testtable.barcode1..3`, `barcodes` table | `Patient` barcode fields, 24 references | **ALREADY ALIGNED** |
+| Barcode | `patientinfo.barcode`, `testtable.barcode1..3`, `barcodes` table | `PatientOrder.Barcode` — it belongs to the **order**, not the patient | **ALREADY ALIGNED** |
 | Accounting | `payment`, `wasl`, `pricelist`, `patientinfo.totalprice/discount/pricemethod` | `Payment`, `PriceList`, `CommissionCalculator` | **ALREADY ALIGNED** |
 | Print audit | `patienttest.printuser/printdate/printnum/edituser/…` | `PrintAudit` entity + `GetPrintAuditTrail` query | **ALREADY ALIGNED** |
 | Attendance | `loger` (role uncertain) | `AttendanceEntry` + `RecordAttendance` | **PARTIALLY ALIGNED** — the legacy `loger` role was never established |
@@ -122,7 +123,7 @@ re-modelling. Three consequences the blueprint in `mapping/TRANSFORMATION.md` §
 | V1-BR-037 — `Hct = Hgb × 3.3` | `ClinicalDerivationPolicy` | ALREADY ALIGNED |
 | V1-BR-038 — `Hgb%` age/sex factors | `ClinicalDerivationPolicy` | ALREADY ALIGNED |
 | V1-BR-039 — ISI from control time and concentration | `ProthrombinControlCalibration`, `ProthrombinControlPoint` | ALREADY ALIGNED |
-| V1-BR-040 — Westgard 2CV rule | `ProthrombinControlCalibration` | ALREADY ALIGNED |
+| V1-BR-040 — Westgard 2CV rule | **Registered only** — `ClinicalRuleCatalog`; no evaluation, no test | **DEFINED — NOT IMPLEMENTED** |
 | V1-BR-029 — conversions per analyte-and-unit pair | `ConversionFactor` | ALREADY ALIGNED |
 | V1-BR-013 — result comment from three sources | `OrderTest` comment + `Comment` lookup | ALREADY ALIGNED |
 | V1-BR-018 — exception text per range row | `ReferenceRange` low/high exception text | ALREADY ALIGNED |
@@ -149,16 +150,16 @@ established*. This is exactly the provenance discipline the legacy knowledge bas
 
 | # | Gap | Legacy evidence | Modern state | Impact |
 |---:|---|---|---|---|
-| G-01 | **`pregsmok` dimension** | Populated on **all 852** range rows; `04-clinical-rules.md` states it is *not documented* and is an OBSERVED data discovery | Not modelled | If it is a real clinical dimension, range selection is under-specified in the modern system. **UNKNOWN / NOT VERIFIED** whether it affects selection |
-| G-02 | **`REFRANGE` runtime-band marker** | Column present on `normalrange` and `testtable`; `'2'`-valued rows are absent from the Access mirror (C-05) | Not modelled | The modern system has no way to express "this band is selected at runtime" |
+| G-01 | **`pregsmok` dimension** | Populated on **all 852** range rows; `04-clinical-rules.md` states it is *not documented* and is an OBSERVED data discovery | **Modelled** — `ConditionCode` on range, patient and frozen snapshot; `PregnancySmokingFactor` keeps the numeric value | The dimension **does** decide the selection: the cascade filters on it and a condition band outranks the age and sex bands. Only the *vocabulary* is open |
+| G-02 | **`REFRANGE` runtime-band marker** | Column present on `normalrange` and `testtable`; `'2'`-valued rows are absent from the Access mirror (C-05) | **Modelled** — `ReferenceRangeType` → `ReferenceBandKind` | The marker is expressed as a **band kind**, not a runtime flag, and frozen onto the order: the same dimension, expressed differently — not a gap |
 | G-03 | **SMS delivery** | `SMSSender`, `SMStemplate`, `smsgroups`, `smslist`; the gateway path is reconstructed in full | **Removed from scope** — `Permission.cs` records the decision | Deliberate. If the business needs it, it must be rebuilt as a proper HTTPS client, not as browser automation |
 | G-04 | **NATIGH.COM digital delivery** | `patienttest.natighu` flag is **code-present but schema-absent** | **Removed from scope** | Deliberate; the legacy feature never worked against the shipped database |
 | G-05 | **Multi-branch** | `Branch_Data.mdb`, branch code in the identifier | **Removed from scope** | Deliberate; the position is absorbed |
 | G-06 | **Critical-value persistence on the range row** | Not persistable in the legacy live schema | Modern schema *can* store it (`CriticalInterval`) | **Improvement**, not a gap |
 | G-07 | **Method-sheet-driven critical values** | 29 `Cache\*.rtf` sheets carry per-test reference and critical values | Data must be seeded, not read at runtime | **MISSING — the seed data does not exist in the modern repository** |
-| G-08 | **Reference-range administration screen** | The manual documents the full editor, its six-band rule and its commands | Not modelled as a feature | **MISSING** — no use case administers ranges |
+| G-08 | **Reference-range administration screen** | The manual documents the full editor, its six-band rule and its commands | **Three use cases administer ranges** (UC-010/013/019); the *screen* is absent | **PARTIALLY ALIGNED** — administration exists, the screen does not |
 | G-09 | **Database maintenance / backup** | The manual documents the 8-part maintenance screen, password `123`, `Patient_yyyymmdd.bak` | Not modelled | **MISSING** — operational capability absent |
-| G-10 | **Stock-take / period reconciliation** | `«الجرد وحساب الدرج»`, F7 shortcut, `wasl`, `sharekat` | `Statistics` and `Billing` features exist, but the stock-take *reconciliation* semantics are not established | **PARTIALLY ALIGNED** |
+| G-10 | **Stock-take / period reconciliation** | `«الجرد وحساب الدرج»`, F7 shortcut, `wasl`, `sharekat` | **Two stock-take use cases** (UC-007, UC-008), both in **Billing**; *reconciliation* semantics not established | **PARTIALLY ALIGNED** |
 | G-11 | **`loger` table role** | Referenced by the legacy; the role is **never established** (attendance or audit) | `AttendanceEntry` models attendance | **UNKNOWN / NOT VERIFIED** — the modern system may have guessed |
 | G-12 | **`pricemethod` domain** | `patientinfo.pricemethod Text (10)`; C-15 remains open | `Payment`/`PriceList` exist but the legacy domain is unknown | **UNKNOWN / NOT VERIFIED** |
 | G-13 | **Remote-support tooling** | `AnyDesk`, `Supremo`, `TeamViewerQS` ship on the disc | Absent | Deliberate and desirable |
@@ -192,9 +193,9 @@ the one exception — critical-result escalation — is a gap the legacy also ha
 | Observed legacy relationships | 19 |
 | `V2-REQ-*` requirements in the V2 matrix | 72 |
 | `V2-REQ-*` identifiers referenced by the modern use-case index | **50** |
-| Modern use cases carrying a legacy requirement link | **73 of 73** |
+| Modern use cases carrying a legacy requirement link | **79 of 79** |
 
-**★ Every one of the 73 modern use cases carries a `legacy_requirement` link.** That is
+**★ Every one of the 79 modern use cases carries a `legacy_requirement` link.** That is
 unusually strong traceability and it is the foundation on which the transformation blueprint is
 built. The residual gap is that **22 of the 72 `V2-REQ-*` identifiers are not referenced by any use
 case** — either the requirement is out of scope, or it is unimplemented. `V2-REQ-*` identifiers
@@ -235,17 +236,18 @@ documentation in `src/RefLab.Domain/Enums/ReportCategory.cs` cites the legacy ev
 
 | Classification | Count | Items |
 |---|---:|---|
-| ALREADY ALIGNED | 27 | Identity, permissions, print audit, ranges, constants, conversions, catalogue, order/result lifecycle, identifier allocation, report categories, security on every measurable axis, schema-evolution posture |
-| PARTIALLY ALIGNED | 6 | Out-of-process transport, `loger` semantics, stock-take reconciliation, barcode printing, send-out state machine, attendance linkage |
-| MISSING | 9 | `pregsmok`, `REFRANGE`, method-sheet seed data, range administration screen, database maintenance/backup, SMS, NATIGH, branch model, critical-result escalation |
+| ALREADY ALIGNED | 27 | Identity, permissions, print audit, ranges, constants, conversions, catalogue, order/result lifecycle, identifier allocation, report categories, the `REFRANGE` kind, security on every measurable axis, schema-evolution posture |
+| PARTIALLY ALIGNED | 8 | Out-of-process transport, `loger` semantics, the `pregsmok` dimension, range administration, stock-take reconciliation, barcode printing, send-out state machine, attendance linkage |
+| MISSING | 7 | method-sheet seed data, database maintenance/backup, SMS, NATIGH, branch model, critical-result escalation, the range administration **screen** |
 | DIFFERENT IMPLEMENTATION | 11 | Stack, data access, query model, UI, reporting, profile-table normalisation, table naming, band-selection rule, critical-limit persistence, branch handling, database engines |
 | OUTDATED | 2 | `history` generic table, `Paste Errors` landing table |
-| UNKNOWN / NOT VERIFIED | 6 | `pricemethod` domain, `loger` role, `pregsmok` semantics, `REFRANGE` semantics, 13 `Cache\*.exe` helpers, barcode printing |
+| UNKNOWN / NOT VERIFIED | 4 | `pricemethod` domain, `loger` role, 13 `Cache\*.exe` helpers, barcode printing |
+| DEFINED ONLY — NOT IMPLEMENTED | 1 | the Westgard `2 CV` rule: registered and described, never evaluated, never tested |
 
-**Total assessed items: 61.** Of the **9 MISSING** items, **4 are deliberate scope removals** (SMS,
-NATIGH, branch, and the legacy's own broken NATIGH column), **3 are data-modelling gaps that must
-be closed before any data migration** (`pregsmok`, `REFRANGE`, method-sheet seed data), and **2 are
-genuine new capability** (range administration, database maintenance).
+**Total assessed items: 60** — the document carries **74 assessment rows**; the §8 buckets count
+*classified entries*, four double-classified. Of the **7 MISSING** items, **3 are deliberate scope
+removals** (SMS, NATIGH, branch), **1 is a data-modelling gap to be closed before any data migration**
+(the method-sheet seed data), and **2 are new capability** (the screen, database maintenance).
 
 ---
 
@@ -256,9 +258,9 @@ genuine new capability** (range administration, database maintenance).
 | Whether the 96 profile tables' semantics are fully captured by the modern model | The modern model was derived from the V2 requirements matrix, not from the 49-row analyte map; a field-by-field reconciliation has not been performed |
 | Whether the 22 unreferenced `V2-REQ-*` identifiers are out of scope or unimplemented | The requirement matrix's own status column was not cross-checked against the modern index in this pass |
 | Whether any legacy behaviour observed in a lab was reproduced | The corpus is 100 % static; no runtime observation exists for either version |
-| Whether `pregsmok` affects range selection | The legacy column is populated on every row, but no source states its use; the `SELECT` statement in `04-clinical-rules.md` does include it, which is suggestive but not decisive |
+| What the `pregsmok` **value** means | The **role** is established by the repository's own code — the cascade filters on it and a condition band outranks the age and sex bands. Open is the *vocabulary*: which conditions exist |
 | Whether `pricemethod` values are constrained | No sample of `patientinfo.pricemethod` values survives redaction; C-15 stays open |
-| Whether the 3 modern EF migrations cover everything the legacy does | The modern schema has 27 tables; the legacy has 103. The mapping is semantic, not structural, and has not been exhaustively verified |
+| Whether the 5 modern EF migrations cover everything the legacy does | The modern schema has 28 tables; the legacy has 103. The mapping is semantic, not structural, and has not been exhaustively verified |
 
 ---
 

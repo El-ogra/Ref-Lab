@@ -1,4 +1,4 @@
-# DATA-MODEL — المخطط/current 27 جدولاً
+# DATA-MODEL — المخطط/current 28 جدولاً
 
 > **المرجع:** `src/RefLab.Infrastructure/Persistence/` · **المولّد:**
 > `Docs/KB/generated/db-entity-index.csv` (الأعمدة والأدوار والمفاتيح مولّدة من الكود).
@@ -12,11 +12,11 @@
 
 ## 1. النموذج العام
 
-**27 جدولاً** موزّعة على ستّ مجموعات وظيفية. الجداول الرئيسية:
+**28 جدولاً** موزّعة على ستّ مجموعات وظيفية. الجداول الرئيسية:
 
 | المجموعة | الجداول |
 |---|---|
-| **المعرفة السريرية** | `TestDefinitions` · `ReferenceRanges` · `ClinicalConstants` · `ClinicalSubGroups` · `TestUnits` · `ConversionFactors` · `Abbreviations` · `ProthrombinControlCalibrations` |
+| **المعرفة السريرية** | `TestDefinitions` · `ReferenceRanges` · `ClinicalConstants` · `ClinicalSubGroups` · `PhysiologicalConditions` · `TestUnits` · `ConversionFactors` · `Abbreviations` · `ProthrombinControlCalibrations` |
 | **المريض** | `Patients` · `PatientOrders` · `OrderTests` · `PatientHistories` · `PatientPictures` |
 | **الفوترة** | `Payments` · `PriceLists` · `ReferringParties` · `TreatingPhysicians` |
 | **التدقيق** | `PrintAudits` · `AttendanceEntries` |
@@ -117,8 +117,10 @@ builder.OwnsOne(order => order.TotalPrice, money => money.ConfigureMoney("TotalP
 
 | الترحيل | ما يضيفه |
 |---|---|
-| `20261110103458_InitialCreate` | الجداول الـ 27 + المفاتيح الأجنبية + الفهارس |
+| `20261110103458_InitialCreate` | الجداول الـ 27 الأولى + المفاتيح الأجنبية + الفهارس |
 | `20261111083113_AddReportFooterAndLayoutText` | `LayoutText` · `ReportFooterText` |
+| `20261129163335_AddReferenceRangePhysiologicalCondition` | `ReferenceRanges.ConditionCode` · `Patients.ConditionCode` · `OrderTests.ReferenceSnapshot_BandKind` · `OrderTests.ReferenceSnapshot_ConditionCode` |
+| `20261206134727_AddPhysiologicalConditionCatalogue` | جدول `PhysiologicalConditions` — كتالوج الحالات الفيزيولوجية |
 | `20261111122338_AddReportBrandingAndSampleOrigin` | `SampleTakenOutsideLab` · `DoctorName` · `DoctorSignature` · `HeadingMode` · `LabLogoPath` · `LogoWidthPx` · `LogoHeightPx` · `ReportLogoPath` · `ThanksText` |
 
 `RefLabDbContextModelSnapshot.cs` لقطة المخطط الحالية — **تُحدَّث آلياً** مع كل ترحيل.

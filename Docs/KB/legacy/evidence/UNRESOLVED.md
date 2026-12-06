@@ -147,8 +147,8 @@ a reader of the repository alone cannot verify a V1 citation. That is a *preserv
 
 | ID | Question | Status | Affected domain |
 |---|---|---|---|
-| U-16 | Does `pregsmok` participate in reference-range selection? It is populated on all 852 rows and appears in the runtime `SELECT`, but no source states its purpose | **UNKNOWN** — clinical owner decision required | clinical, data |
-| U-17 | What does `REFRANGE` mean exactly, and why are `'2'`-valued bands absent from the Access mirror? | **UNKNOWN** | clinical, data |
+| U-16 | Does `pregsmok` participate in reference-range selection? | **RESOLVED as to the role, open as to the vocabulary.** The repository's own code documents the legacy cascade: its first two steps filter on `normalrange.pregsmok`, and a condition-qualified band outranks the age and sex bands (`ReferenceBandKind.cs`, `ReferenceRangeSelector.cs`). The modern system models it as `ConditionCode`. What stays open is which conditions the laboratory defines. | clinical, data |
+| U-17 | What does `REFRANGE` mean exactly, and why are `'2'`-valued bands absent from the Access mirror? | **RESOLVED.** The marker is the band kind: `ReferenceRange.ReferenceRangeType` maps to `ReferenceBandKind` (Condition / SexCondition / AgeBand / Sex) and is frozen onto the order. The absence of the `'2'` rows from the mirror is C-05, already resolved. | clinical, data |
 | U-18 | Does the `normalrange` row ever persist a critical limit? The live schema has no `critical*` column; the manual documents critical fields on the editor | **RESOLVED — structurally impossible.** Critical thresholds live in the `Cache\*.rtf` method sheets | clinical |
 | U-19 | What is the value domain of `patientinfo.pricemethod`? (C-15) | **OPEN** — vendor question | business, billing |
 | U-20 | Is `loger` an attendance log or a clinical audit log? | **UNKNOWN** — vendor question | business, auditing |

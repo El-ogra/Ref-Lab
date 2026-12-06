@@ -78,13 +78,18 @@ dotnet ef database update --project src/RefLab.Infrastructure/RefLab.Infrastruct
                           --startup-project src/RefLab.Infrastructure/RefLab.Infrastructure.csproj
 ```
 
-**الترحيلات الثلاثة الحالية:**
+**الترحيلات الخمسة الحالية:**
 
 | الترحيل | المحتوى |
 |---|---|
-| `20261110103458_InitialCreate` | الجداول الـ 27 + المفاتيح الأجنبية + الفهارس |
+| `20261110103458_InitialCreate` | الجداول الـ 27 الأولى + المفاتيح الأجنبية + الفهارس |
 | `20261111083113_AddReportFooterAndLayoutText` | `LayoutText` · `ReportFooterText` |
 | `20261111122338_AddReportBrandingAndSampleOrigin` | العلامة التجارية + `SampleTakenOutsideLab` + التوقيع + الشعار |
+| `20261129163335_AddReferenceRangePhysiologicalCondition` | `ReferenceRanges.ConditionCode` · `Patients.ConditionCode` · `OrderTests.ReferenceSnapshot_BandKind` · `OrderTests.ReferenceSnapshot_ConditionCode` |
+| `20261206134727_AddPhysiologicalConditionCatalogue` | جدول `PhysiologicalConditions` — كتالوج الحالات الفيزيولوجية القابل للإدارة |
+
+> **بصمة شجرة المصدر تُحسب على المحتوى بعد توحيد نهايات السطر** (CRLF إلى LF)، فهي واحدة
+> على Windows وعلى Linux، فلا يبدو الفهرس «قديماً» على أيّ نظام إلا الذي كتبه.
 
 > ❌ **لا تُعدِّل ترحيلاً مُطبَّقاً.** ❌ **لا يطبّق التطبيق الترحيل تلقائياً** —
 > `DatabaseInitializer` مسجَّل لكنه لا يُحلّ أبداً، ويحرسه اختبار.
@@ -125,7 +130,7 @@ python tools/verify_manifest.py --root <extracted-root> --manifest <manifest.md>
 | `3` | حالة استخدام بلا ربط في قاموس `LEGACY` |
 
 **عند إضافة حالة استخدام: غيّر `EXPECTED_TOTAL` وأضف الربط في `LEGACY`.**
-(حُسمت هذه الحارسة في 2026-11-14: كانت 70 بينما الكود فيه 73.)
+(حُسمت هذه الحارسة في 2026-11-14: كانت 70 بينما الكود فيه 73؛ واليوم 79.)
 
 ## 7. قيود بيئة السحابة (Linux / WSL / CI)
 

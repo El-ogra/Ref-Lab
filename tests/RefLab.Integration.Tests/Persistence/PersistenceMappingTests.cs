@@ -64,6 +64,7 @@ public sealed class PersistenceMappingTests : IClassFixture<IntegrationTestHostF
             typeof(ReferenceRange),
             typeof(ClinicalConstant),
             typeof(ClinicalSubGroup),
+            typeof(PhysiologicalCondition),
             typeof(TestUnit),
             typeof(ConversionFactor),
             typeof(Abbreviation),

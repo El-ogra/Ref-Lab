@@ -123,4 +123,4 @@ undocumented in the CHM.
 - `Docs/KB/legacy/architecture/DEPLOYMENT.md` — deployment.
 - Original source evidence: external: 09-vendor-capability-catalogue.md,
   external: Complete_Reverse_Engineering_Reference_V1.md §10, `Docs/Complete_Reverse_Engineering_Reference_V2.md` §3, §10.
-- Modern implementation: `src/RefLab.Application/Features/*` (73 use cases).
+- Modern implementation: `src/RefLab.Application/Features/*` (79 use cases).

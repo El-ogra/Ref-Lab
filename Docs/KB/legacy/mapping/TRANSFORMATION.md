@@ -75,7 +75,7 @@ for M-0.1 and M-0.2.
 
 ### M-1 — Reconcile the 22 unreferenced `V2-REQ-*` identifiers
 
-**Why.** 50 of 72 legacy requirements are referenced by the 73 modern use cases. The other 22 are
+**Why.** 50 of 72 legacy requirements are referenced by the 79 modern use cases. The other 22 are
 either out of scope or unimplemented, and nobody currently knows which.
 
 | Step | Action |

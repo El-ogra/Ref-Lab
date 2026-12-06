@@ -1241,7 +1241,7 @@ successful run would yield little (§30, item 3).
 
 | # | Question | Status |
 |---:|---|---|
-| UQ-EX-01 | What are the actual bodies of the 349 recovered procedure entry points? | **OPEN** — blocked by L-EXE-01. A targeted decompilation pass over the 349 addresses (using a working Ghidra install with sufficient memory, or a VB6-aware tool) would answer this directly. |
+| UQ-EX-01 | What are the actual bodies of the 349 recovered procedure entry points? | **CLOSED BY DECISION — not resolvable.** No further decompilation will be attempted (owner decision). The two reference-system documentation packages are accepted as the evidence for the legacy data and functions. Procedure bodies remain **not established** (L-EXE-01); any claim that depends on them stays an INFERENCE. This item is withdrawn as unresolvable, not answered. |
 | UQ-EX-02 | Which object is the startup form: `start`, `login` or `server`? | **OPEN** — the VB6 startup-form property is a runtime selection; the three candidates are evidenced, the selection is not. |
 | UQ-EX-03 | How is `patienttestgroup` reached, given that it is never named in the SQL corpus? | **OPEN** — the table name is probably composed at run time through the VB6 object layer. |
 | UQ-EX-04 | When exactly does the runtime schema migration run — at startup, on demand, or on first use of a form? | **OPEN** — the DDL statements are present; the trigger is not. |
@@ -1280,7 +1280,7 @@ successful run would yield little (§30, item 3).
 | Configuration and external resources | `COMPLETED AND VERIFIED` | §25 — 236 INI paths, printer roles, PDF paths, third-party controls |
 | Security-related observations | `COMPLETED AND VERIFIED` | EV-EXE-014, EV-EXE-001 + the live-database finding — no secret reproduced; the database-resident credential is documented |
 | Dynamic analysis | `NOT PERFORMED` | §27 — not authorised, not safe in this environment, and not required for the answered questions |
-| Decompilation | `NOT COMPLETED` | §29.1, L-EXE-01 — four documented failures; no VB6-aware decompiler available |
+| Decompilation | `NOT COMPLETED — CLOSED BY DECISION` | §29.1, L-EXE-01 — four documented failures; no VB6-aware decompiler available; no further decompilation will be attempted (owner decision) |
 | Evidence register | `COMPLETED AND VERIFIED` | §28 |
 | Reproducibility information | `COMPLETED AND VERIFIED` | §29 — scripts and hashed artefacts retained |
 | Technical limitations | `COMPLETED AND VERIFIED` | §30 — 16 limitations disclosed |

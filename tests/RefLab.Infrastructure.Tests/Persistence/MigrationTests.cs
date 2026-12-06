@@ -70,7 +70,8 @@ public class MigrationTests
             Assert.True(
                 migration.EndsWith("_AddReportFooterAndLayoutText", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddReportBrandingAndSampleOrigin", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddReferenceRangePhysiologicalCondition", StringComparison.Ordinal),
+                migration.EndsWith("_AddReferenceRangePhysiologicalCondition", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddPhysiologicalConditionCatalogue", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -193,7 +194,13 @@ public class MigrationTests
         using var context = CreateSqlServerContext();
 
         var migrator = context.GetService<IMigrator>();
-        var script = migrator.GenerateScript(fromMigration: "InitialCreate", toMigration: "0");
+        // The rollback starts from the newest migration, so that the script
+        // carries the Down() of every migration after the baseline — and
+        // therefore drops every table of the schema, including the tables the
+        // additive migrations created.
+        var migrations = context.Database.GetMigrations().ToArray();
+
+        var script = migrator.GenerateScript(fromMigration: migrations[^1], toMigration: "0");
 
         Assert.False(string.IsNullOrWhiteSpace(script));
 
@@ -209,7 +216,9 @@ public class MigrationTests
         using var context = CreateSqlServerContext();
 
         var migrator = context.GetService<IMigrator>();
-        var script = migrator.GenerateScript(fromMigration: "InitialCreate", toMigration: "0");
+        var migrations = context.Database.GetMigrations().ToArray();
+
+        var script = migrator.GenerateScript(fromMigration: migrations[^1], toMigration: "0");
 
         Assert.DoesNotContain("Branches", script, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("BranchId", script, StringComparison.OrdinalIgnoreCase);
@@ -274,10 +283,11 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 4, "An additive migration is missing.");
+        Assert.True(pending.Length >= 5, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^1], StringComparison.Ordinal);
     }
 }

@@ -1,3 +1,4 @@
+using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
 
@@ -63,4 +64,25 @@ public sealed record LaboratorySettingsDto(
             settings.ConnectionReceiptHeader,
             settings.ConnectionReceiptFooter,
             settings.Printers.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value));
+}
+
+/// <summary>
+/// A physiological condition of the laboratory's catalogue, as presented to
+/// the application layer.
+/// </summary>
+public sealed record PhysiologicalConditionDto(
+    int Id,
+    string Code,
+    string DisplayName,
+    bool IsActive,
+    int SortOrder)
+{
+    /// <summary>Projects the condition onto its DTO.</summary>
+    public static PhysiologicalConditionDto FromDomain(PhysiologicalCondition condition) =>
+        new(
+            condition.Id,
+            condition.Code,
+            condition.DisplayName,
+            condition.IsActive,
+            condition.SortOrder);
 }

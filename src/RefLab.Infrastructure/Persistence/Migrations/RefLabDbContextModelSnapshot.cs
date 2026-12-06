@@ -360,6 +360,37 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("ConversionFactors", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.PhysiologicalCondition", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("SortOrder");
+
+                    b.ToTable("PhysiologicalConditions", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.ProthrombinControlCalibration", b =>
                 {
                     b.Property<int>("Id")

@@ -66,7 +66,7 @@ public class RefLabDbContextTests
             .Distinct()
             .ToList();
 
-        Assert.Equal(27, tables.Count);
+        Assert.Equal(28, tables.Count);
 
         foreach (var expected in new[]
                  {
@@ -76,6 +76,7 @@ public class RefLabDbContextTests
                      "ReferenceRanges",
                      "ClinicalConstants",
                      "ClinicalSubGroups",
+                     "PhysiologicalConditions",
                      "TestUnits",
                      "ConversionFactors",
                      "Abbreviations",

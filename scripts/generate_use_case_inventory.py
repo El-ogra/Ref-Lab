@@ -24,7 +24,7 @@ FEATURES = os.path.join(ROOT, "src", "RefLab.Application", "Features")
 VALIDATION = os.path.join(ROOT, "src", "RefLab.Application", "Validation")
 TESTS = os.path.join(ROOT, "tests", "RefLab.Application.Tests", "Features")
 
-EXPECTED_TOTAL = 74
+EXPECTED_TOTAL = 78
 
 # The legacy requirement each Ref Lab use case satisfies. Several legacy
 # requirements are split into more than one use case; the SMS and NATIGH.COM
@@ -75,6 +75,11 @@ LEGACY = {
     "GetLaboratoryStatistics": "V2-REQ-054", "GetPerformanceStatistics": "V2-REQ-055",
     "BuildPatientGroupWorkSheet": "V2-REQ-057", "BuildTestGroupWorkSheet": "V2-REQ-058",
     "RecordAttendance": "V2-REQ-056",
+    "GetClinicalRuleDefinitions": "V2-REQ-015",
+    "CreatePhysiologicalCondition": "V2-REQ-021",
+    "UpdatePhysiologicalCondition": "V2-REQ-021",
+    "GetPhysiologicalConditions": "V2-REQ-022",
+    "EnterResultAndIssueReport": "V2-REQ-013, V2-REQ-041, V2-REQ-043",
 }
 
 RECORD = re.compile(r"public sealed record (\w+)(Command|Query)")
