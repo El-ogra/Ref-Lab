@@ -216,8 +216,29 @@ public sealed class OrderTest
     /// The clinical classification of the entered result, or
     /// <see langword="null"/> when no classification is possible.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A numeric result is classified against the reference interval that was
+    /// frozen onto the order row. A textual result is classified against the
+    /// outcome vocabulary the laboratory configured for its test, and the
+    /// interpretation is frozen onto the row when the result is entered, so that
+    /// a later change to the vocabulary never rewrites a reported result.
+    /// </para>
+    /// <para>
+    /// A textual result that the laboratory never configured a wording for is
+    /// unclassified. It is not normal and it is not abnormal: the product does
+    /// not decide what a word means.
+    /// </para>
+    /// </remarks>
     public ResultClassification? Classification =>
-        ResultClassificationPolicy.Classify(Result, ReferenceSnapshot);
+        Result is not null && !Result.IsNumeric
+            ? QualitativeClassification ?? ResultClassification.Unclassified
+            : ResultClassificationPolicy.Classify(Result, ReferenceSnapshot);
+
+    /// <summary>
+    /// The interpretation the laboratory assigned to a textual result.
+    /// </summary>
+    public ResultClassification? QualitativeClassification { get; private set; }
 
     /// <summary>The send-out settlement state.</summary>
     public SendOutState SendOutState => IsSentOut
@@ -282,7 +303,27 @@ public sealed class OrderTest
     /// <exception cref="InvalidPatientOrderException">
     /// The result has already been confirmed as reviewed.
     /// </exception>
-    public void EnterResult(ResultValue result, DateTimeOffset at, string editedBy)
+    public void EnterResult(ResultValue result, DateTimeOffset at, string editedBy) =>
+        EnterResult(result, at, editedBy, null);
+
+    /// <summary>
+    /// Enters the result value, with the interpretation of a textual result.
+    /// </summary>
+    /// <param name="result">The entered value.</param>
+    /// <param name="at">When the value was entered.</param>
+    /// <param name="editedBy">Who entered it.</param>
+    /// <param name="qualitativeClassification">
+    /// The interpretation the laboratory assigned to a textual result, when the
+    /// result is textual.
+    /// </param>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been confirmed as reviewed.
+    /// </exception>
+    public void EnterResult(
+        ResultValue result,
+        DateTimeOffset at,
+        string editedBy,
+        ResultClassification? qualitativeClassification)
     {
         ArgumentNullException.ThrowIfNull(result);
 
@@ -293,6 +334,7 @@ public sealed class OrderTest
         }
 
         Result = result;
+        QualitativeClassification = qualitativeClassification;
         IsResultFinished = true;
         RecordAmendment(editedBy, at);
     }

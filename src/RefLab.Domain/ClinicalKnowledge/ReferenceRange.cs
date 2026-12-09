@@ -9,10 +9,13 @@ namespace RefLab.Domain.ClinicalKnowledge;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Legacy evidence: <c>normalrange</c> carries 18 columns and 852 shipped rows
-/// spanning 304 analytes. The distribution by sex was <c>Male</c> 422,
-/// <c>Female</c> 421, <c>All</c> 5 and empty 4; by age unit
-/// <c>Years</c> 708, <c>Days</c> 70, <c>Mons.</c> 65 and empty 9.
+/// Legacy evidence: <c>normalrange</c> carries 18 columns and 1,152 shipped
+/// rows spanning 319 analytes. The distribution by sex is <c>Male</c> 570,
+/// <c>Female</c> 568, <c>All</c> 10 and empty 4; by age unit <c>Years</c> 821,
+/// <c>Days</c> 156, <c>Mons.</c> 161 and empty 14. The figure of 852 that
+/// appears in the earlier stage of the analysis was a schema-sample count and
+/// was withdrawn by the analysis itself; the shipped store holds 1,152 rows,
+/// which the extracted row payloads confirm.
 /// </para>
 /// <para>
 /// The selection rule among overlapping bands is <em>not established</em> in the
@@ -49,7 +52,7 @@ public sealed class ReferenceRange
     /// The pregnancy and smoking factor carried by every shipped range row.
     /// </summary>
     /// <remarks>
-    /// The column is populated on all 852 rows but its role was never traced.
+    /// The column is populated on every shipped row but its role was never traced.
     /// It is carried for fidelity and is deliberately <em>not</em> used when
     /// selecting a range.
     /// </remarks>
@@ -227,7 +230,7 @@ public sealed class ReferenceRange
     /// <summary>
     /// Indicates whether this range applies to a patient of the given sex and age.
     /// </summary>
-    public bool Matches(Sex sex, decimal age, AgeUnit ageUnit)
+    public bool Matches(Sex sex, decimal? age, AgeUnit? ageUnit)
     {
         return SexScopeMatches(sex) && AgeBand.Contains(age, ageUnit);
     }
@@ -268,6 +271,31 @@ public sealed class ReferenceRange
         }
 
         return string.Equals(ConditionCode, patientConditionCode.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Whether this range carries the same clinical content as another one.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Two bands that apply to the same patient equally and carry the same
+    /// limits are the same band in two rows, and the choice between them costs
+    /// nothing. Two bands that carry different limits are not, and the choice
+    /// between them is a clinical decision that the laboratory has to make.
+    /// </para>
+    /// </remarks>
+    /// <param name="other">The other range.</param>
+    /// <returns><see langword="true"/> when both carry the same content.</returns>
+    public bool HasSameContentAs(ReferenceRange other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        return Interval.LowLimit == other.Interval.LowLimit &&
+               Interval.HighLimit == other.Interval.HighLimit &&
+               string.Equals(Interval.RangeText, other.Interval.RangeText, StringComparison.Ordinal) &&
+               string.Equals(Interval.Unit, other.Interval.Unit, StringComparison.Ordinal) &&
+               string.Equals(Interval.LowExceptionText, other.Interval.LowExceptionText, StringComparison.Ordinal) &&
+               string.Equals(Interval.HighExceptionText, other.Interval.HighExceptionText, StringComparison.Ordinal);
     }
 
     /// <summary>

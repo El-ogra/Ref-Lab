@@ -61,7 +61,7 @@ public sealed record ReferenceRangeDto(
     SexScope SexScope,
     decimal? AgeFrom,
     decimal? AgeTo,
-    AgeUnit AgeUnit,
+    AgeUnit? AgeUnit,
     decimal? LowLimit,
     decimal? HighLimit,
     string? LowExceptionText,

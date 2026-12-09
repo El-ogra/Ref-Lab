@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.Audit}"
+            <TextBlock Text="{DynamicResource Screen.Audit}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -21,8 +21,8 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <DockPanel Margin="8">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-                    <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
-                    <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordAttendanceCommand}" />
+                    <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                    <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordAttendanceCommand}" />
                 </StackPanel>
 
                 <Grid>
@@ -32,17 +32,17 @@
                     </Grid.ColumnDefinitions>
                     <DataGrid Grid.Column="0" Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding PrintAudits}" Margin="0,0,4,0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.SequenceNumber}" Binding="{Binding SequenceNumber}" Width="110" />
-                            <DataGridTextColumn Header="{StaticResource Column.Operator}" Binding="{Binding Operator}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.PrintedAt}" Binding="{Binding PrintedAt}" Width="140" />
-                            <DataGridTextColumn Header="{StaticResource Column.Category}" Binding="{Binding Category}" Width="100" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SequenceNumber}" Binding="{Binding SequenceNumber}" Width="110" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding Operator}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.PrintedAt}" Binding="{Binding PrintedAt}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Category}" Binding="{Binding Category}" Width="100" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <DataGrid Grid.Column="1" Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Attendance}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Operator}" Binding="{Binding OperatorName}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.EventType}" Binding="{Binding EventType}" Width="120" />
-                            <DataGridTextColumn Header="{StaticResource Column.OccurredAt}" Binding="{Binding OccurredAt}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding OperatorName}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.EventType}" Binding="{Binding EventType}" Width="120" />
+                            <DataGridTextColumn Header="{DynamicResource Column.OccurredAt}" Binding="{Binding OccurredAt}" Width="140" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

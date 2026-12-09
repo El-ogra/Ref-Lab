@@ -18,7 +18,7 @@
     -->
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.Reception}"
+            <TextBlock Text="{DynamicResource Screen.Reception}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -28,18 +28,18 @@
         <!-- The period -->
         <Border DockPanel.Dock="Top" Style="{StaticResource PanelStyle}">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{StaticResource Field.From}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
                 <DatePicker Style="{StaticResource LabDatePickerStyle}"
                             SelectedDate="{Binding From}" />
-                <TextBlock Text="{StaticResource Field.To}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 <DatePicker Style="{StaticResource LabDatePickerStyle}"
                             SelectedDate="{Binding To}" />
                 <CheckBox Style="{StaticResource LabCheckBoxStyle}"
-                          Content="{StaticResource Panel.OpenCasesOnly}"
+                          Content="{DynamicResource Panel.OpenCasesOnly}"
                           IsChecked="{Binding OpenOnly}"
                           VerticalAlignment="Center"
                           Margin="12,0,0,0" />
-                <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
             </StackPanel>
         </Border>
 
@@ -54,7 +54,7 @@
             <Border Grid.Column="0" Style="{StaticResource PanelStyle}">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorderStyle}">
-                        <TextBlock Text="{StaticResource Panel.Cases}"
+                        <TextBlock Text="{DynamicResource Panel.Cases}"
                                    Style="{StaticResource BaseTextStyle}"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource FieldLabelBrush}"
@@ -64,13 +64,13 @@
                               ItemsSource="{Binding Cases}"
                               SelectedItem="{Binding SelectedCase, Mode=TwoWay}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding PatientName}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding LegacyIdentifier}" Width="140" />
-                            <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding Status}" Width="90" />
-                            <DataGridTextColumn Header="{StaticResource Column.Requested}" Binding="{Binding RequestedTestCount}" Width="70" />
-                            <DataGridTextColumn Header="{StaticResource Column.Reviewed}" Binding="{Binding ReviewedTestCount}" Width="70" />
-                            <DataGridTextColumn Header="{StaticResource Column.HandedOver}" Binding="{Binding HandedOverTestCount}" Width="80" />
-                            <DataGridTextColumn Header="{StaticResource Column.NextAction}" Binding="{Binding NextAction}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding PatientName}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding LegacyIdentifier}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding Status}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Requested}" Binding="{Binding RequestedTestCount}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Reviewed}" Binding="{Binding ReviewedTestCount}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.HandedOver}" Binding="{Binding HandedOverTestCount}" Width="80" />
+                            <DataGridTextColumn Header="{DynamicResource Column.NextAction}" Binding="{Binding NextAction}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -80,7 +80,7 @@
             <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorderStyle}">
-                        <TextBlock Text="{StaticResource Panel.PrintAuditTrail}"
+                        <TextBlock Text="{DynamicResource Panel.PrintAuditTrail}"
                                    Style="{StaticResource BaseTextStyle}"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource FieldLabelBrush}"
@@ -88,10 +88,10 @@
                     </Border>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding AuditTrail}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Operator}" Binding="{Binding Operator}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.PrintedAt}" Binding="{Binding PrintedAt}" Width="150" />
-                            <DataGridTextColumn Header="{StaticResource Column.SequenceNumber}" Binding="{Binding SequenceNumber}" Width="90" />
-                            <DataGridTextColumn Header="{StaticResource Column.Category}" Binding="{Binding Category}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding Operator}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.PrintedAt}" Binding="{Binding PrintedAt}" Width="150" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SequenceNumber}" Binding="{Binding SequenceNumber}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Category}" Binding="{Binding Category}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

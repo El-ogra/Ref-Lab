@@ -200,6 +200,32 @@ public sealed class LaboratorySettings
     /// <summary>The identifier of the singleton settings record.</summary>
     public const int SingletonId = 1;
 
+    /// <summary>
+    /// The currency an installation falls back to when it has not chosen one.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The reference catalogue is priced in Egyptian pounds, and an
+    /// installation that carries that catalogue without configuring a currency
+    /// of its own has to keep the currency its existing orders are in. The
+    /// fallback is therefore that currency, and it is only a fallback: the
+    /// currency of the laboratory is a setting the laboratory chooses.
+    /// </para>
+    /// </remarks>
+    public const string FallbackCurrencyCode = "EGP";
+
+    /// <summary>
+    /// The currency the laboratory bills in.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// It is a setting of the laboratory and not of the product. A new order
+    /// takes the currency of this setting, and the operator can still change
+    /// the currency of an individual order.
+    /// </para>
+    /// </remarks>
+    public string DefaultCurrencyCode { get; private set; } = FallbackCurrencyCode;
+
     /// <summary>Creates the laboratory settings.</summary>
     /// <exception cref="InvalidPatientOrderException">A margin is negative.</exception>
     public static LaboratorySettings Create()
@@ -307,6 +333,30 @@ public sealed class LaboratorySettings
 
     /// <summary>Sets the default account type applied to new orders.</summary>
     public void SetDefaultAccountType(string? accountType) => DefaultAccountType = Normalize(accountType);
+
+    /// <summary>
+    /// Sets the currency the laboratory bills in.
+    /// </summary>
+    /// <param name="currencyCode">The currency code, three letters.</param>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The currency code is empty or is not three letters.
+    /// </exception>
+    public void SetDefaultCurrencyCode(string currencyCode)
+    {
+        if (string.IsNullOrWhiteSpace(currencyCode))
+        {
+            throw new InvalidPatientOrderException("The currency of the laboratory is required.");
+        }
+
+        var code = currencyCode.Trim().ToUpperInvariant();
+
+        if (code.Length != 3 || !code.All(char.IsLetter))
+        {
+            throw new InvalidPatientOrderException("The currency of the laboratory must be three letters.");
+        }
+
+        DefaultCurrencyCode = code;
+    }
 
     /// <summary>Sets the header and footer of the connection receipt.</summary>
     public void SetConnectionReceipt(string? header, string? footer)

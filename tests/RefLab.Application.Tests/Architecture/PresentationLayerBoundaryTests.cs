@@ -393,18 +393,65 @@ public class PresentationLayerBoundaryTests
     }
 
     /// <summary>
-    /// The Arabic and the English resource dictionaries use disjoint key sets,
-    /// so a surface always renders in the language it was designed for.
+    /// The Arabic dictionary is an overlay on the English one.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The English dictionary is the base of the interface and carries every
+    /// label of the application. The Arabic dictionary carries the Arabic
+    /// wording of the labels that have an approved Arabic wording, and it
+    /// carries the patient-facing Arabic vocabulary under the <c>Ar.</c>
+    /// namespace.
+    /// </para>
+    /// <para>
+    /// A key of the overlay that is not a key of the base would be a caption
+    /// that the interface shows in Arabic and in nothing else, so the overlay
+    /// may only carry keys the base also carries.
+    /// </para>
+    /// </remarks>
     [Fact]
-    public void The_arabic_and_english_dictionaries_use_disjoint_key_sets()
+    public void The_arabic_overlay_only_carries_keys_the_english_dictionary_carries()
     {
         var english = ExtractResourceKeys(ReadRepositoryFile(Path.Combine("src", PresentationProject, "Resources", "Strings.xaml")));
         var arabic = ExtractResourceKeys(ReadRepositoryFile(Path.Combine("src", PresentationProject, "Resources", "Strings.ar.xaml")));
 
         Assert.NotEmpty(english);
         Assert.NotEmpty(arabic);
-        Assert.Empty(english.Intersect(arabic, StringComparer.Ordinal));
+
+        var overlay = arabic.Where(key => !key.StartsWith("Ar.", StringComparison.Ordinal)).ToArray();
+
+        Assert.NotEmpty(overlay);
+
+        var unknown = overlay.Where(key => !english.Contains(key, StringComparer.Ordinal)).ToArray();
+
+        Assert.True(
+            unknown.Length == 0,
+            "The Arabic dictionary carries keys that the English dictionary does not: " +
+            string.Join(", ", unknown));
+    }
+
+    /// <summary>
+    /// Every label of the interface is bound to a resource, so that it changes
+    /// with the language of the workstation.
+    /// </summary>
+    [Fact]
+    public void Every_label_of_the_interface_is_bound_to_a_dynamic_resource()
+    {
+        var english = ExtractResourceKeys(ReadRepositoryFile(Path.Combine("src", PresentationProject, "Resources", "Strings.xaml")));
+
+        foreach (var file in PresentationSourceFiles().Where(path => path.EndsWith(".xaml", StringComparison.Ordinal)))
+        {
+            var text = ReadFile(file);
+
+            foreach (Match match in Regex.Matches(text, @"\{StaticResource\s+([^}\s]+)\}"))
+            {
+                var key = match.Groups[1].Value;
+
+                Assert.False(
+                    english.Contains(key, StringComparer.Ordinal),
+                    $"{file} binds the label {key} as a static resource, so it would not change with the language.");
+            }
+        }
     }
 
     /// <summary>

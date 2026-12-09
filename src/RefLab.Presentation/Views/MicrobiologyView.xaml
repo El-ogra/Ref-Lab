@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.Microbiology}"
+            <TextBlock Text="{DynamicResource Screen.Microbiology}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -20,53 +20,53 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <TabControl Margin="8">
-                <TabItem Header="{StaticResource Panel.Cultures}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.Cultures}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="220" Text="{Binding CultureId, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="220" Text="{Binding Organism, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AddSusceptibilityCommand}" />
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordCultureCommand}" />
-                            <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCulturesCommand}" />
+                            <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AddSusceptibilityCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordCultureCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCulturesCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Cultures}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding CultureId}" Width="120" />
-                                <DataGridTextColumn Header="{StaticResource Column.Organism}" Binding="{Binding Organism}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Date}" Binding="{Binding RequestDate}" Width="140" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding CultureId}" Width="120" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Organism}" Binding="{Binding Organism}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding RequestDate}" Width="140" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.Antibiotics}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.Antibiotics}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="160" Text="{Binding AntibioticSymbol, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveAntibioticCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveAntibioticCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Antibiotics}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Symbol}" Binding="{Binding Symbol}" Width="120" />
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding ScientificName}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Symbol}" Binding="{Binding Symbol}" Width="120" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding ScientificName}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.Farms}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.Farms}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="180" Text="{Binding FarmName, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="140" Text="{Binding IssuedAmount, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="140" Text="{Binding ReceivedAmount, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveFarmResultCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveFarmResultCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding FarmTransactions}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding FarmName}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Date}" Binding="{Binding TransactionDate}" Width="140" />
-                                <DataGridTextColumn Header="{StaticResource Column.Amount}" Binding="{Binding IssuedAmount}" Width="100" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding FarmName}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding TransactionDate}" Width="140" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding IssuedAmount}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>

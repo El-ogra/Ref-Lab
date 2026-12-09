@@ -28,16 +28,16 @@
               SelectedItem="{Binding SelectedTest, Mode=TwoWay}"
               AutoGenerateColumns="False">
         <DataGrid.Columns>
-            <DataGridTextColumn Header="{StaticResource Column.TestAbbreviation}" Binding="{Binding TestSimpleName}" Width="140" />
-            <DataGridTextColumn Header="{StaticResource Column.Result}" Binding="{Binding ResultText}" Width="110" />
-            <DataGridTextColumn Header="{StaticResource Column.Unit}" Binding="{Binding TestUnit}" Width="90" />
-            <DataGridTextColumn Header="{StaticResource Column.LowOrHigh}" Binding="{Binding LowHighFlag}" Width="70"
+            <DataGridTextColumn Header="{DynamicResource Column.TestAbbreviation}" Binding="{Binding TestSimpleName}" Width="140" />
+            <DataGridTextColumn Header="{DynamicResource Column.Result}" Binding="{Binding ResultText}" Width="110" />
+            <DataGridTextColumn Header="{DynamicResource Column.Unit}" Binding="{Binding TestUnit}" Width="90" />
+            <DataGridTextColumn Header="{DynamicResource Column.LowOrHigh}" Binding="{Binding LowHighFlag}" Width="70"
                                 ElementStyle="{StaticResource LabFlagCellStyle}" />
-            <DataGridTextColumn Header="{StaticResource Column.NormalRange}" Binding="{Binding NormalRangeText}" Width="150"
+            <DataGridTextColumn Header="{DynamicResource Column.NormalRange}" Binding="{Binding NormalRangeText}" Width="150"
                                 ElementStyle="{StaticResource LabRangeCellStyle}" />
-            <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding ClassificationText}" Width="110" />
-            <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding State}" Width="90" />
-            <DataGridTextColumn Header="{StaticResource Column.Amount}" Binding="{Binding Price}" Width="90" />
+            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding ClassificationText}" Width="110" />
+            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding State}" Width="90" />
+            <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Price}" Width="90" />
         </DataGrid.Columns>
     </DataGrid>
 </UserControl>

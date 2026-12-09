@@ -1,0 +1,1152 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using RefLab.Domain.ClinicalKnowledge;
+using RefLab.Domain.Enums;
+using RefLab.Domain.ValueObjects;
+
+namespace RefLab.Infrastructure.Persistence.Seeding;
+
+/// <summary>
+/// How one catalogue fared.
+/// </summary>
+/// <param name="Received">Records the seeder was given.</param>
+/// <param name="Eligible">Records that could be carried into the laboratory database.</param>
+/// <param name="Seeded">Records written.</param>
+/// <param name="AlreadyPresent">Records left alone because the laboratory already holds that key.</param>
+/// <param name="Rejected">Records that could not be carried and were not written.</param>
+public sealed record ClinicalCatalogueCounts(
+    int Received,
+    int Eligible,
+    int Seeded,
+    int AlreadyPresent,
+    int Rejected);
+
+/// <summary>
+/// A record whose key already exists in the laboratory database but whose
+/// content differs from the carried content.
+/// </summary>
+/// <param name="Catalogue">The catalogue the record belongs to.</param>
+/// <param name="Key">The key that already exists.</param>
+/// <param name="Difference">What differs, in plain words.</param>
+public sealed record ClinicalSeedConflict(string Catalogue, string Key, string Difference)
+{
+    /// <summary>
+    /// The names of the fields that differ.
+    /// </summary>
+    /// <remarks>
+    /// A conflict that says only that "something" differs cannot be acted on.
+    /// The laboratory has to know <em>which</em> field of the record it already
+    /// holds differs from the carried content, so that it can decide whether the
+    /// laboratory's own value or the carried one is the right one.
+    /// </remarks>
+    public IReadOnlyList<string> Fields { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>
+/// A record the seeder refused to carry.
+/// </summary>
+/// <param name="Catalogue">The catalogue the record belongs to.</param>
+/// <param name="Key">The key of the refused record.</param>
+/// <param name="Reason">Why it was refused.</param>
+public sealed record ClinicalSeedRejection(string Catalogue, string Key, string Reason);
+
+/// <summary>
+/// The outcome of a catalogue seeding run.
+/// </summary>
+public sealed record ClinicalCatalogueSeedReport(
+    ClinicalCatalogueCounts SubGroups,
+    ClinicalCatalogueCounts Tests,
+    ClinicalCatalogueCounts ReferenceRanges,
+    ClinicalCatalogueCounts Units,
+    ClinicalCatalogueCounts Conversions,
+    ClinicalCatalogueCounts Abbreviations,
+    ClinicalCatalogueCounts Constants,
+    IReadOnlyList<ClinicalSeedConflict> Conflicts,
+    IReadOnlyList<ClinicalSeedRejection> Rejections,
+    IReadOnlyList<string> Warnings)
+{
+    /// <summary>
+    /// What the source held before anything was carried forward.
+    /// </summary>
+    /// <remarks>
+    /// These are <em>extraction</em> statistics, not the outcome of the run. They
+    /// are kept apart from the counts above so that a reader never mistakes the
+    /// size of the source for the number of records the seeder wrote.
+    /// </remarks>
+    public ClinicalCatalogueSourceSummary? Source { get; init; }
+}
+
+/// <summary>
+/// Writes the clinical catalogue into the laboratory database.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Seeding the catalogue is a gated operation, exactly like applying a
+/// migration: the laboratory owner decides when it runs and reads the report
+/// it produces. The application never calls it at start-up.
+/// </para>
+/// <para>
+/// The run is idempotent. A record whose key is already present is left alone,
+/// so the operation can be repeated after an interrupted run without
+/// duplicating anything. A record whose key is present but whose content
+/// differs is <b>not</b> overwritten and is <b>not</b> treated as an ordinary
+/// duplicate: it is reported as a conflict for the laboratory to resolve.
+/// </para>
+/// <para>
+/// Nothing is invented. A record that cannot be carried faithfully is rejected,
+/// counted and named, rather than being silently dropped or silently altered.
+/// </para>
+/// <para>
+/// A dry run writes nothing and leaves nothing behind. It does not register a
+/// single entity with the change tracker, so a dry run can never be committed
+/// by accident afterwards.
+/// </para>
+/// </remarks>
+public sealed class ClinicalCatalogueSeeder
+{
+    private readonly RefLabDbContext _context;
+
+    /// <summary>Initialises a new seeder.</summary>
+    /// <param name="context">The context to seed.</param>
+    public ClinicalCatalogueSeeder(RefLabDbContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _context = context;
+    }
+
+    /// <summary>Writes the catalogue.</summary>
+    /// <param name="seed">The catalogue to write.</param>
+    /// <param name="dryRun">
+    /// When true the run computes what it would do and writes nothing. Nothing is
+    /// registered with the change tracker either, so the run leaves no pending
+    /// entity change that a later save could commit.
+    /// </param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The reconciliation report.</returns>
+    public async Task<ClinicalCatalogueSeedReport> SeedAsync(
+        ClinicalCatalogueSeed seed,
+        bool dryRun = false,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(seed);
+
+        var conflicts = new List<ClinicalSeedConflict>();
+        var rejections = new List<ClinicalSeedRejection>();
+        var warnings = new List<string>();
+
+        var existingSubGroups = await _context.ClinicalSubGroups
+            .Select(g => new { g.Code, g.Name, g.ArabicName })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingTests = await _context.TestDefinitions
+            .Select(t => new
+            {
+                t.Code,
+                t.Name,
+                t.SimpleName,
+                t.SubGroupCode,
+                t.PatientPrice,
+                t.LabPrice,
+                t.OtherLabPrice,
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingRanges = await _context.ReferenceRanges
+            .Select(r => new
+            {
+                r.Id,
+                r.TestCode,
+                r.TestSimpleName,
+                r.SexScope,
+                r.Interval.LowLimit,
+                r.Interval.HighLimit,
+                r.Interval.RangeText,
+                r.Interval.Unit,
+                r.ReferenceRangeType,
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingUnits = await _context.TestUnits
+            .Select(u => new { u.Id, u.Name })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingConversions = await _context.ConversionFactors
+            .Select(c => new { c.TestSimpleName, c.FromUnit, c.ToUnit, c.Factor, c.FromDecimals, c.ToDecimals })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingAbbreviations = await _context.Abbreviations
+            .Select(a => new { a.Id, a.Text, a.Meaning })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingConstants = await _context.ClinicalConstants
+            .Select(c => new { c.GroupName, c.Values })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var subGroupByCode = existingSubGroups.ToDictionary(row => row.Code);
+        var testByCode = existingTests.ToDictionary(row => row.Code);
+        var rangeById = existingRanges.ToDictionary(row => row.Id);
+        var unitById = existingUnits.ToDictionary(row => row.Id);
+        var abbreviationById = existingAbbreviations.ToDictionary(row => row.Id);
+
+        var conversionByKey = new Dictionary<(string, string, string), (decimal Factor, int FromDecimals, int ToDecimals)>();
+        foreach (var row in existingConversions)
+        {
+            conversionByKey[(row.TestSimpleName, row.FromUnit, row.ToUnit)] =
+                (row.Factor, row.FromDecimals, row.ToDecimals);
+        }
+
+        var constantByGroup = existingConstants.ToDictionary(row => row.GroupName, row => row.Values);
+
+        var subGroupsSeeded = 0;
+        var testsSeeded = 0;
+        var rangesSeeded = 0;
+        var unitsSeeded = 0;
+        var conversionsSeeded = 0;
+        var abbreviationsSeeded = 0;
+        var constantsSeeded = 0;
+
+        var subGroupsPresent = 0;
+        var testsPresent = 0;
+        var rangesPresent = 0;
+        var unitsPresent = 0;
+        var conversionsPresent = 0;
+        var abbreviationsPresent = 0;
+        var constantsPresent = 0;
+
+        var subGroupsRejected = 0;
+        var testsRejected = 0;
+        var rangesRejected = 0;
+        var rangesWithUnresolvedUnit = 0;
+        var unitsRejected = 0;
+        var conversionsRejected = 0;
+        var abbreviationsRejected = 0;
+        var constantsRejected = 0;
+
+        var rejectedRangeIds = new List<int>();
+        var rejectedTestCodes = new List<int>();
+        var rejectedUnitIds = new List<int>();
+        var rejectedAbbreviationIds = new List<int>();
+        var rejectedGroupNames = new List<string>();
+
+        var knownTestCodes = seed.Tests.Select(t => t.Code).ToHashSet();
+
+        // The keys the carried content uses. A key that occurs twice inside the
+        // carried content cannot be written twice: the second occurrence is
+        // refused and reported, rather than being written and failing the save
+        // with a duplicate-key error.
+        var carriedSubGroupCodes = new HashSet<int>();
+        var carriedTestCodes = new HashSet<int>();
+        var carriedRangeIds = new HashSet<int>();
+        var carriedUnitIds = new HashSet<int>();
+        var carriedAbbreviationIds = new HashSet<int>();
+        var carriedConversionKeys = new HashSet<(string, string, string)>();
+        var carriedConstantGroups = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var row in seed.SubGroups)
+        {
+            if (!carriedSubGroupCodes.Add(row.Code))
+            {
+                subGroupsRejected++;
+                rejections.Add(new ClinicalSeedRejection(
+                    "Clinical sub-groups",
+                    row.Code.ToString(CultureInfo.InvariantCulture),
+                    "the carried content holds this code more than once"));
+                continue;
+            }
+
+            if (subGroupByCode.TryGetValue(row.Code, out var existing))
+            {
+                subGroupsPresent++;
+
+                var differing = new List<string>();
+
+                if (!string.Equals(existing.Name, row.Name, StringComparison.Ordinal))
+                {
+                    differing.Add("Name");
+                }
+
+                if (!string.Equals(existing.ArabicName, row.ArabicName, StringComparison.Ordinal))
+                {
+                    differing.Add("ArabicName");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Clinical sub-groups",
+                        row.Code.ToString(CultureInfo.InvariantCulture),
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: field == "Name" ? existing.Name : (existing.ArabicName ?? "nothing"),
+                                    Carried: field == "Name" ? row.Name : (row.ArabicName ?? "nothing")))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var subGroup = ClinicalSubGroup.Create(
+                row.Code,
+                row.Name,
+                row.ArabicName,
+                row.IsDeleteProtected);
+
+            if (!dryRun)
+            {
+                _context.ClinicalSubGroups.Add(subGroup);
+            }
+
+            subGroupsSeeded++;
+        }
+
+        foreach (var row in seed.Tests)
+        {
+            if (!carriedTestCodes.Add(row.Code))
+            {
+                testsRejected++;
+                rejectedTestCodes.Add(row.Code);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Tests",
+                    row.Code.ToString(CultureInfo.InvariantCulture),
+                    "the carried content holds this code more than once"));
+                continue;
+            }
+
+            if (testByCode.TryGetValue(row.Code, out var existing))
+            {
+                testsPresent++;
+
+                var differing = new List<string>();
+
+                if (!string.Equals(existing.Name, row.Name, StringComparison.Ordinal))
+                {
+                    differing.Add("Name");
+                }
+
+                if (!string.Equals(existing.SimpleName, row.SimpleName, StringComparison.Ordinal))
+                {
+                    differing.Add("SimpleName");
+                }
+
+                if (existing.SubGroupCode != row.SubGroupCode)
+                {
+                    differing.Add("SubGroupCode");
+                }
+
+                if (existing.PatientPrice != row.PatientPrice)
+                {
+                    differing.Add("PatientPrice");
+                }
+
+                if (existing.LabPrice != row.LabPrice)
+                {
+                    differing.Add("LabPrice");
+                }
+
+                if (existing.OtherLabPrice != row.OtherLabPrice)
+                {
+                    differing.Add("OtherLabPrice");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Tests",
+                        row.Code.ToString(CultureInfo.InvariantCulture),
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: field switch
+                                    {
+                                        "Name" => existing.Name,
+                                        "SimpleName" => existing.SimpleName,
+                                        "PatientPrice" => existing.PatientPrice.ToString(CultureInfo.InvariantCulture),
+                                        "LabPrice" => existing.LabPrice.ToString(CultureInfo.InvariantCulture),
+                                        "OtherLabPrice" => existing.OtherLabPrice.ToString(CultureInfo.InvariantCulture),
+                                        _ => existing.SubGroupCode.ToString(CultureInfo.InvariantCulture),
+                                    },
+                                    Carried: field switch
+                                    {
+                                        "Name" => row.Name,
+                                        "SimpleName" => row.SimpleName,
+                                        "PatientPrice" => row.PatientPrice.ToString(CultureInfo.InvariantCulture),
+                                        "LabPrice" => row.LabPrice.ToString(CultureInfo.InvariantCulture),
+                                        "OtherLabPrice" => row.OtherLabPrice.ToString(CultureInfo.InvariantCulture),
+                                        _ => row.SubGroupCode.ToString(CultureInfo.InvariantCulture),
+                                    }))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var definition = TestDefinition.Create(
+                row.Code,
+                row.Name,
+                row.SimpleName,
+                row.SubGroupCode,
+                row.ArrangementNumber);
+
+            definition.UpdateDetails(
+                row.SimpleName,
+                row.Abbreviation,
+                null,
+                row.SampleType,
+                row.Description,
+                row.Effect,
+                row.Usage);
+
+            definition.SetArabicName(row.ArabicName);
+            definition.UpdatePrices(row.PatientPrice, row.LabPrice, row.OtherLabPrice);
+            definition.ConfigureSendOut(row.IsSendOut, row.OtherLabName);
+
+            if (!row.IsActive)
+            {
+                definition.Deactivate();
+            }
+
+            if (!dryRun)
+            {
+                _context.TestDefinitions.Add(definition);
+            }
+
+            testsSeeded++;
+        }
+
+        foreach (var row in seed.ReferenceRanges)
+        {
+            if (!carriedRangeIds.Add(row.Id))
+            {
+                rangesRejected++;
+                rejectedRangeIds.Add(row.Id);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Reference ranges",
+                    row.Id.ToString(CultureInfo.InvariantCulture),
+                    "the carried content holds this identifier more than once"));
+                continue;
+            }
+
+            if (row.TestCode is null || !knownTestCodes.Contains(row.TestCode.Value))
+            {
+                rangesRejected++;
+                rejectedRangeIds.Add(row.Id);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Reference ranges",
+                    row.Id.ToString(CultureInfo.InvariantCulture),
+                    "the range names no test that the carried catalogue contains"));
+                continue;
+            }
+
+            // The age unit of a range is established only when the source
+            // established the age window it belongs to. A row whose window is
+            // absent, or is the empty window the legacy columns hold when no
+            // window was recorded, is carried forward with no unit at all: it
+            // is inert, it never matches a patient, and it says why.
+            var windowEstablished = row.AgeFrom.HasValue &&
+                                  row.AgeTo.HasValue &&
+                                  row.AgeFrom.Value != row.AgeTo.Value;
+
+            AgeUnit? ageUnit = null;
+
+            if (windowEstablished)
+            {
+                // A unit the domain does not know cannot be compared with the
+                // age of a patient, because the unit of the patient's age is
+                // not established either. Such a row is refused rather than
+                // being given a unit it does not carry.
+                if (!TryMapAgeUnit(row.AgeUnit, out var mapped))
+                {
+                    rangesRejected++;
+                    rejectedRangeIds.Add(row.Id);
+                    rejections.Add(new ClinicalSeedRejection(
+                        "Reference ranges",
+                        row.Id.ToString(CultureInfo.InvariantCulture),
+                        $"the age unit '{row.AgeUnit}' is not one of Years, Months or Days"));
+                    continue;
+                }
+
+                ageUnit = mapped;
+            }
+            else
+            {
+                rangesWithUnresolvedUnit++;
+            }
+
+            if (rangeById.TryGetValue(row.Id, out var existing))
+            {
+                rangesPresent++;
+
+                var differing = new List<string>();
+
+                if (existing.TestCode != row.TestCode.Value)
+                {
+                    differing.Add("TestCode");
+                }
+
+                if (!string.Equals(existing.TestSimpleName, row.TestSimpleName, StringComparison.Ordinal))
+                {
+                    differing.Add("TestSimpleName");
+                }
+
+                if (existing.SexScope != MapSexScope(row.SexScope))
+                {
+                    differing.Add("SexScope");
+                }
+
+                if (existing.LowLimit != row.LowLimit)
+                {
+                    differing.Add("LowLimit");
+                }
+
+                if (existing.HighLimit != row.HighLimit)
+                {
+                    differing.Add("HighLimit");
+                }
+
+                if (!string.Equals(existing.RangeText, row.RangeText, StringComparison.Ordinal))
+                {
+                    differing.Add("RangeText");
+                }
+
+                if (!string.Equals(existing.Unit, row.Unit, StringComparison.Ordinal))
+                {
+                    differing.Add("Unit");
+                }
+
+                if (!string.Equals(existing.ReferenceRangeType, row.ReferenceRangeType, StringComparison.Ordinal))
+                {
+                    differing.Add("ReferenceRangeType");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Reference ranges",
+                        row.Id.ToString(CultureInfo.InvariantCulture),
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: DescribeRangeField(
+                                        field,
+                                        existing.TestCode,
+                                        existing.TestSimpleName,
+                                        existing.SexScope,
+                                        existing.LowLimit,
+                                        existing.HighLimit,
+                                        existing.RangeText,
+                                        existing.Unit,
+                                        existing.ReferenceRangeType),
+                                    Carried: DescribeRangeField(field, row)))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var range = ReferenceRange.Create(
+                row.Id,
+                row.TestCode.Value,
+                row.TestSimpleName,
+                row.SubGroupCode,
+                MapSexScope(row.SexScope),
+                AgeBand.Create(row.AgeFrom, row.AgeTo, ageUnit),
+                ReferenceInterval.Create(
+                    row.LowLimit,
+                    row.HighLimit,
+                    row.LowExceptionText,
+                    row.HighExceptionText,
+                    row.LowComment,
+                    row.HighComment,
+                    row.RangeText,
+                    row.Unit),
+                row.ReferenceRangeType,
+                row.PregnancySmokingFactor,
+                row.ConditionCode);
+
+            if (!dryRun)
+            {
+                _context.ReferenceRanges.Add(range);
+            }
+
+            rangesSeeded++;
+        }
+
+        foreach (var row in seed.Units)
+        {
+            if (!carriedUnitIds.Add(row.Id))
+            {
+                unitsRejected++;
+                rejectedUnitIds.Add(row.Id);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Units of measurement",
+                    row.Id.ToString(CultureInfo.InvariantCulture),
+                    "the carried content holds this identifier more than once"));
+                continue;
+            }
+
+            if (unitById.TryGetValue(row.Id, out var existing))
+            {
+                unitsPresent++;
+
+                if (!string.Equals(existing.Name, row.Name, StringComparison.Ordinal))
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Units of measurement",
+                        row.Id.ToString(CultureInfo.InvariantCulture),
+                        DescribeDifference(("Name", existing.Name, row.Name)))
+                    {
+                        Fields = new[] { "Name" },
+                    });
+                }
+
+                continue;
+            }
+
+            var unit = TestUnit.Create(row.Id, row.Name);
+
+            if (!dryRun)
+            {
+                _context.TestUnits.Add(unit);
+            }
+
+            unitsSeeded++;
+        }
+
+        foreach (var row in seed.Conversions)
+        {
+            var key = (row.TestSimpleName, row.FromUnit, row.ToUnit);
+
+            if (!carriedConversionKeys.Add(key))
+            {
+                conversionsRejected++;
+                rejections.Add(new ClinicalSeedRejection(
+                    "Conversion factors",
+                    DescribeConversion(row.TestSimpleName, row.FromUnit, row.ToUnit),
+                    "the carried content holds this conversion more than once"));
+                continue;
+            }
+
+            if (conversionByKey.TryGetValue(key, out var existing))
+            {
+                conversionsPresent++;
+
+                var differing = new List<string>();
+
+                if (existing.Factor != row.Factor)
+                {
+                    differing.Add("Factor");
+                }
+
+                if (existing.FromDecimals != row.FromDecimals)
+                {
+                    differing.Add("FromDecimals");
+                }
+
+                if (existing.ToDecimals != row.ToDecimals)
+                {
+                    differing.Add("ToDecimals");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Conversion factors",
+                        DescribeConversion(row.TestSimpleName, row.FromUnit, row.ToUnit),
+                        "the laboratory holds the factor " + existing.Factor.ToString(CultureInfo.InvariantCulture) +
+                        " with " + existing.FromDecimals + " and " + existing.ToDecimals + " decimals" +
+                        " and the carried content holds the factor " + row.Factor.ToString(CultureInfo.InvariantCulture) +
+                        " with " + row.FromDecimals + " and " + row.ToDecimals + " decimals" +
+                        " (" + string.Join(", ", differing) + ")")
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var conversion = ConversionFactor.Create(
+                row.TestSimpleName,
+                row.FromUnit,
+                row.ToUnit,
+                row.Factor,
+                row.FromDecimals,
+                row.ToDecimals);
+
+            if (!dryRun)
+            {
+                _context.ConversionFactors.Add(conversion);
+            }
+
+            conversionsSeeded++;
+        }
+
+        foreach (var row in seed.Abbreviations)
+        {
+            if (!carriedAbbreviationIds.Add(row.Id))
+            {
+                abbreviationsRejected++;
+                rejectedAbbreviationIds.Add(row.Id);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Abbreviations",
+                    row.Id.ToString(CultureInfo.InvariantCulture),
+                    "the carried content holds this identifier more than once"));
+                continue;
+            }
+
+            if (abbreviationById.TryGetValue(row.Id, out var existing))
+            {
+                abbreviationsPresent++;
+
+                var differing = new List<string>();
+
+                if (!string.Equals(existing.Text, row.Abbreviation, StringComparison.Ordinal))
+                {
+                    differing.Add("Abbreviation");
+                }
+
+                if (!string.Equals(existing.Meaning, row.Meaning, StringComparison.Ordinal))
+                {
+                    differing.Add("Meaning");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Abbreviations",
+                        row.Id.ToString(CultureInfo.InvariantCulture),
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: field == "Abbreviation" ? existing.Text : existing.Meaning,
+                                    Carried: field == "Abbreviation" ? row.Abbreviation : row.Meaning))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var abbreviation = Abbreviation.Create(row.Id, row.Abbreviation, row.Meaning);
+
+            if (!dryRun)
+            {
+                _context.Abbreviations.Add(abbreviation);
+            }
+
+            abbreviationsSeeded++;
+        }
+
+        foreach (var row in seed.Constants)
+        {
+            if (!carriedConstantGroups.Add(row.GroupName))
+            {
+                constantsRejected++;
+                rejectedGroupNames.Add(row.GroupName);
+                rejections.Add(new ClinicalSeedRejection(
+                    "Clinical constants",
+                    row.GroupName,
+                    "the carried content holds this group more than once"));
+                continue;
+            }
+
+            if (constantByGroup.TryGetValue(row.GroupName, out var existing))
+            {
+                constantsPresent++;
+
+                var differing = new List<string>();
+
+                for (var slot = 1; slot <= ClinicalConstant.SlotCount; slot++)
+                {
+                    var held = slot <= existing.Count ? existing[slot - 1] : null;
+                    var carried = slot <= row.Values.Count ? row.Values[slot - 1] : null;
+
+                    if (!string.Equals(held, carried, StringComparison.Ordinal))
+                    {
+                        differing.Add("Slot" + slot.ToString(CultureInfo.InvariantCulture));
+                    }
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Clinical constants",
+                        row.GroupName,
+                        "the laboratory holds " + DescribeConstants(existing) +
+                        " and the carried content holds " + DescribeConstants(row.Values) +
+                        " (" + string.Join(", ", differing) + ")")
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var constant = ClinicalConstant.Create(row.GroupName, row.Values.ToArray());
+
+            if (!dryRun)
+            {
+                _context.ClinicalConstants.Add(constant);
+            }
+
+            constantsSeeded++;
+        }
+
+        warnings.AddRange(Describe(
+            seed,
+            rangesRejected,
+            rejectedRangeIds,
+            rangesWithUnresolvedUnit,
+            testsRejected,
+            rejectedTestCodes,
+            unitsRejected,
+            rejectedUnitIds,
+            abbreviationsRejected,
+            rejectedAbbreviationIds,
+            constantsRejected,
+            rejectedGroupNames));
+
+        if (!dryRun)
+        {
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return new ClinicalCatalogueSeedReport(
+            new ClinicalCatalogueCounts(
+                seed.SubGroups.Count,
+                seed.SubGroups.Count - subGroupsRejected,
+                subGroupsSeeded,
+                subGroupsPresent,
+                subGroupsRejected),
+            new ClinicalCatalogueCounts(
+                seed.Tests.Count,
+                seed.Tests.Count - testsRejected,
+                testsSeeded,
+                testsPresent,
+                testsRejected),
+            new ClinicalCatalogueCounts(
+                seed.ReferenceRanges.Count,
+                seed.ReferenceRanges.Count - rangesRejected,
+                rangesSeeded,
+                rangesPresent,
+                rangesRejected),
+            new ClinicalCatalogueCounts(
+                seed.Units.Count,
+                seed.Units.Count - unitsRejected,
+                unitsSeeded,
+                unitsPresent,
+                unitsRejected),
+            new ClinicalCatalogueCounts(
+                seed.Conversions.Count,
+                seed.Conversions.Count - conversionsRejected,
+                conversionsSeeded,
+                conversionsPresent,
+                conversionsRejected),
+            new ClinicalCatalogueCounts(
+                seed.Abbreviations.Count,
+                seed.Abbreviations.Count - abbreviationsRejected,
+                abbreviationsSeeded,
+                abbreviationsPresent,
+                abbreviationsRejected),
+            new ClinicalCatalogueCounts(
+                seed.Constants.Count,
+                seed.Constants.Count - constantsRejected,
+                constantsSeeded,
+                constantsPresent,
+                constantsRejected),
+            conflicts,
+            rejections,
+            warnings)
+        {
+            Source = seed.SourceSummary,
+        };
+    }
+
+    private static SexScope MapSexScope(string value) => value switch
+    {
+        "Male" => SexScope.Male,
+        "Female" => SexScope.Female,
+        _ => SexScope.All,
+    };
+
+    /// <summary>
+    /// Maps the age unit of a carried range onto the unit of the domain.
+    /// </summary>
+    /// <param name="value">The age unit as it was carried.</param>
+    /// <param name="unit">The unit of the domain, when the carried value is one the domain knows.</param>
+    /// <returns>
+    /// <see langword="true"/> when the carried unit is one the domain knows;
+    /// <see langword="false"/> when it is empty or unrecognised.
+    /// </returns>
+    /// <remarks>
+    /// An empty or an unrecognised age unit is <b>not</b> read as years. A range
+    /// that carries no unit cannot be compared with the age of a patient, whose
+    /// own unit is not established either, and reading it as years would put an
+    /// infant band on an adult. Such a range is refused by the caller and
+    /// reported.
+    /// </remarks>
+    public static bool TryMapAgeUnit(string? value, out AgeUnit unit)
+    {
+        unit = AgeUnit.Years;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        switch (value.Trim())
+        {
+            case "Years":
+                unit = AgeUnit.Years;
+                return true;
+            case "Months":
+                unit = AgeUnit.Months;
+                return true;
+            case "Days":
+                unit = AgeUnit.Days;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Everything the laboratory should look at before it relies on the
+    /// content, in plain words.
+    /// </summary>
+    private static IEnumerable<string> Describe(
+        ClinicalCatalogueSeed seed,
+        int rangesRejected,
+        IReadOnlyList<int> rejectedRangeIds,
+        int rangesWithUnresolvedUnit,
+        int testsRejected,
+        IReadOnlyList<int> rejectedTestCodes,
+        int unitsRejected,
+        IReadOnlyList<int> rejectedUnitIds,
+        int abbreviationsRejected,
+        IReadOnlyList<int> rejectedAbbreviationIds,
+        int constantsRejected,
+        IReadOnlyList<string> rejectedGroupNames)
+    {
+        if (rangesRejected > 0)
+        {
+            yield return $"{rangesRejected} reference ranges were not written. Their identifiers are {DescribeIdentifiers(rejectedRangeIds)}. A range is refused when it names no test that the catalogue contains, when the carried content holds its identifier more than once, or when its age unit is neither years, months nor days.";
+        }
+
+        if (rangesWithUnresolvedUnit > 0)
+        {
+            yield return $"{rangesWithUnresolvedUnit} reference ranges carry an age window the source never recorded, so they are carried forward with no age unit at all. A band with no unit matches no patient, and the laboratory has to say what the window means before the range can be used.";
+        }
+
+        if (testsRejected > 0)
+        {
+            yield return $"{testsRejected} tests were not written. Their codes are {DescribeIdentifiers(rejectedTestCodes)}. A test is refused when the carried content holds its code more than once.";
+        }
+
+        if (unitsRejected > 0)
+        {
+            yield return $"{unitsRejected} units of measurement were not written. Their identifiers are {DescribeIdentifiers(rejectedUnitIds)}. A unit is refused when the carried content holds its identifier more than once.";
+        }
+
+        if (abbreviationsRejected > 0)
+        {
+            yield return $"{abbreviationsRejected} abbreviations were not written. Their identifiers are {DescribeIdentifiers(rejectedAbbreviationIds)}. An abbreviation is refused when the carried content holds its identifier more than once.";
+        }
+
+        if (constantsRejected > 0)
+        {
+            yield return $"{constantsRejected} clinical constant groups were not written: {string.Join(", ", rejectedGroupNames)}. A group is refused when the carried content holds it more than once.";
+        }
+
+        var unnamedSubGroups = seed.SubGroups.Count(g => string.IsNullOrWhiteSpace(g.ArabicName));
+        if (unnamedSubGroups > 0)
+        {
+            yield return $"{unnamedSubGroups} clinical sub-groups carry no Arabic name. The sub-group name appears on the request form, the work sheet and the printed report, so these have to come from the laboratory's own terminology.";
+        }
+
+        var namedTests = seed.Tests.Count(t => !string.IsNullOrWhiteSpace(t.ArabicName));
+        yield return $"{namedTests} of {seed.Tests.Count} tests carry an Arabic name. The rest inherit the English name, which is not an Arabic translation.";
+
+        var inheritedNames = seed.Tests.Count(t => !t.NameWasExplicit);
+        yield return $"{inheritedNames} tests carry no explicit English name in the reference catalogue; their name is the analyte name, which is the label the laboratory works with and the key the conversion factors use.";
+
+        var conditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "1");
+        if (conditionBands > 0)
+        {
+            yield return $"{conditionBands} reference ranges carry the condition marker of the reference catalogue but no condition code. Such a band answers the general query of its analyte, as the reference system did, and it is qualified by no condition until the laboratory supplies the condition vocabulary.";
+        }
+
+        var sexConditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "3");
+        yield return sexConditionBands == 0
+            ? "The reference catalogue contains no range carrying the sex-and-condition marker, so the sex-and-condition branch of the range selector is not reachable with the shipped content."
+            : $"{sexConditionBands} reference ranges carry the sex-and-condition marker.";
+
+        var nonYearRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is "Months" or "Days");
+        if (nonYearRanges > 0)
+        {
+            yield return $"{nonYearRanges} reference ranges are expressed in days or months. A patient's age is compared in one unit only, because no conversion rule has been approved, so those ranges cannot be selected for a patient whose age is recorded in years.";
+        }
+
+        var unitlessRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is not ("Years" or "Months" or "Days"));
+        if (unitlessRanges > 0)
+        {
+            yield return $"{unitlessRanges} reference ranges carry no age unit, or an age unit the laboratory system does not know. They are refused rather than being read as years, because a range with no unit cannot be compared with an age whose own unit is not established.";
+        }
+
+        var unitNames = seed.Units.Select(u => u.Name).ToHashSet(StringComparer.Ordinal);
+        var orphanUnits = seed.Conversions
+            .SelectMany(c => new[] { c.FromUnit, c.ToUnit })
+            .Where(u => !unitNames.Contains(u))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (orphanUnits.Length > 0)
+        {
+            yield return $"{orphanUnits.Length} unit names used by the conversion factors have no row in the unit catalogue: {string.Join(", ", orphanUnits.Take(12))}{(orphanUnits.Length > 12 ? " ..." : string.Empty)}. The factors are carried forward as they stand; the missing unit rows are the laboratory's to add.";
+        }
+
+        var cbc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "CBCCONS", StringComparison.OrdinalIgnoreCase));
+        if (cbc is not null && cbc.Values.Count > 0 && !string.Equals(cbc.Values[0], "3.3", StringComparison.Ordinal))
+        {
+            yield return $"The constant group '{cbc.GroupName}' slot 1 carries '{cbc.Values[0]}'. The clinical rule catalogue in the domain states that the haematocrit factor is 3.3 and that it is stored in that slot; the shipped constant table does not carry it. The haematocrit derivation refuses to run while the slot does not hold a positive factor, so no haematocrit is reported from this content. The evidence that would resolve the discrepancy is a laboratory-approved factor, or the page of the vendor manual that states it for this laboratory's method.";
+        }
+
+        var ptc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "PTCONS", StringComparison.OrdinalIgnoreCase));
+        if (ptc is not null && ptc.Values.Count > 2 && ptc.Values[2] is { } isi && isi.Length > 6 && isi.Contains('.'))
+        {
+            yield return $"The constant group '{ptc.GroupName}' slot 3 carries '{isi}', which is the stored form of 1.33 and carries the rounding error of the value it was written from. The value is carried forward exactly as shipped.";
+        }
+
+        var pregnancyBands = seed.ReferenceRanges.Count(r => r.PregnancySmokingFactor is not null and not 0m);
+        if (pregnancyBands > 0)
+        {
+            yield return $"{pregnancyBands} reference ranges carry a pregnancy or smoking factor. The factor is carried forward for fidelity and is deliberately not used when a range is selected.";
+        }
+    }
+
+    /// <summary>
+    /// Writes a set of identifiers as ranges, so that a long list of refused
+    /// identifiers stays readable.
+    /// </summary>
+    /// <param name="identifiers">The identifiers to write.</param>
+    /// <returns>The identifiers, with a run of consecutive ones written as a range.</returns>
+    private static string DescribeIdentifiers(IReadOnlyList<int> identifiers)
+    {
+        if (identifiers.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var ordered = identifiers.Distinct().OrderBy(value => value).ToArray();
+        var parts = new List<string>();
+        var start = ordered[0];
+        var previous = ordered[0];
+
+        for (var index = 1; index <= ordered.Length; index++)
+        {
+            var current = index < ordered.Length ? ordered[index] : int.MinValue;
+
+            if (current == previous + 1)
+            {
+                previous = current;
+                continue;
+            }
+
+            parts.Add(start == previous
+                ? start.ToString(CultureInfo.InvariantCulture)
+                : start.ToString(CultureInfo.InvariantCulture) + "-" + previous.ToString(CultureInfo.InvariantCulture));
+
+            if (index < ordered.Length)
+            {
+                start = current;
+                previous = current;
+            }
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// Writes the fields that differ, naming each one and both values.
+    /// </summary>
+    private static string DescribeDifference(params (string Field, string Held, string Carried)[] differences) =>
+        string.Join(
+            "; ",
+            differences.Select(difference =>
+                difference.Field + ": " + difference.Held + " (laboratory) / " + difference.Carried + " (carried)"));
+
+    /// <summary>
+    /// Writes the value of one field of a reference range the laboratory holds.
+    /// </summary>
+    private static string DescribeRangeField(
+        string field,
+        int testCode,
+        string testSimpleName,
+        SexScope sexScope,
+        decimal? lowLimit,
+        decimal? highLimit,
+        string? rangeText,
+        string? unit,
+        string? referenceRangeType) =>
+        field switch
+        {
+            "TestCode" => Describe(testCode),
+            "TestSimpleName" => Describe(testSimpleName),
+            "SexScope" => Describe(sexScope),
+            "LowLimit" => Describe(lowLimit),
+            "HighLimit" => Describe(highLimit),
+            "RangeText" => Describe(rangeText),
+            "Unit" => Describe(unit),
+            "ReferenceRangeType" => Describe(referenceRangeType),
+            _ => string.Empty,
+        };
+
+    /// <summary>
+    /// Writes the value of one field of a carried reference range.
+    /// </summary>
+    private static string DescribeRangeField(string field, SeedReferenceRange carried) =>
+        field switch
+        {
+            "TestCode" => Describe(carried.TestCode),
+            "TestSimpleName" => Describe(carried.TestSimpleName),
+            "SexScope" => Describe(carried.SexScope),
+            "LowLimit" => Describe(carried.LowLimit),
+            "HighLimit" => Describe(carried.HighLimit),
+            "RangeText" => Describe(carried.RangeText),
+            "Unit" => Describe(carried.Unit),
+            "ReferenceRangeType" => Describe(carried.ReferenceRangeType),
+            _ => string.Empty,
+        };
+
+    private static string Describe(object? value) =>
+        value switch
+        {
+            null => "nothing",
+            decimal number => number.ToString(CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? "nothing",
+        };
+
+    private static string DescribeConstants(IReadOnlyList<string?> values) =>
+        string.Join(", ", values.Select(value => value ?? string.Empty));
+
+    private static string DescribeConversion(string testSimpleName, string fromUnit, string toUnit) =>
+        testSimpleName + ": " + fromUnit + " -> " + toUnit;
+}

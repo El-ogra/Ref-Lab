@@ -331,6 +331,79 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("ClinicalSubGroups", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.CoagulationProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset?>("EffectiveFrom")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("InstrumentManufacturer")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("InstrumentModel")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<decimal?>("InternationalSensitivityIndex")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<decimal?>("MeanNormalProthrombinTime")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<string>("MeanNormalProthrombinTimeUnit")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("MeasurementMethod")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ReagentLotNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("ReagentManufacturer")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ReagentProduct")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("ReviewState")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceDocument")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReagentLotNumber");
+
+                    b.ToTable("CoagulationProfiles", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.ConversionFactor", b =>
                 {
                     b.Property<string>("TestSimpleName")
@@ -358,6 +431,52 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.HasKey("TestSimpleName", "FromUnit", "ToUnit");
 
                     b.ToTable("ConversionFactors", (string)null);
+                });
+
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.HaematocritProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset?>("EffectiveFrom")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("HaemoglobinMultiplier")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MultiplierUnit")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("ReviewState")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceDocument")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HaematocritProfiles", (string)null);
                 });
 
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.PhysiologicalCondition", b =>
@@ -597,6 +716,48 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("TestDefinitions", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.TestOutcome", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Classification")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OutcomeText")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("ReviewState")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TestCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestCode");
+
+                    b.ToTable("TestOutcomes", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.TestUnit", b =>
                 {
                     b.Property<int>("Id")
@@ -634,6 +795,11 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2048)");
 
                     b.Property<string>("DefaultAccountType")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("DefaultCurrencyCode")
+                        .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
@@ -1057,6 +1223,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int?>("QualitativeClassification")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("RequestDate")
                         .HasColumnType("datetimeoffset");
 
@@ -1466,7 +1635,7 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                                 .HasColumnType("decimal(9,4)")
                                 .HasColumnName("AgeBand_To");
 
-                            b1.Property<int>("Unit")
+                            b1.Property<int?>("Unit")
                                 .HasColumnType("int")
                                 .HasColumnName("AgeBand_Unit");
 
@@ -1730,7 +1899,7 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                                         .HasColumnType("decimal(9,4)")
                                         .HasColumnName("ReferenceSnapshot_AgeBand_To");
 
-                                    b2.Property<int>("Unit")
+                                    b2.Property<int?>("Unit")
                                         .HasColumnType("int")
                                         .HasColumnName("ReferenceSnapshot_AgeBand_Unit");
 

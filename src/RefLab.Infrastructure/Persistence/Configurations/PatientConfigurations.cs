@@ -139,6 +139,9 @@ internal static class PatientConfigurations
             builder.Property(test => test.TestUnit).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.ResultCasePrint).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.SampleTakenOutsideLab).IsRequired();
+            // The interpretation of a textual result, frozen onto the row when
+            // the result was entered.
+            builder.Property(test => test.QualitativeClassification);
             builder.Property(test => test.OtherLabName).HasMaxLength(ColumnWidths.Name);
             builder.Property(test => test.Timeout).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.Comment).HasMaxLength(ColumnWidths.Note);

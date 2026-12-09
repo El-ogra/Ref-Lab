@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.ReportSetup}"
+            <TextBlock Text="{DynamicResource Screen.ReportSetup}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -26,38 +26,38 @@
                 </Grid.ColumnDefinitions>
 
                 <DockPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock DockPanel.Dock="Top" Text="{StaticResource Column.PrinterRole}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Column.PrinterRole}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Width="200" Text="{Binding PrinterName, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding BindPrinterCommand}" />
+                        <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding BindPrinterCommand}" />
                     </StackPanel>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Printers}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.PrinterRole}" Binding="{Binding Role}" Width="160" />
-                            <DataGridTextColumn Header="{StaticResource Column.PrinterName}" Binding="{Binding PrinterName}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.PrinterRole}" Binding="{Binding Role}" Width="160" />
+                            <DataGridTextColumn Header="{DynamicResource Column.PrinterName}" Binding="{Binding PrinterName}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
 
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="{StaticResource Field.PaperSize}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.PaperSize}" Style="{StaticResource BaseTextStyle}" />
                     <ComboBox Style="{StaticResource LabComboBoxStyle}" ItemsSource="{x:Static vm:EnumSource.PaperSizeValues}" SelectedItem="{Binding PaperSize}" />
-                    <TextBlock Text="{StaticResource Field.GlobalHeaderText}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.GlobalHeaderText}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding GlobalHeaderText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.GlobalHeaderSecondaryText}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.GlobalHeaderSecondaryText}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding GlobalHeaderSecondaryText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.FooterText}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.FooterText}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding FooterText, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveHeaderFooterCommand}" />
-                    <TextBlock Text="{StaticResource Field.LeftMargin}" Style="{StaticResource BaseTextStyle}" />
+                    <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveHeaderFooterCommand}" />
+                    <TextBlock Text="{DynamicResource Field.LeftMargin}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding LeftMargin, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.RightMargin}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.RightMargin}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding RightMargin, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.TopMargin}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.TopMargin}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding TopMargin, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.BottomMargin}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.BottomMargin}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding BottomMargin, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.BackgroundColour}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.BackgroundColour}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding BackgroundColour, UpdateSourceTrigger=PropertyChanged}" />
 
                     <!--
@@ -69,41 +69,41 @@
                         laboratory owns them, so they are settings.
                     -->
                     <Border Style="{StaticResource PanelHeaderBorderStyle}">
-                        <TextBlock Text="{StaticResource Panel.DocumentBranding}"
+                        <TextBlock Text="{DynamicResource Panel.DocumentBranding}"
                                    Style="{StaticResource BaseTextStyle}"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource FieldLabelBrush}"
                                    TextAlignment="Center" />
                     </Border>
 
-                    <TextBlock Text="{StaticResource Field.DoctorSignature}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.DoctorSignature}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DoctorSignature, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.DoctorName}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.DoctorName}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DoctorName, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.ThanksText}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.ThanksText}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ThanksText, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.LabLogoPath}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.LabLogoPath}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding LabLogoPath, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.ReportLogoPath}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.ReportLogoPath}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ReportLogoPath, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.LogoWidth}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.LogoWidth}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding LogoWidthPx, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.LogoHeight}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.LogoHeight}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding LogoHeightPx, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Text="{StaticResource Field.HeadingMode}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.HeadingMode}" Style="{StaticResource BaseTextStyle}" />
                     <ComboBox Style="{StaticResource LabComboBoxStyle}"
                               ItemsSource="{x:Static vm:EnumSource.ReportHeadingModeValues}"
                               SelectedItem="{Binding HeadingMode}" />
 
-                    <Button Content="{StaticResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveLayoutCommand}" />
-                    <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                    <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveLayoutCommand}" />
+                    <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

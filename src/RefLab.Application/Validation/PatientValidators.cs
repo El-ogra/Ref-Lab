@@ -118,6 +118,17 @@ public sealed class RegisterPatientValidator : AbstractValidator<RegisterPatient
             .When(request => request.Age.HasValue)
             .WithMessage("The patient's age cannot be negative.");
 
+        // An age that is recorded has to be recorded with the unit it is
+        // expressed in. A bare number cannot be compared with a reference
+        // range, because the range states its own age window in one unit and
+        // no conversion between days, months and years has been approved.
+        // Accepting the age and reading the missing unit as years would put an
+        // infant band on an adult.
+        RuleFor(request => request.AgeUnit)
+            .NotNull()
+            .When(request => request.Age.HasValue)
+            .WithMessage("The patient's age must be recorded with the unit it is expressed in.");
+
         RuleFor(request => request.CurrencyCode)
             .NotEmpty()
             .WithMessage("The currency code is required.");

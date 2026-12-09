@@ -7,15 +7,24 @@ namespace RefLab.Domain.ValueObjects;
 /// An age window, expressed in a given unit.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Legacy evidence: <c>normalrange.firstold</c> and <c>normalrange.secondold</c>
 /// are nullable <c>Double</c> columns, paired with <c>normalrange.ageunit</c>.
 /// The observed age windows span 0-120 years, 1-120 days and 0-24 months.
 /// A band with no upper bound is expressed with a <see langword="null"/>
 /// <see cref="To"/>.
+/// </para>
+/// <para>
+/// The unit of a band is <b>nullable</b>, because the source did not establish
+/// one for every row. A band whose unit is not established is carried forward
+/// with no unit at all: it never matches a patient, and it is never silently
+/// read as years. The laboratory has to say what the unit means before the
+/// band can be used.
+/// </para>
 /// </remarks>
 public sealed class AgeBand : IEquatable<AgeBand>
 {
-    private AgeBand(decimal? from, decimal? to, AgeUnit unit)
+    private AgeBand(decimal? from, decimal? to, AgeUnit? unit)
     {
         From = from;
         To = to;
@@ -28,14 +37,26 @@ public sealed class AgeBand : IEquatable<AgeBand>
     /// <summary>The inclusive upper bound of the band, or <see langword="null"/> when unbounded.</summary>
     public decimal? To { get; }
 
-    /// <summary>The unit in which both bounds are expressed.</summary>
-    public AgeUnit Unit { get; }
+    /// <summary>
+    /// The unit in which both bounds are expressed, when it is established.
+    /// </summary>
+    public AgeUnit? Unit { get; }
+
+    /// <summary>
+    /// Whether the unit of the band is established.
+    /// </summary>
+    /// <remarks>
+    /// A band whose unit was never established cannot be compared with the age
+    /// of any patient, because the unit of the patient's age is not established
+    /// either.
+    /// </remarks>
+    public bool HasResolvedUnit => Unit.HasValue;
 
     /// <summary>Creates an age band.</summary>
     /// <exception cref="InvalidAgeBandException">
     /// The lower bound exceeds the upper bound, or a bound is negative.
     /// </exception>
-    public static AgeBand Create(decimal? from, decimal? to, AgeUnit unit)
+    public static AgeBand Create(decimal? from, decimal? to, AgeUnit? unit)
     {
         if (from is < 0)
         {
@@ -70,19 +91,27 @@ public sealed class AgeBand : IEquatable<AgeBand>
     /// <summary>
     /// Determines whether an age expressed in <paramref name="unit"/> falls inside this band.
     /// </summary>
-    public bool Contains(decimal age, AgeUnit unit)
+    public bool Contains(decimal? age, AgeUnit? unit)
     {
-        if (unit != Unit)
+        // A band is expressed in one unit. A patient's age expressed in
+        // another unit cannot be compared with it without a conversion rule,
+        // and no conversion rule has been approved, so the band does not
+        // apply. A band whose own unit was never established applies to
+        // nobody. A patient whose age is not recorded is in the same
+        // position: an age-scoped band must not be selected for them, and
+        // in particular an infant band must never be selected for a
+        // patient whose age is simply unknown.
+        if (age is null || unit is null || !HasResolvedUnit || unit != Unit)
         {
             return false;
         }
 
-        if (From.HasValue && age < From.Value)
+        if (From.HasValue && age.Value < From.Value)
         {
             return false;
         }
 
-        return !To.HasValue || age <= To.Value;
+        return !To.HasValue || age.Value <= To.Value;
     }
 
     /// <inheritdoc />
@@ -100,5 +129,5 @@ public sealed class AgeBand : IEquatable<AgeBand>
 
     /// <inheritdoc />
     public override string ToString() =>
-        $"{From?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"}..{To?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"} {Unit}";
+        $"{From?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"}..{To?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"} {Unit?.ToString() ?? "(no unit)"}";
 }

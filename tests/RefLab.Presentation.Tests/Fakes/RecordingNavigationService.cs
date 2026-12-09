@@ -58,4 +58,16 @@ public sealed class RecordingNavigationService : INavigationService
 
         return true;
     }
+
+    /// <inheritdoc />
+    public void ClearHistory()
+    {
+        // The sign-in screen is the screen every session starts on, so it
+        // stays: forgetting it would leave the fake without a current
+        // screen.
+        if (_visited.Count > 0)
+        {
+            _visited.RemoveRange(1, _visited.Count - 1);
+        }
+    }
 }

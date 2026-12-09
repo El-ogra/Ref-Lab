@@ -10,12 +10,12 @@
 
 | Metric | Value |
 |---|---:|
-| Use cases implemented | **74** |
-| Commands | 49 |
-| Queries | 25 |
-| With a FluentValidation validator | 74 |
-| Requiring a permission | 48 |
-| Referenced by a test | 74 |
+| Use cases implemented | **80** |
+| Commands | 53 |
+| Queries | 27 |
+| With a FluentValidation validator | 78 |
+| Requiring a permission | 53 |
+| Referenced by a test | 80 |
 | Feature areas | 14 |
 
 ## 2. Inventory
@@ -34,68 +34,74 @@
 | 10 | UC-010 | `CreateReferenceRangeCommand` | Catalogue | Command | ManageReferenceRanges | CreateReferenceRangeValidator | V2-REQ-021 |
 | 11 | UC-011 | `CreateTestDefinitionCommand` | Catalogue | Command | ManageTestCatalogue | CreateTestDefinitionValidator | V2-REQ-020 |
 | 12 | UC-012 | `CreateTestGroupCommand` | Catalogue | Command | ManageTestCatalogue | CreateTestGroupValidator | V2-REQ-031 |
-| 13 | UC-013 | `GetReferenceRangeForPatientQuery` | Catalogue | Query | — | GetReferenceRangeForPatientValidator | V2-REQ-022 |
-| 14 | UC-014 | `GetTestCatalogueQuery` | Catalogue | Query | — | GetTestCatalogueValidator | V2-REQ-020 |
-| 15 | UC-015 | `GetTestProfileQuery` | Catalogue | Query | — | GetTestProfileValidator | V2-REQ-012 |
-| 16 | UC-016 | `ManageAbbreviationsCommand` | Catalogue | Command | ManageTestCatalogue | ManageAbbreviationsValidator | V2-REQ-030 |
-| 17 | UC-017 | `ManageClinicalSubGroupsCommand` | Catalogue | Command | ManageTestCatalogue | ManageClinicalSubGroupsValidator | V2-REQ-031 |
-| 18 | UC-018 | `ManageUnitsAndConversionsCommand` | Catalogue | Command | ManageTestCatalogue | ManageUnitsAndConversionsValidator | V2-REQ-029 |
-| 19 | UC-019 | `UpdateReferenceRangeCommand` | Catalogue | Command | ManageReferenceRanges | UpdateReferenceRangeValidator | V2-REQ-021 |
-| 20 | UC-020 | `UpdateTestDefinitionCommand` | Catalogue | Command | ManageTestCatalogue | UpdateTestDefinitionValidator | V2-REQ-020 |
-| 21 | UC-021 | `ConfigureConnectionReceiptCommand` | Configuration | Command | ManageSettings | ConfigureConnectionReceiptValidator | V2-REQ-067 |
-| 22 | UC-022 | `ConfigureLaboratorySettingsCommand` | Configuration | Command | ManageSettings | ConfigureLaboratorySettingsValidator | V2-REQ-035 |
-| 23 | UC-023 | `CustomiseReportLayoutCommand` | Configuration | Command | ManageSettings | CustomiseReportLayoutValidator | V2-REQ-023, V2-REQ-036 |
-| 24 | UC-024 | `DeriveHematocritQuery` | Derivation | Query | — | DeriveHematocritValidator | V2-REQ-015 |
-| 25 | UC-025 | `DeriveHemoglobinPercentageQuery` | Derivation | Query | — | DeriveHemoglobinPercentageValidator | V2-REQ-015 |
-| 26 | UC-026 | `DeriveInternationalSensitivityIndexQuery` | Derivation | Query | — | DeriveInternationalSensitivityIndexValidator | V2-REQ-015 |
-| 27 | UC-027 | `InterpolateProthrombinControlQuery` | Derivation | Query | — | InterpolateProthrombinControlValidator | V2-REQ-015 |
-| 28 | UC-028 | `AssignOperatorPermissionsCommand` | Identity | Command | ManageOperators | AssignOperatorPermissionsValidator | V2-REQ-032 |
-| 29 | UC-029 | `ChangePasswordCommand` | Identity | Command | — | ChangePasswordValidator | V2-REQ-033 |
-| 30 | UC-030 | `CreateOperatorCommand` | Identity | Command | ManageOperators | CreateOperatorValidator | V2-REQ-032 |
-| 31 | UC-031 | `GetOperatorsQuery` | Identity | Query | — | GetOperatorsValidator | V2-REQ-032 |
-| 32 | UC-032 | `SignInCommand` | Identity | Command | — | SignInValidator | V2-REQ-004 |
-| 33 | UC-033 | `UpdateOperatorCommand` | Identity | Command | ManageOperators | UpdateOperatorValidator | V2-REQ-032 |
-| 34 | UC-034 | `GetCultureResultsQuery` | Microbiology | Query | — | GetCultureResultsValidator | V2-REQ-016 |
-| 35 | UC-035 | `ManageAntibioticCatalogueCommand` | Microbiology | Command | ManageTestCatalogue | ManageAntibioticCatalogueValidator | V2-REQ-060 |
-| 36 | UC-036 | `ManageFarmResultsCommand` | Microbiology | Command | EnterResults | ManageFarmResultsValidator | V2-REQ-059 |
-| 37 | UC-037 | `RecordCultureResultCommand` | Microbiology | Command | EnterResults | RecordCultureResultValidator | V2-REQ-016 |
-| 38 | UC-038 | `ManagePriceListsCommand` | Parties | Command | ManagePricing | ManagePriceListsValidator | V2-REQ-064 |
-| 39 | UC-039 | `ManageTreatingPhysiciansCommand` | Parties | Command | ManagePricing | ManageTreatingPhysiciansValidator | V2-REQ-037 |
-| 40 | UC-040 | `PrintPriceListCommand` | Parties | Command | ManagePricing | PrintPriceListValidator | V2-REQ-065 |
-| 41 | UC-041 | `AllocateOrderIdentifierQuery` | Patients | Query | — | AllocateOrderIdentifierValidator | V2-REQ-008 |
-| 42 | UC-042 | `AttachOrderIdentifierCommand` | Patients | Command | RegisterPatient | AttachOrderIdentifierValidator | V2-REQ-008 |
-| 43 | UC-043 | `AttachPatientPictureCommand` | Patients | Command | EditPatient | AttachPatientPictureValidator | V2-REQ-038 |
-| 44 | UC-044 | `FollowUpCaseQuery` | Patients | Query | — | FollowUpCaseValidator | V2-REQ-071 |
-| 45 | UC-045 | `GeneratePatientBarcodeCommand` | Patients | Command | RegisterPatient | GeneratePatientBarcodeValidator | V2-REQ-009 |
-| 46 | UC-046 | `GetPatientHistoryQuery` | Patients | Query | — | GetPatientHistoryValidator | V2-REQ-011 |
-| 47 | UC-047 | `GetPatientOrderQuery` | Patients | Query | — | GetPatientOrderValidator | V2-REQ-011 |
-| 48 | UC-048 | `RegisterPatientCommand` | Patients | Command | RegisterPatient | RegisterPatientValidator | V2-REQ-007 |
-| 49 | UC-049 | `SearchPatientsQuery` | Patients | Query | — | SearchPatientsValidator | V2-REQ-010 |
-| 50 | UC-050 | `ConfigurePrintersCommand` | Reporting | Command | ManageSettings | ConfigurePrintersValidator | V2-REQ-034 |
-| 51 | UC-051 | `ConfigureReportHeaderFooterCommand` | Reporting | Command | ManageSettings | ConfigureReportHeaderFooterValidator | V2-REQ-035, V2-REQ-070 |
-| 52 | UC-052 | `PrintPatientIdCardCommand` | Reporting | Command | PrintReports | PrintPatientIdCardValidator | V2-REQ-042 |
-| 53 | UC-053 | `PrintPatientInvoiceCommand` | Reporting | Command | HandOverResults | PrintPatientInvoiceValidator | V2-REQ-042 |
-| 54 | UC-054 | `ProduceConsolidatedReportCommand` | Reporting | Command | PrintReports | ProduceConsolidatedReportValidator | V2-REQ-062 |
-| 55 | UC-055 | `ProduceEmptyReportCommand` | Reporting | Command | PrintReports | ProduceEmptyReportValidator | V2-REQ-063 |
-| 56 | UC-056 | `EnterAdditionalResultCommand` | Results | Command | EnterResults | EnterAdditionalResultValidator | V2-REQ-013 |
-| 57 | UC-057 | `EnterDerivedRatioCommand` | Results | Command | EnterResults | EnterDerivedRatioValidator | V2-REQ-015 |
-| 58 | UC-058 | `EnterResultCommand` | Results | Command | EnterResults | EnterResultValidator | V2-REQ-013 |
-| 59 | UC-059 | `GetCriticalValuesQuery` | Results | Query | — | GetCriticalValuesValidator | V2-REQ-039 |
-| 60 | UC-060 | `GetMethodSheetQuery` | Results | Query | — | GetMethodSheetValidator | V2-REQ-039 |
-| 61 | UC-061 | `HandOverResultsCommand` | Results | Command | HandOverResults | HandOverResultsValidator | V2-REQ-018 |
-| 62 | UC-062 | `OrderTestsCommand` | Results | Command | OrderTests | OrderTestsValidator | V2-REQ-007 |
-| 63 | UC-063 | `PrintPatientResultReportCommand` | Results | Command | PrintReports | PrintPatientResultReportValidator | V2-REQ-041, V2-REQ-043 |
-| 64 | UC-064 | `PrintResultReportCommand` | Results | Command | PrintReports | PrintResultReportValidator | V2-REQ-041, V2-REQ-043 |
-| 65 | UC-065 | `ReviewResultCommand` | Results | Command | ReviewResults | ReviewResultValidator | V2-REQ-017 |
-| 66 | UC-066 | `CreateSendOutRequestCommand` | SendOut | Command | ManageAccounting | CreateSendOutRequestValidator | V2-REQ-024 |
-| 67 | UC-067 | `DispatchSendOutSampleCommand` | SendOut | Command | ManageAccounting | DispatchSendOutSampleValidator | V2-REQ-024 |
-| 68 | UC-068 | `GetSendOutQueueQuery` | SendOut | Query | — | GetSendOutQueueValidator | V2-REQ-024 |
-| 69 | UC-069 | `SettleSendOutSampleCommand` | SendOut | Command | ManageAccounting | SettleSendOutSampleValidator | V2-REQ-024 |
-| 70 | UC-070 | `SplitOrWithdrawSampleCommand` | SendOut | Command | ManageAccounting | SplitOrWithdrawSampleValidator | V2-REQ-061 |
-| 71 | UC-071 | `GetLaboratoryStatisticsQuery` | Statistics | Query | — | GetLaboratoryStatisticsValidator | V2-REQ-054 |
-| 72 | UC-072 | `GetPerformanceStatisticsQuery` | Statistics | Query | — | GetPerformanceStatisticsValidator | V2-REQ-055 |
-| 73 | UC-073 | `BuildPatientGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildPatientGroupWorkSheetValidator | V2-REQ-057 |
-| 74 | UC-074 | `BuildTestGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildTestGroupWorkSheetValidator | V2-REQ-058 |
+| 13 | UC-013 | `GetClinicalRuleDefinitionsQuery` | Catalogue | Query | — | — | V2-REQ-015 |
+| 14 | UC-014 | `GetReferenceRangeForPatientQuery` | Catalogue | Query | — | GetReferenceRangeForPatientValidator | V2-REQ-022 |
+| 15 | UC-015 | `GetTestCatalogueQuery` | Catalogue | Query | — | GetTestCatalogueValidator | V2-REQ-020 |
+| 16 | UC-016 | `GetTestProfileQuery` | Catalogue | Query | — | GetTestProfileValidator | V2-REQ-012 |
+| 17 | UC-017 | `ManageAbbreviationsCommand` | Catalogue | Command | ManageTestCatalogue | ManageAbbreviationsValidator | V2-REQ-030 |
+| 18 | UC-018 | `ManageClinicalSubGroupsCommand` | Catalogue | Command | ManageTestCatalogue | ManageClinicalSubGroupsValidator | V2-REQ-031 |
+| 19 | UC-019 | `ManageUnitsAndConversionsCommand` | Catalogue | Command | ManageTestCatalogue | ManageUnitsAndConversionsValidator | V2-REQ-029 |
+| 20 | UC-020 | `UpdateReferenceRangeCommand` | Catalogue | Command | ManageReferenceRanges | UpdateReferenceRangeValidator | V2-REQ-021 |
+| 21 | UC-021 | `UpdateTestDefinitionCommand` | Catalogue | Command | ManageTestCatalogue | UpdateTestDefinitionValidator | V2-REQ-020 |
+| 22 | UC-022 | `ConfigureConnectionReceiptCommand` | Configuration | Command | ManageSettings | ConfigureConnectionReceiptValidator | V2-REQ-067 |
+| 23 | UC-023 | `ConfigureLaboratorySettingsCommand` | Configuration | Command | ManageSettings | ConfigureLaboratorySettingsValidator | V2-REQ-035 |
+| 24 | UC-024 | `CreatePhysiologicalConditionCommand` | Configuration | Command | ManageSettings | CreatePhysiologicalConditionValidator | V2-REQ-021 |
+| 25 | UC-025 | `CustomiseReportLayoutCommand` | Configuration | Command | ManageSettings | CustomiseReportLayoutValidator | V2-REQ-023, V2-REQ-036 |
+| 26 | UC-026 | `GetPhysiologicalConditionsQuery` | Configuration | Query | — | — | V2-REQ-022 |
+| 27 | UC-027 | `UpdatePhysiologicalConditionCommand` | Configuration | Command | ManageSettings | UpdatePhysiologicalConditionValidator | V2-REQ-021 |
+| 28 | UC-028 | `DeriveHematocritQuery` | Derivation | Query | — | DeriveHematocritValidator | V2-REQ-015 |
+| 29 | UC-029 | `DeriveHemoglobinPercentageQuery` | Derivation | Query | — | DeriveHemoglobinPercentageValidator | V2-REQ-015 |
+| 30 | UC-030 | `DeriveInternationalSensitivityIndexQuery` | Derivation | Query | — | DeriveInternationalSensitivityIndexValidator | V2-REQ-015 |
+| 31 | UC-031 | `InterpolateProthrombinControlQuery` | Derivation | Query | — | InterpolateProthrombinControlValidator | V2-REQ-015 |
+| 32 | UC-032 | `AssignOperatorPermissionsCommand` | Identity | Command | ManageOperators | AssignOperatorPermissionsValidator | V2-REQ-032 |
+| 33 | UC-033 | `ChangeOwnPasswordCommand` | Identity | Command | — | ChangeOwnPasswordValidator | V2-REQ-033 |
+| 34 | UC-034 | `CreateOperatorCommand` | Identity | Command | ManageOperators | CreateOperatorValidator | V2-REQ-032 |
+| 35 | UC-035 | `GetOperatorsQuery` | Identity | Query | ManageOperators | GetOperatorsValidator | V2-REQ-032 |
+| 36 | UC-036 | `ResetOperatorPasswordCommand` | Identity | Command | ManageOperators | ResetOperatorPasswordValidator | V2-REQ-032 |
+| 37 | UC-037 | `SignInCommand` | Identity | Command | — | SignInValidator | V2-REQ-004 |
+| 38 | UC-038 | `UpdateOperatorCommand` | Identity | Command | ManageOperators | UpdateOperatorValidator | V2-REQ-032 |
+| 39 | UC-039 | `GetCultureResultsQuery` | Microbiology | Query | — | GetCultureResultsValidator | V2-REQ-016 |
+| 40 | UC-040 | `ManageAntibioticCatalogueCommand` | Microbiology | Command | ManageTestCatalogue | ManageAntibioticCatalogueValidator | V2-REQ-060 |
+| 41 | UC-041 | `ManageFarmResultsCommand` | Microbiology | Command | EnterResults | ManageFarmResultsValidator | V2-REQ-059 |
+| 42 | UC-042 | `RecordCultureResultCommand` | Microbiology | Command | EnterResults | RecordCultureResultValidator | V2-REQ-016 |
+| 43 | UC-043 | `ManagePriceListsCommand` | Parties | Command | ManagePricing | ManagePriceListsValidator | V2-REQ-064 |
+| 44 | UC-044 | `ManageTreatingPhysiciansCommand` | Parties | Command | ManagePricing | ManageTreatingPhysiciansValidator | V2-REQ-037 |
+| 45 | UC-045 | `PrintPriceListCommand` | Parties | Command | ManagePricing | PrintPriceListValidator | V2-REQ-065 |
+| 46 | UC-046 | `AllocateOrderIdentifierQuery` | Patients | Query | — | AllocateOrderIdentifierValidator | V2-REQ-008 |
+| 47 | UC-047 | `AttachOrderIdentifierCommand` | Patients | Command | RegisterPatient | AttachOrderIdentifierValidator | V2-REQ-008 |
+| 48 | UC-048 | `AttachPatientPictureCommand` | Patients | Command | EditPatient | AttachPatientPictureValidator | V2-REQ-038 |
+| 49 | UC-049 | `FollowUpCaseQuery` | Patients | Query | — | FollowUpCaseValidator | V2-REQ-071 |
+| 50 | UC-050 | `GeneratePatientBarcodeCommand` | Patients | Command | RegisterPatient | GeneratePatientBarcodeValidator | V2-REQ-009 |
+| 51 | UC-051 | `GetPatientHistoryQuery` | Patients | Query | — | GetPatientHistoryValidator | V2-REQ-011 |
+| 52 | UC-052 | `GetPatientOrderQuery` | Patients | Query | — | GetPatientOrderValidator | V2-REQ-011 |
+| 53 | UC-053 | `RegisterPatientCommand` | Patients | Command | RegisterPatient | RegisterPatientValidator | V2-REQ-007 |
+| 54 | UC-054 | `SearchPatientsQuery` | Patients | Query | — | SearchPatientsValidator | V2-REQ-010 |
+| 55 | UC-055 | `ConfigurePrintersCommand` | Reporting | Command | ManageSettings | ConfigurePrintersValidator | V2-REQ-034 |
+| 56 | UC-056 | `ConfigureReportHeaderFooterCommand` | Reporting | Command | ManageSettings | ConfigureReportHeaderFooterValidator | V2-REQ-035, V2-REQ-070 |
+| 57 | UC-057 | `PrintPatientIdCardCommand` | Reporting | Command | PrintReports | PrintPatientIdCardValidator | V2-REQ-042 |
+| 58 | UC-058 | `PrintPatientInvoiceCommand` | Reporting | Command | HandOverResults | PrintPatientInvoiceValidator | V2-REQ-042 |
+| 59 | UC-059 | `ProduceConsolidatedReportCommand` | Reporting | Command | PrintReports | ProduceConsolidatedReportValidator | V2-REQ-062 |
+| 60 | UC-060 | `ProduceEmptyReportCommand` | Reporting | Command | PrintReports | ProduceEmptyReportValidator | V2-REQ-063 |
+| 61 | UC-061 | `EnterAdditionalResultCommand` | Results | Command | EnterResults | EnterAdditionalResultValidator | V2-REQ-013 |
+| 62 | UC-062 | `EnterDerivedRatioCommand` | Results | Command | EnterResults | EnterDerivedRatioValidator | V2-REQ-015 |
+| 63 | UC-063 | `EnterResultAndIssueReportCommand` | Results | Command | EnterResults | EnterResultAndIssueReportValidator | V2-REQ-013, V2-REQ-041, V2-REQ-043 |
+| 64 | UC-064 | `EnterResultCommand` | Results | Command | EnterResults | EnterResultValidator | V2-REQ-013 |
+| 65 | UC-065 | `GetCriticalValuesQuery` | Results | Query | — | GetCriticalValuesValidator | V2-REQ-039 |
+| 66 | UC-066 | `GetMethodSheetQuery` | Results | Query | — | GetMethodSheetValidator | V2-REQ-039 |
+| 67 | UC-067 | `HandOverResultsCommand` | Results | Command | HandOverResults | HandOverResultsValidator | V2-REQ-018 |
+| 68 | UC-068 | `OrderTestsCommand` | Results | Command | OrderTests | OrderTestsValidator | V2-REQ-007 |
+| 69 | UC-069 | `PrintPatientResultReportCommand` | Results | Command | PrintReports | PrintPatientResultReportValidator | V2-REQ-041, V2-REQ-043 |
+| 70 | UC-070 | `PrintResultReportCommand` | Results | Command | PrintReports | PrintResultReportValidator | V2-REQ-041, V2-REQ-043 |
+| 71 | UC-071 | `ReviewResultCommand` | Results | Command | ReviewResults | ReviewResultValidator | V2-REQ-017 |
+| 72 | UC-072 | `CreateSendOutRequestCommand` | SendOut | Command | ManageAccounting | CreateSendOutRequestValidator | V2-REQ-024 |
+| 73 | UC-073 | `DispatchSendOutSampleCommand` | SendOut | Command | ManageAccounting | DispatchSendOutSampleValidator | V2-REQ-024 |
+| 74 | UC-074 | `GetSendOutQueueQuery` | SendOut | Query | — | GetSendOutQueueValidator | V2-REQ-024 |
+| 75 | UC-075 | `SettleSendOutSampleCommand` | SendOut | Command | ManageAccounting | SettleSendOutSampleValidator | V2-REQ-024 |
+| 76 | UC-076 | `SplitOrWithdrawSampleCommand` | SendOut | Command | ManageAccounting | SplitOrWithdrawSampleValidator | V2-REQ-061 |
+| 77 | UC-077 | `GetLaboratoryStatisticsQuery` | Statistics | Query | — | GetLaboratoryStatisticsValidator | V2-REQ-054 |
+| 78 | UC-078 | `GetPerformanceStatisticsQuery` | Statistics | Query | — | GetPerformanceStatisticsValidator | V2-REQ-055 |
+| 79 | UC-079 | `BuildPatientGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildPatientGroupWorkSheetValidator | V2-REQ-057 |
+| 80 | UC-080 | `BuildTestGroupWorkSheetCommand` | Worksheets | Command | PrintReports | BuildTestGroupWorkSheetValidator | V2-REQ-058 |
 
 ## 3. Contracts
 
@@ -113,6 +119,7 @@
 | `CreateReferenceRangeCommand` | `(int TestCode, string TestSimpleName, int SubGroupCode, SexScope SexScope, AgeUnit AgeUnit, decimal? AgeFrom = null, decimal? AgeTo = null, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? Unit = null, string? ReferenceRangeType = null, string? ConditionCode = null)` | `ReferenceRangeDto` | `CreateReferenceRangeHandler` |
 | `CreateTestDefinitionCommand` | `(int Code, string Name, string SimpleName, int SubGroupCode, decimal PatientPrice, decimal LabPrice, decimal OtherLabPrice, string? SampleType = null, string? ArabicName = null, string? Abbreviation = null)` | `TestDefinitionDto` | `CreateTestDefinitionHandler` |
 | `CreateTestGroupCommand` | `(string Name, IReadOnlyList<int> TestCodes, string? ArabicName = null)` | `ClinicalSubGroupDto` | `CreateTestGroupHandler` |
+| `GetClinicalRuleDefinitionsQuery` | `(—)` | `IReadOnlyList<ClinicalRuleDefinitionDto>` | `GetClinicalRuleDefinitionsHandler` |
 | `GetReferenceRangeForPatientQuery` | `(Guid PatientId, int TestCode)` | `ReferenceRangeDto` | `GetReferenceRangeForPatientHandler` |
 | `GetTestCatalogueQuery` | `(string? Name = null, int? SubGroupCode = null, bool ActiveOnly = true, PageRequest? Page = null)` | `PagedResult<TestDefinitionDto>` | `GetTestCatalogueHandler` |
 | `GetTestProfileQuery` | `(int TestCode)` | `TestProfileDto` | `GetTestProfileHandler` |
@@ -123,15 +130,19 @@
 | `UpdateTestDefinitionCommand` | `(int Code, string? Name = null, string? SimpleName = null, string? Abbreviation = null, string? ArabicName = null, string? SampleType = null, string? Description = null, decimal? PatientPrice = null, decimal? LabPrice = null, decimal? OtherLabPrice = null, bool? IsActive = null)` | `TestDefinitionDto` | `UpdateTestDefinitionHandler` |
 | `ConfigureConnectionReceiptCommand` | `(string? Header = null, string? Footer = null)` | `LaboratorySettingsDto` | `ConfigureConnectionReceiptHandler` |
 | `ConfigureLaboratorySettingsCommand` | `(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null)` | `LaboratorySettingsDto` | `ConfigureLaboratorySettingsHandler` |
+| `CreatePhysiologicalConditionCommand` | `(string Code, string DisplayName, bool IsActive = true, int SortOrder = 0)` | `PhysiologicalConditionDto` | `CreatePhysiologicalConditionHandler` |
 | `CustomiseReportLayoutCommand` | `(decimal? LeftMargin = null, decimal? RightMargin = null, decimal? TopMargin = null, decimal? BottomMargin = null, string? BackgroundColour = null, string? LayoutText = null, string? DoctorSignature = null, string? DoctorName = null, string? ThanksText = null, string? LabLogoPath = null, string? ReportLogoPath = null, int? LogoWidthPx = null, int? LogoHeightPx = null, ReportHeadingMode? HeadingMode = null)` | `LaboratorySettingsDto` | `CustomiseReportLayoutHandler` |
+| `GetPhysiologicalConditionsQuery` | `(bool IncludeRetired = false)` | `IReadOnlyList<PhysiologicalConditionDto>` | `GetPhysiologicalConditionsHandler` |
+| `UpdatePhysiologicalConditionCommand` | `(int Id, string? DisplayName = null, bool? IsActive = null, int? SortOrder = null)` | `PhysiologicalConditionDto` | `UpdatePhysiologicalConditionHandler` |
 | `DeriveHematocritQuery` | `(decimal Hemoglobin)` | `DerivationResultDto` | `DeriveHematocritHandler` |
 | `DeriveHemoglobinPercentageQuery` | `(decimal Hemoglobin, Sex Sex, decimal AgeYears)` | `DerivationResultDto` | `DeriveHemoglobinPercentageHandler` |
 | `DeriveInternationalSensitivityIndexQuery` | `(decimal PatientProthrombinTime, decimal ControlProthrombinTime, decimal NormalProthrombinTime, decimal ControlIndex)` | `DerivationResultDto` | `DeriveInternationalSensitivityIndexHandler` |
 | `InterpolateProthrombinControlQuery` | `(decimal ControlTime)` | `DerivationResultDto` | `InterpolateProthrombinControlHandler` |
-| `AssignOperatorPermissionsCommand` | `(int OperatorId, IReadOnlyList<string> Permissions)` | `OperatorDto` | `AssignOperatorPermissionsHandler` |
-| `ChangePasswordCommand` | `(int OperatorId, string CurrentPassword, string NewPassword)` | `NoResult` | `ChangePasswordHandler` |
+| `AssignOperatorPermissionsCommand` | `(int OperatorId, IReadOnlyList<string> Permissions, bool ConfirmClearAll = false)` | `OperatorDto` | `AssignOperatorPermissionsHandler` |
+| `ChangeOwnPasswordCommand` | `(string CurrentPassword, string NewPassword)` | `NoResult` | `ChangeOwnPasswordHandler` |
 | `CreateOperatorCommand` | `(string Name, string Password, string? RoleCaption, bool IsAdministrator, IReadOnlyList<string> Permissions)` | `OperatorDto` | `CreateOperatorHandler` |
 | `GetOperatorsQuery` | `(string? Name = null, bool ActiveOnly = true)` | `IReadOnlyList<OperatorDto>` | `GetOperatorsHandler` |
+| `ResetOperatorPasswordCommand` | `(int OperatorId, string NewPassword)` | `NoResult` | `ResetOperatorPasswordHandler` |
 | `SignInCommand` | `(string OperatorName, string Password)` | `SignInResultDto` | `SignInHandler` |
 | `UpdateOperatorCommand` | `(int OperatorId, string Name, string? RoleCaption, bool IsActive)` | `OperatorDto` | `UpdateOperatorHandler` |
 | `GetCultureResultsQuery` | `(Guid? PatientId = null, string? CultureId = null)` | `IReadOnlyList<CultureResultDto>` | `GetCultureResultsHandler` |
@@ -158,6 +169,7 @@
 | `ProduceEmptyReportCommand` | `(string Title, IReadOnlyList<string> ColumnNames, string DestinationDirectory, string? Subtitle = null)` | `EmptyReportDto` | `ProduceEmptyReportHandler` |
 | `EnterAdditionalResultCommand` | `(Guid OrderTestId, int SlotIndex, string? Value)` | `OrderTestDto` | `EnterAdditionalResultHandler` |
 | `EnterDerivedRatioCommand` | `(Guid OrderId, int NumeratorTestCode, int DenominatorTestCode, int RatioTestCode, string? Comment = null)` | `OrderTestDto` | `EnterDerivedRatioHandler` |
+| `EnterResultAndIssueReportCommand` | `(Guid OrderTestId, string Value, string? Unit = null, string? Comment = null, bool? SampleTakenOutsideLab = null, ReportCategory Category = ReportCategory.Individual, string? DestinationDirectory = null)` | `EnterResultAndIssueReportDto` | `EnterResultAndIssueReportHandler` |
 | `EnterResultCommand` | `(Guid OrderTestId, string Value, string? Unit = null, string? Comment = null, bool? SampleTakenOutsideLab = null)` | `OrderTestDto` | `EnterResultHandler` |
 | `GetCriticalValuesQuery` | `(int TestCode)` | `CriticalValueDto` | `GetCriticalValuesHandler` |
 | `GetMethodSheetQuery` | `(int TestCode)` | `MethodSheetDto` | `GetMethodSheetHandler` |
@@ -192,6 +204,7 @@
 | `CreateReferenceRangeCommand` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueManagementTests.cs` |
 | `CreateTestDefinitionCommand` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueManagementTests.cs` |
 | `CreateTestGroupCommand` | `tests/RefLab.Application.Tests/Features/Catalogue/CreateTestGroupTests.cs` |
+| `GetClinicalRuleDefinitionsQuery` | `tests/RefLab.Application.Tests/Features/Catalogue/ClinicalRuleDefinitionTests.cs` |
 | `GetReferenceRangeForPatientQuery` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueHandlerTests.cs` |
 | `GetTestCatalogueQuery` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueHandlerTests.cs` |
 | `GetTestProfileQuery` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueHandlerTests.cs` |
@@ -202,15 +215,19 @@
 | `UpdateTestDefinitionCommand` | `tests/RefLab.Application.Tests/Features/Catalogue/CatalogueManagementTests.cs` |
 | `ConfigureConnectionReceiptCommand` | `tests/RefLab.Application.Tests/Features/Configuration/SettingsTests.cs`<br>`tests/RefLab.Application.Tests/Features/Reporting/ReportFooterTests.cs` |
 | `ConfigureLaboratorySettingsCommand` | `tests/RefLab.Application.Tests/Features/Configuration/SettingsTests.cs` |
+| `CreatePhysiologicalConditionCommand` | `tests/RefLab.Application.Tests/Features/Configuration/PhysiologicalConditionTests.cs` |
 | `CustomiseReportLayoutCommand` | `tests/RefLab.Application.Tests/Features/Configuration/SettingsTests.cs`<br>`tests/RefLab.Application.Tests/Features/Reporting/ReportFooterTests.cs` |
+| `GetPhysiologicalConditionsQuery` | `tests/RefLab.Application.Tests/Features/Configuration/PhysiologicalConditionTests.cs` |
+| `UpdatePhysiologicalConditionCommand` | `tests/RefLab.Application.Tests/Features/Configuration/PhysiologicalConditionTests.cs` |
 | `DeriveHematocritQuery` | `tests/RefLab.Application.Tests/Features/Derivation/DerivationTests.cs` |
 | `DeriveHemoglobinPercentageQuery` | `tests/RefLab.Application.Tests/Features/Derivation/DerivationTests.cs` |
 | `DeriveInternationalSensitivityIndexQuery` | `tests/RefLab.Application.Tests/Features/Derivation/DerivationTests.cs` |
 | `InterpolateProthrombinControlQuery` | `tests/RefLab.Application.Tests/Features/Derivation/DerivationTests.cs` |
-| `AssignOperatorPermissionsCommand` | `tests/RefLab.Application.Tests/Features/Identity/OperatorManagementTests.cs` |
-| `ChangePasswordCommand` | `tests/RefLab.Application.Tests/Features/Identity/IdentityHandlerTests.cs` |
+| `AssignOperatorPermissionsCommand` | `tests/RefLab.Application.Tests/Features/Identity/IdentityCommandContractTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/OperatorManagementTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/OperatorPermissionAssignmentTests.cs` |
+| `ChangeOwnPasswordCommand` | `tests/RefLab.Application.Tests/Features/Identity/ChangeOwnPasswordHandlerTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/IdentityCommandContractTests.cs` |
 | `CreateOperatorCommand` | `tests/RefLab.Application.Tests/Features/Identity/IdentityHandlerTests.cs` |
-| `GetOperatorsQuery` | `tests/RefLab.Application.Tests/Features/Identity/OperatorManagementTests.cs` |
+| `GetOperatorsQuery` | `tests/RefLab.Application.Tests/Features/Identity/IdentityCommandContractTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/OperatorManagementTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/OperatorPermissionAssignmentTests.cs` |
+| `ResetOperatorPasswordCommand` | `tests/RefLab.Application.Tests/Features/Identity/ChangeOwnPasswordHandlerTests.cs`<br>`tests/RefLab.Application.Tests/Features/Identity/IdentityCommandContractTests.cs` |
 | `SignInCommand` | `tests/RefLab.Application.Tests/Features/Identity/IdentityHandlerTests.cs` |
 | `UpdateOperatorCommand` | `tests/RefLab.Application.Tests/Features/Identity/OperatorManagementTests.cs` |
 | `GetCultureResultsQuery` | `tests/RefLab.Application.Tests/Features/Microbiology/MicrobiologyTests.cs` |
@@ -237,6 +254,7 @@
 | `ProduceEmptyReportCommand` | `tests/RefLab.Application.Tests/Features/Reporting/ReportingTests.cs` |
 | `EnterAdditionalResultCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultEntryTests.cs` |
 | `EnterDerivedRatioCommand` | `tests/RefLab.Application.Tests/Features/Results/EnterDerivedRatioTests.cs` |
+| `EnterResultAndIssueReportCommand` | `tests/RefLab.Application.Tests/Features/Results/EnterResultAndIssueReportTests.cs` |
 | `EnterResultCommand` | `tests/RefLab.Application.Tests/Features/Results/ResultHandlerTests.cs`<br>`tests/RefLab.Application.Tests/Features/Results/ResultOutsideLabTests.cs` |
 | `GetCriticalValuesQuery` | `tests/RefLab.Application.Tests/Features/Results/ResultEntryTests.cs` |
 | `GetMethodSheetQuery` | `tests/RefLab.Application.Tests/Features/Results/ResultEntryTests.cs` |

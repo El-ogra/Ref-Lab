@@ -26,8 +26,8 @@ public sealed class FoundationalPhaseContractTests
 
         Assert.Contains("Binding=\"{Binding LowHighFlag}\"", view, StringComparison.Ordinal);
         Assert.Contains("Binding=\"{Binding NormalRangeText}\"", view, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Column.LowOrHigh", view, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Column.NormalRange", view, StringComparison.Ordinal);
+        Assert.Contains("Resource Column.LowOrHigh", view, StringComparison.Ordinal);
+        Assert.Contains("Resource Column.NormalRange", view, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class FoundationalPhaseContractTests
     {
         var view = ReadView("Views", "Controls", "PatientPanelControl.xaml");
 
-        Assert.Contains("StaticResource Ar.PatientPanel.ReferringParty", view, StringComparison.Ordinal);
+        Assert.Contains("Resource PatientPanel.ReferringParty", view, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ReferringPartyCode", view, StringComparison.Ordinal);
     }
 
@@ -77,10 +77,10 @@ public sealed class FoundationalPhaseContractTests
     {
         var window = ReadView("MainWindow.xaml");
 
-        Assert.Contains("StaticResource Shell.UserName", window, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Shell.LastLogin", window, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Shell.Database", window, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Shell.Today", window, StringComparison.Ordinal);
+        Assert.Contains("Resource Shell.UserName", window, StringComparison.Ordinal);
+        Assert.Contains("Resource Shell.LastLogin", window, StringComparison.Ordinal);
+        Assert.Contains("Resource Shell.Database", window, StringComparison.Ordinal);
+        Assert.Contains("Resource Shell.Today", window, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LastSignInText}\"", window, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding TodayText}\"", window, StringComparison.Ordinal);
     }
@@ -92,7 +92,7 @@ public sealed class FoundationalPhaseContractTests
 
         Assert.Contains("controls:PatientPanelControl", view, StringComparison.Ordinal);
         Assert.Contains("controls:ResultsGridControl", view, StringComparison.Ordinal);
-        Assert.Contains("StaticResource Panel.Results", view, StringComparison.Ordinal);
+        Assert.Contains("Resource Panel.Results", view, StringComparison.Ordinal);
     }
 
     [Fact]

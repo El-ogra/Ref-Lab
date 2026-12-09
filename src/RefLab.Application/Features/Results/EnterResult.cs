@@ -3,7 +3,10 @@ using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Patients;
+using RefLab.Domain.ClinicalKnowledge;
+using RefLab.Domain.Enums;
 using RefLab.Domain.Identity;
+using RefLab.Domain.Rules;
 using RefLab.Domain.Patients;
 using RefLab.Domain.ValueObjects;
 
@@ -56,7 +59,19 @@ public sealed class EnterResultHandler : IRequestHandler<EnterResultCommand, Ord
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
 
-        orderTest.EnterResult(ResultValue.Create(request.Value, request.Unit), now, operatorName);
+        var value = ResultValue.Create(request.Value, request.Unit);
+
+        // A textual result is classified against the outcome vocabulary the
+        // laboratory configured for this test. The interpretation is frozen onto
+        // the row, so that a later change to the vocabulary never rewrites a
+        // reported result.
+        var qualitative = value.IsNumeric
+            ? (ResultClassification?)null
+            : ResultClassificationPolicy.ClassifyQualitative(value, _db.Set<TestOutcome>()
+                .Where(outcome => outcome.TestCode == orderTest.TestCode)
+                .ToArray());
+
+        orderTest.EnterResult(value, now, operatorName, qualitative);
 
         if (!string.IsNullOrWhiteSpace(request.Comment))
         {

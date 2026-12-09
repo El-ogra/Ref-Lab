@@ -40,28 +40,28 @@
         <!-- The top command bar -->
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Content="{StaticResource Ar.PatientPanel.RequestedTests}"
+                <Button Content="{DynamicResource PatientPanel.RequestedTests}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding ClearPatientCommand}" />
-                <Button Content="{StaticResource Command.Search}"
+                <Button Content="{DynamicResource Command.Search}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding SearchCommand}" />
-                <Button Content="{StaticResource Command.Edit}"
+                <Button Content="{DynamicResource Command.Edit}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding OpenSelectedPatientCommand}" />
-                <Button Content="{StaticResource Command.Save}"
+                <Button Content="{DynamicResource Command.Save}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RegisterCommand}" />
-                <Button Content="{StaticResource Command.Barcode}"
+                <Button Content="{DynamicResource Command.Barcode}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding GenerateBarcodeCommand}" />
-                <Button Content="{StaticResource Command.History}"
+                <Button Content="{DynamicResource Command.History}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding LoadCasesCommand}" />
-                <Button Content="{StaticResource Command.FollowUpCase}"
+                <Button Content="{DynamicResource Command.FollowUpCase}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding LoadCasesCommand}" />
-                <Button Content="{StaticResource Command.Print}"
+                <Button Content="{DynamicResource Command.Print}"
                         Style="{StaticResource PrimaryActionButtonStyle}"
                         Command="{Binding PrintCommand}" />
             </StackPanel>
@@ -101,18 +101,18 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="2*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{StaticResource Field.SearchTerm}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="{DynamicResource Field.SearchTerm}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
                     <TextBox Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Grid.Column="2" Text="{StaticResource Field.Phone}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{DynamicResource Field.Phone}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
                     <TextBox Grid.Column="3" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchPhone, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Grid.Column="4" Content="{StaticResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SearchCommand}" />
+                    <Button Grid.Column="4" Content="{DynamicResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SearchCommand}" />
                     <DataGrid Grid.Column="5" Style="{StaticResource LabDataGridStyle}"
                               ItemsSource="{Binding SearchResults}"
                               SelectedItem="{Binding SelectedPatient, Mode=TwoWay}"
                               MaxHeight="120">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Id}" Width="180" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Id}" Width="180" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -122,7 +122,7 @@
             <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource PanelStyle}">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorderStyle}">
-                        <TextBlock Text="{StaticResource Panel.Results}"
+                        <TextBlock Text="{DynamicResource Panel.Results}"
                                    Style="{StaticResource BaseTextStyle}"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource FieldLabelBrush}"
@@ -136,12 +136,12 @@
             <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource PanelStyle}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="{StaticResource Panel.EnterResult}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
-                        <TextBlock Text="{StaticResource Field.ResultValue}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Panel.EnterResult}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                        <TextBlock Text="{DynamicResource Field.ResultValue}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ResultValue, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{StaticResource Field.ResultUnit}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Field.ResultUnit}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ResultUnit, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{StaticResource Field.Comment}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Field.Comment}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ResultComment, UpdateSourceTrigger=PropertyChanged}" />
 
                         <!--
@@ -153,13 +153,13 @@
                             analyte on the report.
                         -->
                         <CheckBox Style="{StaticResource LabCheckBoxStyle}"
-                                  Content="{StaticResource Field.SampleTakenOutsideLab}"
+                                  Content="{DynamicResource Field.SampleTakenOutsideLab}"
                                   IsChecked="{Binding SampleTakenOutsideLab}" />
 
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveResultCommand}" />
-                            <Button Content="{StaticResource Command.Review}" Style="{StaticResource PrimaryActionButtonStyle}" Command="{Binding ReviewCommand}" />
-                            <Button Content="{StaticResource Command.HandOver}" Style="{StaticResource ActionButtonStyle}" Command="{Binding HandOverCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveResultCommand}" />
+                            <Button Content="{DynamicResource Command.Review}" Style="{StaticResource PrimaryActionButtonStyle}" Command="{Binding ReviewCommand}" />
+                            <Button Content="{DynamicResource Command.HandOver}" Style="{StaticResource ActionButtonStyle}" Command="{Binding HandOverCommand}" />
                         </StackPanel>
 
                         <!--
@@ -170,20 +170,20 @@
                             working screen, beside the result entry.
                         -->
                         <Border Style="{StaticResource PanelHeaderBorderStyle}">
-                            <TextBlock Text="{StaticResource Panel.PrintSettings}"
+                            <TextBlock Text="{DynamicResource Panel.PrintSettings}"
                                        Style="{StaticResource BaseTextStyle}"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource FieldLabelBrush}"
                                        TextAlignment="Center" />
                         </Border>
 
-                        <TextBlock Text="{StaticResource Field.DestinationDirectory}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Field.DestinationDirectory}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DestinationDirectory, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Text="{StaticResource Field.CopyCount}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Field.CopyCount}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding CopyCount, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Text="{StaticResource Field.ReferringLaboratory}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBlock Text="{DynamicResource Field.ReferringLaboratory}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding SelectedLaboratory, UpdateSourceTrigger=PropertyChanged}" />
 
                         <ComboBox Style="{StaticResource LabComboBoxStyle}"
@@ -200,7 +200,7 @@
                         which have already been released.
                     -->
                     <Border Style="{StaticResource PanelHeaderBorderStyle}">
-                        <TextBlock Text="{StaticResource Panel.ReviewVerification}"
+                        <TextBlock Text="{DynamicResource Panel.ReviewVerification}"
                                    Style="{StaticResource BaseTextStyle}"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource FieldLabelBrush}"
@@ -212,17 +212,17 @@
                               SelectedItem="{Binding SelectedTest, Mode=TwoWay}"
                               MaxHeight="160">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.TestAbbreviation}" Binding="{Binding TestSimpleName}" Width="*" />
-                            <DataGridCheckBoxColumn Header="{StaticResource Column.Verified}" Binding="{Binding IsReviewed}" Width="70" />
-                            <DataGridCheckBoxColumn Header="{StaticResource Column.Printed}" Binding="{Binding IsPrinted}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.TestAbbreviation}" Binding="{Binding TestSimpleName}" Width="*" />
+                            <DataGridCheckBoxColumn Header="{DynamicResource Column.Verified}" Binding="{Binding IsReviewed}" Width="70" />
+                            <DataGridCheckBoxColumn Header="{DynamicResource Column.Printed}" Binding="{Binding IsPrinted}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>
 
                     <TabControl>
-                        <TabItem Header="{StaticResource Panel.MethodSheet}" Style="{StaticResource LabTabItemStyle}">
+                        <TabItem Header="{DynamicResource Panel.MethodSheet}" Style="{StaticResource LabTabItemStyle}">
                             <panels:MethodSheetPanelView DataContext="{Binding MethodSheet}" />
                         </TabItem>
-                        <TabItem Header="{StaticResource Panel.Derivation}" Style="{StaticResource LabTabItemStyle}">
+                        <TabItem Header="{DynamicResource Panel.Derivation}" Style="{StaticResource LabTabItemStyle}">
                             <panels:DerivationPanelView DataContext="{Binding Derivation}" />
                         </TabItem>
                     </TabControl>
@@ -233,12 +233,12 @@
         <!-- The bottom action row -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource ChromePanelStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Content="{StaticResource Ar.PatientPanel.RequestedTests}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding OrderTestsCommand}" />
-                <Button Content="{StaticResource Ar.Command.Clear}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding ClearPatientCommand}" />
-                <Button Content="{StaticResource Ar.Command.Edit}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding LoadCatalogueCommand}" />
-                <Button Content="{StaticResource Ar.Command.Search}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding LoadOrderCommand}" />
-                <Button Content="{StaticResource Ar.Command.Print}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding PreparePrintCommand}" />
-                <Button Content="{StaticResource Ar.Command.Logout}"
+                <Button Content="{DynamicResource PatientPanel.RequestedTests}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding OrderTestsCommand}" />
+                <Button Content="{DynamicResource Command.Clear}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding ClearPatientCommand}" />
+                <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding LoadCatalogueCommand}" />
+                <Button Content="{DynamicResource Command.Search}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding LoadOrderCommand}" />
+                <Button Content="{DynamicResource Command.Print}" Style="{StaticResource ArabicActionButtonStyle}" Command="{Binding PreparePrintCommand}" />
+                <Button Content="{DynamicResource Command.Logout}"
                         Style="{StaticResource ArabicActionButtonStyle}"
                         Command="{Binding DataContext.SignOutCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
             </StackPanel>

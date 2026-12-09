@@ -440,3 +440,314 @@ strings the resource dictionaries carry are now checked as well.
 ---
 
 **End of UI Labels extraction.**
+
+
+---
+
+## 11. The Arabic interface labels — registration of the bilingual interface
+
+**Document ID:** `RL-UI-001` · Section 11
+**Added:** 2026-12-09
+**Registered by:** the implementation of the bilingual interface, at the request
+of the project owner.
+
+> ### 11.1 What this section is, and what it is not
+>
+> The interface of Ref Lab is shown in Arabic and in English, and the operator
+> chooses the language. Every label of the interface therefore has an Arabic
+> wording, and this section is where that wording is recorded.
+>
+> **The wording is not all transcribed from the recording.** The sections above
+> hold the wording the recording of the reference system established, and it was
+> transcribed verbatim because a recording cannot be paraphrased without losing
+> what it proves. The wording in this section was **translated** for the
+> bilingual interface: it is the ordinary Arabic of a medical laboratory, and
+> it is recorded here so that this document remains the single authorised source
+> of the Arabic the laboratory sees.
+>
+> The same rule applies to the clinical content. A label that names an analyte,
+> a specimen, a unit of measurement or a derived quantity keeps its **English**
+> wording in the Arabic dictionary, because that wording is clinical data: a
+> translated clinical value is a clinical value that can be misread. Those
+> labels are marked in the last column.
+>
+> ### 11.2 The labels
+>
+| Key | English | Arabic |
+|---|---|---|
+| `App.Title` | Ref Lab | *(clinical content: English)* |
+| `SignIn.Title` | Sign in to the laboratory | تسجيل الدخول إلى المعمل |
+| `Shell.Database` | SQL DATABASE | قاعدة بيانات SQL |
+| `Shell.UserName` | User Name | اسم المستخدم |
+| `Shell.LastLogin` | Last Login | آخر دخول |
+| `Shell.Today` | Today | اليوم |
+| `Shell.Language` | Language | اللغة |
+| `Screen.SignIn` | Sign-in | تسجيل الدخول |
+| `Screen.PatientWork` | Patient work | شغل المرضى |
+| `Screen.TestCatalogue` | Test catalogue | قائمة الاختبارات |
+| `Screen.CatalogueAdministration` | Catalogue administration | إدارة الفهرس |
+| `Screen.SendOut` | Send-out queue | قائمة المرسلة للخارج |
+| `Screen.Microbiology` | Microbiology and farm results | نتائج الميكروبيولوجيا والمزارع |
+| `Screen.Accounting` | Accounting | الحسابات |
+| `Screen.PartiesPricing` | Parties and pricing | الأطراف والأسعار |
+| `Screen.ReportSetup` | Report setup | إعداد التقارير |
+| `Screen.LaboratorySettings` | Laboratory settings | إعدادات المعمل |
+| `Screen.OperatorAdministration` | Operator administration | إدارة المستخدمين |
+| `Screen.Statistics` | Statistics and performance | الإحصائيات ومتابعة أداء المعمل |
+| `Screen.Audit` | Audit trail and attendance | سجل التدقيق والحضور |
+| `Screen.Reception` | Reception | الاستقبال |
+| `Panel.CatalogueTitle` | Routine test menu | قائمة الاختبارات الاعتيادية |
+| `Panel.RoutineTests` | Routine Tests | الاختبارات الاعتيادية |
+| `Panel.SendOutOnly` | Send-out only | المرسلة للخارج فقط |
+| `Panel.SelectedTest` | Selected Test | الاختبار المختار |
+| `Panel.Results` | Results | النتائج |
+| `Panel.MethodSheet` | Method sheet | ورقة الطريقة |
+| `Panel.Derivation` | Derivation | الاشتقاق |
+| `Panel.EnterResult` | Enter result | إدخال النتيجة |
+| `Panel.Statistics.ByMonth` | By month | حسب الشهر |
+| `Panel.Statistics.BySex` | By sex | حسب النوع |
+| `Panel.Statistics.BySubGroup` | By sub-group | حسب المجموعة الفرعية |
+| `Panel.TestDefinitions` | Test definitions | تعريفات الاختبارات |
+| `Panel.ReferenceRanges` | Reference ranges | المديات المرجعية |
+| `Panel.UnitsAndConversions` | Units and conversions | شاشة الوحدات و عوامل التحويل |
+| `Panel.Abbreviations` | Abbreviations | الاختصارات |
+| `Panel.SubGroups` | Sub-groups | المجموعات الفرعية |
+| `Panel.CustomTestGroups` | Custom test groups | مجموعات الاختبارات المخصصة |
+| `Panel.CustomGroups` | Custom Groups | المجموعات المخصصة |
+| `Panel.CustomTestGroupName` | Custom test group name | اسم مجموعة الاختبارات المخصصة |
+| `Panel.Cultures` | Cultures | المزرعات البكتيرية |
+| `Panel.Antibiotics` | Antibiotics | المضادات الحيوية |
+| `Panel.Farms` | Farms | المزارع |
+| `Panel.ReferringParties` | Referring parties | جهات الإحالة |
+| `Panel.TreatingPhysicians` | Treating physicians | الأطباء المعالجون |
+| `Panel.PriceLists` | Price lists | قوائم الأسعار |
+| `Command.Save` | Save | حفظ |
+| `Command.Search` | Search | بحث |
+| `Command.Edit` | Edit | تعديل |
+| `Command.Print` | Print | طباعة |
+| `Command.Clear` | Clear | مسح |
+| `Command.Delete` | Delete | حذف |
+| `Command.Confirm` | Confirm | تأكيد |
+| `Command.Exit` | Exit | خروج |
+| `Command.Logout` | Log out | تسجيل خروج |
+| `Command.Login` | Login | دخول |
+| `Command.All` | All | الكل |
+| `Command.AddAllTestsInGroup` | Add all tests in group | إضافة كل الاختبارات في المجموعة |
+| `Command.AddSelectTest` | Add select test | إضافة الاختبار المختار |
+| `Command.PendingOnly` | Pending only | المعلّقة فقط |
+| `Command.DeriveHaematocrit` | Haematocrit | *(clinical content: English)* |
+| `Command.DeriveHaemoglobinPercentage` | Haemoglobin % | *(clinical content: English)* |
+| `Command.DeriveSensitivityIndex` | Sensitivity index | *(clinical content: English)* |
+| `Command.DeriveProthrombinControl` | Prothrombin control | *(clinical content: English)* |
+| `Command.Refresh` | Refresh | تحديث |
+| `Command.Add` | Add | إضافة |
+| `Command.Apply` | Apply | تطبيق |
+| `Command.Open` | Open | فتح |
+| `Command.Register` | Register | تسجيل |
+| `Command.OrderTests` | Order tests | طلب اختبارات |
+| `Command.EnterResult` | Enter result | إدخال النتيجة |
+| `Command.Review` | Review | مراجعة |
+| `Command.HandOver` | Hand over | تسليم |
+| `Command.Barcode` | Barcode | باركود |
+| `Command.History` | Patient history | تاريخ المريض |
+| `Command.FollowUpCase` | Follow up cases | حالات المتابعة |
+| `Command.SendOut` | Send-out | إرسال للخارج |
+| `Column.TestName` | Test Name | اسم الاختبار |
+| `Column.TestAbbreviation` | Test Abbreviation | اختصار الاختبار |
+| `Column.Result` | Result | النتيجة |
+| `Column.Status` | Status | الحالة |
+| `Column.Unit` | Unit | الوحدة |
+| `Column.LowOrHigh` | L or H | مرتفع أو منخفض |
+| `Column.NormalRange` | Normal Ranges | المديات الطبيعية |
+| `Column.CriticalRange` | Critical Range | المدى الحرج |
+| `Column.Verified` | Verified | مُتحقق منه |
+| `Column.Requested` | Requested | مطلوب |
+| `Column.Reviewed` | Reviewed | تمت مراجعته |
+| `Column.HandedOver` | Handed over | تم التسليم |
+| `Column.NextAction` | Next action | الإجراء التالي |
+| `Column.Rate` | Rate | السعر |
+| `Column.Year` | Year | السنة |
+| `Column.OutPrice` | External price | السعر الخارجي |
+| `Column.OutPriceBeforeDiscount` | External price before discount | السعر الخارجي قبل الخصم |
+| `Column.SendOut` | Send-out | مرسلة للخارج |
+| `Column.Printed` | Printed | تمت الطباعة |
+| `Column.Range` | Normal range | المدى الطبيعي |
+| `Column.Amount` | Amount | المبلغ |
+| `Column.Date` | Date | التاريخ |
+| `Column.Code` | Code | الكود |
+| `Column.Name` | Name | الاسم |
+| `Column.Total` | Total | الإجمالي |
+| `Column.Paid` | Paid | مدفوع |
+| `Column.Currency` | Currency | العملة |
+| `Column.Operator` | Operator | المستخدم |
+| `Column.SequenceNumber` | Sequence number | الرقم التسلسلي |
+| `Column.Category` | Category | التصنيف |
+| `Column.Permissions` | Permissions | الصلاحيات |
+| `Column.SampleType` | Sample type | نوع العينة |
+| `Column.DestinationLab` | Destination laboratory | المعمل المستلم |
+| `Column.SimpleName` | Simple Name | الاسم المختصر |
+| `Column.SubGroupCode` | Sub-group Code | كود المجموعة الفرعية |
+| `Column.SubGroupName` | Sub-group Name | اسم المجموعة الفرعية |
+| `Column.PatientPrice` | Patient Price | سعر المريض |
+| `Column.TestCode` | Test Code | كود الاختبار |
+| `Column.SexScope` | Sex Scope | نطاق الجنس |
+| `Column.AgeUnit` | Age Unit | وحدة العمر |
+| `Column.Abbreviation` | Abbreviation | الاختصار |
+| `Column.ArabicName` | Arabic Name | الاسم بالعربية |
+| `Column.Phone` | Phone | الهاتف |
+| `Column.PrinterRole` | Printer Role | دور الطابعة |
+| `Column.PrinterName` | Printer Name | اسم الطابعة |
+| `Field.OperatorName` | Operator name | اسم المستخدم |
+| `Field.Password` | Password | كلمة المرور |
+| `Field.CurrentPassword` | Current password | كلمة المرور الحالية |
+| `Field.NewPassword` | New password | كلمة المرور الجديدة |
+| `Field.RoleCaption` | Role caption | وصف الصفة |
+| `Field.IsActive` | Active | نشط |
+| `Field.IsAdministrator` | Administrator | مدير |
+| `Field.SearchTerm` | Search term | كلمة البحث |
+| `Field.From` | From | من |
+| `Field.To` | To | إلى |
+| `Field.DestinationDirectory` | Destination directory | مجلد الوجهة |
+| `Field.PrinterName` | Printer name | اسم الطابعة |
+| `Field.PrinterRole` | Printer role | دور الطابعة |
+| `Field.PaperSize` | Paper size | حجم الورق |
+| `Field.GlobalHeaderText` | Global header text | نص الترويسة العام |
+| `Field.GlobalHeaderSecondaryText` | Global secondary header text | نص الترويسة الثانوية العام |
+| `Field.FooterText` | Footer text | نص التذييل |
+| `Field.LeftMargin` | Left margin | الهامش الأيسر |
+| `Field.RightMargin` | Right margin | الهامش الأيمن |
+| `Field.TopMargin` | Top margin | الهامش العلوي |
+| `Field.BottomMargin` | Bottom margin | الهامش السفلي |
+| `Field.BackgroundColour` | Background colour | لون الخلفية |
+| `Field.DoctorSignature` | Doctor's signature | توقيع الطبيب |
+| `Field.DoctorName` | Dr. Doctor's Name | اسم الطبيب |
+| `Field.ThanksText` | Thanks | شكراً |
+| `Field.LabLogoPath` | Laboratory logo file | ملف شعار المعمل |
+| `Field.ReportLogoPath` | Report logo file | ملف شعار التقرير |
+| `Field.LogoWidth` | Logo width in pixels | عرض الشعار بالبكسل |
+| `Field.LogoHeight` | Logo height in pixels | ارتفاع الشعار بالبكسل |
+| `Field.HeadingMode` | Report heading | ترويسة التقرير |
+| `Field.DefaultAccountType` | Default account type | نوع الحساب الافتراضي |
+| `Field.DefaultCurrencyCode` | Default currency | العملة الافتراضية |
+| `Field.ConnectionReceiptHeader` | Connection receipt header | ترويسة إيصال الاستلام |
+| `Field.ConnectionReceiptFooter` | Connection receipt footer | تذييل إيصال الاستلام |
+| `Field.ReportSequenceStart` | Report sequence origin | بداية ترقيم التقارير |
+| `Field.IsBarcodeAutoCreated` | Create a barcode for every order | إنشاء باركود لكل طلب |
+| `Field.IsWorkSheetPrinted` | Print work sheets automatically | طباعة أوراق العمل تلقائياً |
+| `Field.HistoryDisplayMode` | History display mode | طريقة عرض التاريخ |
+| `Sample.Blood` | Blood | *(clinical content: English)* |
+| `Sample.Urine` | Urine | *(clinical content: English)* |
+| `Sample.Stool` | Stool | *(clinical content: English)* |
+| `Sample.Serum` | Serum | *(clinical content: English)* |
+| `Sample.CSF` | CSF | *(clinical content: English)* |
+| `Category.Contracts` | Contracts | عقود |
+| `Category.Free` | Free | نقدي |
+| `Category.Individual` | Individual | فرد |
+| `Category.LabToLab` | Lab To Lab | من معمل إلى معمل |
+| `Column.State` | State | الحالة |
+| `Column.Notes` | Notes | ملاحظات |
+| `Column.Sequence` | Sequence | التسلسل |
+| `Column.Dispatched` | Dispatched | تم الإرسال |
+| `Column.Settled` | Settled | تم التسوية |
+| `Column.Organism` | Organism | الكائن المسبب |
+| `Column.Symbol` | Symbol | الرمز |
+| `Column.Meaning` | Meaning | المعنى |
+| `Column.Factor` | Factor | العامل |
+| `Column.FromUnit` | From unit | من وحدة |
+| `Column.ToUnit` | To unit | إلى وحدة |
+| `Column.EventType` | Event | الحدث |
+| `Column.OccurredAt` | Occurred at | حدث في |
+| `Column.Period` | Period | الفترة |
+| `Column.Count` | Count | العدد |
+| `Column.PrintedAt` | Printed at | طُبع في |
+| `Field.SexScope` | Sex scope | نطاق الجنس |
+| `Field.AgeUnit` | Age unit | وحدة العمر |
+| `Field.LowLimit` | Lower limit | الحد الأدنى |
+| `Field.HighLimit` | Upper limit | الحد الأعلى |
+| `Field.TestCode` | Test code | كود الاختبار |
+| `Field.TestName` | Test name | اسم الاختبار |
+| `Field.SimpleName` | Simple name | الاسم المختصر |
+| `Field.SubGroupCode` | Sub-group code | كود المجموعة الفرعية |
+| `Field.PatientPrice` | Patient price | سعر المريض |
+| `Field.LabPrice` | Laboratory price | سعر المعمل |
+| `Field.OtherLabPrice` | External laboratory price | سعر المعمل الخارجي |
+| `Field.SampleType` | Sample type | نوع العينة |
+| `Field.Abbreviation` | Abbreviation | الاختصار |
+| `Field.ArabicName` | Arabic name | الاسم بالعربية |
+| `Field.SubGroupName` | Sub-group name | اسم المجموعة الفرعية |
+| `Field.UnitName` | Unit name | اسم الوحدة |
+| `Field.Factor` | Factor | العامل |
+| `Field.Text` | Text | النص |
+| `Field.Meaning` | Meaning | المعنى |
+| `Field.Identifier` | Identifier | المعرف |
+| `Field.OrderId` | Order identifier | معرف الطلب |
+| `Field.PatientId` | Patient identifier | معرف المريض |
+| `Field.TestCodeValue` | Test code | كود الاختبار |
+| `Field.CultureId` | Culture identifier | معرف المزرعة البكتيرية |
+| `Field.Organism` | Organism | الكائن المسبب |
+| `Field.AntibioticSymbol` | Antibiotic symbol | رمز المضاد الحيوي |
+| `Field.Reading` | Reading | القراءة |
+| `Field.FarmName` | Farm name | اسم المزرعة |
+| `Field.FarmId` | Farm identifier | معرف المزرعة |
+| `Field.IssuedAmount` | Issued amount | المبلغ الصادر |
+| `Field.ReceivedAmount` | Received amount | المبلغ المستلم |
+| `Field.Amount` | Amount | المبلغ |
+| `Field.PaymentType` | Payment type | نوع الدفع |
+| `Field.ReferringPartyCode` | Referring party code | كود جهة الإحالة |
+| `Field.TreatingPhysicianCode` | Treating physician code | كود الطبيب المعالج |
+| `Field.PriceListName` | Price list name | اسم قائمة الأسعار |
+| `Field.PhysicianCode` | Physician code | كود الطبيب |
+| `Field.PhysicianName` | Physician name | اسم الطبيب |
+| `Field.Phone` | Phone | الهاتف |
+| `Field.ResultValue` | Result value | قيمة النتيجة |
+| `Field.ResultUnit` | Result unit | وحدة النتيجة |
+| `Field.Comment` | Comment | تعليق |
+| `Field.SampleTakenOutsideLab` | Sample taken outside lab | عينة مأخوذة خارج المعمل |
+| `Field.CopyCount` | Number of copies | عدد النسخ |
+| `Field.ReferringLaboratory` | Referring laboratory | المعمل المحوَّل إليه |
+| `Panel.PrintSettings` | Print settings | إعدادات الطباعة |
+| `Panel.ReviewVerification` | Review and verification | المراجعة والتحقق |
+| `Panel.DocumentBranding` | Document branding | هوية المستند |
+| `Panel.Cases` | Cases | الحالات |
+| `Panel.OpenCasesOnly` | Open cases only | الحالات المفتوحة فقط |
+| `Panel.PrintAuditTrail` | Print audit trail | طباعة سجل التدقيق |
+| `Panel.Statistics.ByYear` | Patient count by year | عدد المرضى حسب السنة |
+| `Panel.Statistics.ByMonthAndSex` | Patient count by month and sex | عدد المرضى حسب الشهر والنوع |
+| `Panel.Statistics.RequestRate` | Request rate by test group | معدل الطلب حسب مجموعة الاختبارات |
+| `Panel.Statistics.SamplesByYear` | Samples by year | العينات حسب السنة |
+| `Field.AdditionalResult` | Additional result | نتيجة إضافية |
+| `Field.Slot` | Slot | خانة |
+| `Field.DestinationLaboratory` | Destination laboratory | المعمل المستلم |
+| `Field.OutPrice` | External price | السعر الخارجي |
+| `Field.OutPriceBeforeDiscount` | External price before discount | السعر الخارجي قبل الخصم |
+| `Field.Hemoglobin` | Haemoglobin | *(clinical content: English)* |
+| `Field.AgeYears` | Age in years | *(clinical content: English)* |
+| `Field.PatientProthrombinTime` | Patient prothrombin time | *(clinical content: English)* |
+| `Field.ControlProthrombinTime` | Control prothrombin time | *(clinical content: English)* |
+| `Field.NormalProthrombinTime` | Normal prothrombin time | *(clinical content: English)* |
+| `Field.ControlIndex` | Control index | *(clinical content: English)* |
+| `Field.ControlTime` | Control time | *(clinical content: English)* |
+| `Field.PicturePath` | Picture file | ملف الصورة |
+| `Field.PageNumber` | Page | الصفحة |
+| `Field.PageSize` | Page size | حجم الصفحة |
+| `Panel.StockTake` | Stock take | الجرد |
+| `Panel.StockTakeScope` | Are the collections from the patients of the period only? | هل الفلوس المحصلة من مرضى الفترة فقط؟ |
+| `PatientPanel.Title` | Patient data | بيانات المريض |
+| `PatientPanel.ReservationNumber` | Reservation number | رقم الحجز |
+| `PatientPanel.RequestNumber` | Request number | رقم الطلب |
+| `PatientPanel.Time` | Time | الوقت |
+| `PatientPanel.RecordStatus` | Record status | حالة السجل |
+| `PatientPanel.Name` | Name | الاسم |
+| `PatientPanel.Sex` | Sex | الجنس |
+| `PatientPanel.Age` | Age | العمر |
+| `PatientPanel.Years` | Years | سنوات |
+| `PatientPanel.Unit` | Unit | الوحدة |
+| `PatientPanel.Address` | Address | العنوان |
+| `PatientPanel.Notes` | Notes | ملاحظات |
+| `PatientPanel.PhoneNumber` | Phone number | رقم الهاتف |
+| `PatientPanel.AccountHolderName` | Account holder name | اسم صاحب الحساب |
+| `PatientPanel.Transfer` | Transfer | تحويل |
+| `PatientPanel.NotificationState` | Notification state | حالة الاعلام |
+| `PatientPanel.RequestedTests` | Requested tests | الاختبارات المطلوبة |
+| `PatientPanel.ReferringParty` | Referring party | الجهة المحيلة |
+| `PatientPanel.Barcode` | Barcode | باركود |

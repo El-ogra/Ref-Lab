@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.Statistics}"
+            <TextBlock Text="{DynamicResource Screen.Statistics}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -21,12 +21,12 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <DockPanel Margin="8">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-                    <TextBlock Text="{StaticResource Field.From}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Width="120" Text="{Binding From, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.To}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Width="120" Text="{Binding To, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunLaboratoryStatisticsCommand}" />
-                    <Button Content="{StaticResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunPerformanceStatisticsCommand}" />
+                    <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunLaboratoryStatisticsCommand}" />
+                    <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunPerformanceStatisticsCommand}" />
                 </StackPanel>
 
                 <!--
@@ -44,12 +44,12 @@
                     <Border Grid.Column="0" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.ByMonth}"
+                                       Text="{DynamicResource Panel.Statistics.ByMonth}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByMonth}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Period}" Binding="{Binding Period}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -58,12 +58,12 @@
                     <Border Grid.Column="1" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.BySex}"
+                                       Text="{DynamicResource Panel.Statistics.BySex}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding BySex}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Period}" Binding="{Binding Period}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -72,12 +72,12 @@
                     <Border Grid.Column="2" Style="{StaticResource MetricTileStyle}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.BySubGroup}"
+                                       Text="{DynamicResource Panel.Statistics.BySubGroup}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding BySubGroup}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Period}" Binding="{Binding Period}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -101,12 +101,12 @@
                     <Border Grid.Column="0" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.ByYear}"
+                                       Text="{DynamicResource Panel.Statistics.ByYear}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByYear}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Period}" Binding="{Binding Period}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -115,12 +115,12 @@
                     <Border Grid.Column="1" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.ByMonthAndSex}"
+                                       Text="{DynamicResource Panel.Statistics.ByMonthAndSex}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByMonthAndSex}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Period}" Binding="{Binding Period}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -129,13 +129,13 @@
                     <Border Grid.Column="2" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.RequestRate}"
+                                       Text="{DynamicResource Panel.Statistics.RequestRate}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding RequestRates}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding SubGroupCode}" Width="70" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding RequestCount}" Width="70" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Rate}" Binding="{Binding RequestsPerPatient}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding SubGroupCode}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding RequestCount}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Rate}" Binding="{Binding RequestsPerPatient}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -144,12 +144,12 @@
                     <Border Grid.Column="3" Style="{StaticResource MetricTileStyle}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.Statistics.SamplesByYear}"
+                                       Text="{DynamicResource Panel.Statistics.SamplesByYear}"
                                        Style="{StaticResource MetricTileCaptionStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding SamplesByYear}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Year}" Binding="{Binding Year}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Count}" Binding="{Binding SampleCount}" Width="70" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Year}" Binding="{Binding Year}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding SampleCount}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>

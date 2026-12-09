@@ -58,6 +58,21 @@ from kb_build import (  # noqa: E402
 )
 from generate_use_case_inventory import summarise  # noqa: E402
 
+TOP_LEVEL_DOCUMENTS = [
+    "README.md",
+    "IMPLEMENTATION_SUMMARY.md",
+]
+
+# The documents that record what a phase measured at the time it ran. Their
+# figures are the evidence of that phase and are not to be replaced with the
+# figures of a later one: a handoff that says "73 use cases" is a true
+# statement about the day it was written, and rewriting it would destroy the
+# record it is. They are skipped on purpose, and the skip is reported, so
+# that the exclusion is visible rather than accidental.
+HISTORICAL_DOCUMENTS = [
+    "From-Phase-0-to-3-Handoff.md",
+]
+
 CURATED_DOCS = [
     "Docs/KB/START-HERE.md",
     "Docs/KB/CONVENTIONS.md",
@@ -691,6 +706,167 @@ def check_legacy_evidence_paths(texts: list[tuple[str, str]]) -> None:
     print("  V11 legacy evidence paths OK  (%d local refs checked)" % local_refs)
 
 
+# ---------------------------------------------------------------------------
+# V12 - numeric claims in the top-level project documentation
+# ---------------------------------------------------------------------------
+
+
+def check_top_level_documents() -> None:
+    """The top-level project documents state counts that a reader acts on.
+
+    They were previously outside the curated set, so a stale figure in the
+    README could survive a green run. They are now checked against the same
+    generated indexes as the knowledge base.
+    """
+    _symbols, declaring = build_symbol_index()
+    usecases = build_usecase_index(declaring)
+    from kb_build import build_db_entity_index
+    entities = build_db_entity_index(declaring)
+    screens = build_screen_index(usecases)
+
+    facts = {
+        "use case": len(usecases),
+        "use cases": len(usecases),
+        "table": len(entities),
+        "tables": len(entities),
+        "screen": len([s for s in screens if s["kind"] == "screen"]),
+        "screens": len([s for s in screens if s["kind"] == "screen"]),
+        "panel": len([s for s in screens if s["kind"] == "panel"]),
+        "panels": len([s for s in screens if s["kind"] == "panel"]),
+        "feature area": len(AREAS),
+        "feature areas": len(AREAS),
+    }
+
+    nouns = "|".join(re.escape(noun) for noun in facts.keys())
+    pattern = re.compile(r"[*`]{0,2}(\d+)[*`]{0,2}\s+(" + nouns + r")", re.I)
+
+    checked = 0
+    skipped = 0
+
+    for relative in TOP_LEVEL_DOCUMENTS:
+        path = os.path.join(ROOT, relative)
+
+        if not os.path.isfile(path):
+            continue
+
+        if relative in HISTORICAL_DOCUMENTS:
+            skipped += 1
+            continue
+
+        text = read(path)
+
+        for match in pattern.finditer(text):
+            number = int(match.group(1))
+            noun = match.group(2).strip().lower()
+            expected = facts.get(noun)
+
+            if expected is None:
+                continue
+
+            # A count in a passage that talks about the legacy reference
+            # systems refers to the legacy database, not to this one. The
+            # context is the whole paragraph, because the cue and the number
+            # are often on different lines of it.
+            para_start = text.rfind("\n\n", 0, match.start()) + 2
+            para_end = text.find("\n\n", match.end())
+            paragraph = text[para_start:para_end if para_end > 0 else len(text)]
+
+            if any(cue in paragraph for cue in LEGACY_CUES):
+                continue
+
+            checked += 1
+
+            if number != expected:
+                fail("V12", "%s says '%d %s' but the source has %d"
+                     % (relative, number, noun, expected))
+
+    print("  V12 top-level docs    OK  %d count claim(s) checked, %d historical document(s) skipped"
+          % (checked, skipped))
+
+
+# ---------------------------------------------------------------------------
+# V13 - the revision the generated manifest was verified against
+# ---------------------------------------------------------------------------
+
+
+def check_verified_revision() -> None:
+    """The generated manifest names the revision it was verified against.
+
+    The revision is either the commit of the working tree or the fingerprint
+    of the source tree, which is what an archive that is not a checkout can
+    honestly name. A revision of "unknown" identifies nothing, and a manifest
+    that carries one cannot be used to tell whether the index it holds was
+    written from the tree it is shipped with.
+    """
+    manifest_path = os.path.join(GENERATED, "kb-manifest.json")
+
+    if not os.path.isfile(manifest_path):
+        fail("V13", "Docs/KB/generated/kb-manifest.json is missing - run scripts/kb_build.py")
+        return
+
+    manifest = json.loads(read(manifest_path))
+
+    revision = manifest.get("verified_against_commit")
+    fingerprint = manifest.get("source_tree_fingerprint")
+
+    if not revision:
+        fail("V13", "the generated manifest names no revision")
+        return
+
+    if re.fullmatch(r"[0-9a-f]{40}", str(revision)) is not None:
+        print("  V13 verified revision OK  commit %s" % str(revision)[:16])
+        return
+
+    if revision == "tree:%s" % fingerprint:
+        print("  V13 verified revision OK  source tree %s" % str(fingerprint)[:16])
+        return
+
+    fail(
+        "V13",
+        "the generated manifest names the revision '%s', which identifies neither a commit nor the source tree" % revision)
+
+
+# ---------------------------------------------------------------------------
+# V14 - the parity of the two interface dictionaries
+# ---------------------------------------------------------------------------
+
+
+def check_dictionary_parity() -> None:
+    """The Arabic and the English dictionaries carry the same keys.
+
+    The application is shown in Arabic and in English, and the operator chooses
+    the language. A caption that exists in one language and not in the other is
+    a caption that disappears when the operator switches, so the two
+    dictionaries have to agree on their keys.
+    """
+    script = os.path.join(ROOT, "scripts", "check_dict_parity.py")
+
+    if not os.path.isfile(script):
+        fail("V14", "scripts/check_dict_parity.py is missing")
+        return
+
+    import subprocess
+
+    try:
+        result = subprocess.run([sys.executable, script, ROOT],
+                                capture_output=True, text=True, timeout=120)
+    except Exception as exception:
+        fail("V14", "the dictionary parity check could not be run: %s" % exception)
+        return
+
+    if result.returncode != 0:
+        fail("V14", "the two interface dictionaries do not agree:",
+             result.stdout.strip())
+        return
+
+    for line in result.stdout.splitlines():
+        if line.startswith("PARITY OK"):
+            print("  V14 dictionary parity OK  %s" % line[10:])
+            return
+
+    print("  V14 dictionary parity OK")
+
+
 def main() -> int:
     print("Checking the Ref Lab knowledge base...\n")
 
@@ -700,6 +876,8 @@ def main() -> int:
         return 1
 
     check_fingerprint()
+    check_verified_revision()
+    check_dictionary_parity()
     check_usecase_drift()
     check_coverage()
     check_paths(texts)
@@ -708,6 +886,7 @@ def main() -> int:
     check_duplicates(texts)
     check_budgets()
     check_numeric_claims(texts)
+    check_top_level_documents()
     check_convention_guards(texts)
 
     print("")

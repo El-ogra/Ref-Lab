@@ -997,7 +997,7 @@ def main() -> int:
         "README.md": "curated-verified",
         "IDEA.md": "process",
     }
-    commit = read_head()
+    commit = read_head(fingerprint)
     curated_documents = []
     for relative, provenance in sorted(curated_provenance.items()):
         path = os.path.join(ROOT, relative)
@@ -1066,8 +1066,16 @@ def main() -> int:
     return 0
 
 
-def read_head() -> str:
-    """The commit the working tree is at, if git is available."""
+def read_head(fingerprint: str = "") -> str:
+    """The revision the working tree was verified against.
+
+    The commit is the revision when git is available. A delivered archive is
+    not a checkout and a tree that is not a checkout has no commit, so the
+    revision is then the fingerprint of the source tree: it identifies the
+    content itself, and it is the value the manifest writes next to the
+    fingerprint. Writing "unknown" instead would have recorded a revision
+    that identifies nothing at all.
+    """
     import subprocess
     try:
         result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
@@ -1076,6 +1084,8 @@ def read_head() -> str:
             return result.stdout.strip()
     except Exception:
         pass
+    if fingerprint:
+        return "tree:%s" % fingerprint
     return "unknown"
 
 

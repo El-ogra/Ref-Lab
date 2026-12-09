@@ -22,6 +22,19 @@ namespace RefLab.Presentation.Common;
 /// </remarks>
 public static class LabCurrency
 {
-    /// <summary>The ISO 4217 code of the laboratory currency.</summary>
+    /// <summary>
+    /// The ISO 4217 code an installation falls back to when it has not chosen
+    /// a currency of its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The currency of the laboratory is a setting of the laboratory: it is
+    /// read from the laboratory settings and the operator changes it on the
+    /// laboratory settings screen. This constant is only the fallback for an
+    /// installation that carries the catalogue of the reference system without
+    /// having configured a currency, because the orders it already holds are in
+    /// that currency.
+    /// </para>
+    /// </remarks>
     public const string Code = "EGP";
 }

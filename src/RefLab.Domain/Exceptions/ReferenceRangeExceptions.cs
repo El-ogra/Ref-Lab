@@ -79,3 +79,33 @@ public sealed class ReferenceRangeNotFoundException : DomainException
     /// <summary>The scope that was searched.</summary>
     public string Scope { get; }
 }
+
+/// <summary>
+/// Raised when two reference ranges apply to the same patient equally and
+/// carry different content.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The selection rule resolves overlapping bands by specificity. When two bands
+/// are equally specific, occupy the same scope and carry different limits,
+/// there is no clinical reason to prefer one of them, and choosing one of them
+/// would put an arbitrary number on a report. The laboratory resolves the
+/// ambiguity; the product refuses to guess.
+/// </para>
+/// </remarks>
+public sealed class AmbiguousReferenceRangeException : DomainException
+{
+    /// <summary>Initialises a new exception.</summary>
+    public AmbiguousReferenceRangeException(int testCode, IReadOnlyList<int> candidateIds)
+        : base($"Test {testCode} has {candidateIds.Count} reference ranges that apply to the same patient equally and carry different content: {string.Join(", ", candidateIds)}.")
+    {
+        TestCode = testCode;
+        CandidateIds = candidateIds;
+    }
+
+    /// <summary>The test code for which the choice is ambiguous.</summary>
+    public int TestCode { get; }
+
+    /// <summary>The identifiers of the ranges that compete.</summary>
+    public IReadOnlyList<int> CandidateIds { get; }
+}

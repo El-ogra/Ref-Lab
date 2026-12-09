@@ -21,6 +21,7 @@
     <sys:String x:Key="Shell.UserName">User Name</sys:String>
     <sys:String x:Key="Shell.LastLogin">Last Login</sys:String>
     <sys:String x:Key="Shell.Today">Today</sys:String>
+    <sys:String x:Key="Shell.Language">Language</sys:String>
     <sys:String x:Key="Screen.SignIn">Sign-in</sys:String>
     <sys:String x:Key="Screen.PatientWork">Patient work</sys:String>
     <sys:String x:Key="Screen.TestCatalogue">Test catalogue</sys:String>
@@ -186,6 +187,7 @@
     <sys:String x:Key="Field.LogoHeight">Logo height in pixels</sys:String>
     <sys:String x:Key="Field.HeadingMode">Report heading</sys:String>
     <sys:String x:Key="Field.DefaultAccountType">Default account type</sys:String>
+    <sys:String x:Key="Field.DefaultCurrencyCode">Default currency</sys:String>
     <sys:String x:Key="Field.ConnectionReceiptHeader">Connection receipt header</sys:String>
     <sys:String x:Key="Field.ConnectionReceiptFooter">Connection receipt footer</sys:String>
     <sys:String x:Key="Field.ReportSequenceStart">Report sequence origin</sys:String>
@@ -292,5 +294,39 @@
     <sys:String x:Key="Field.PicturePath">Picture file</sys:String>
     <sys:String x:Key="Field.PageNumber">Page</sys:String>
     <sys:String x:Key="Field.PageSize">Page size</sys:String>
+
+    <sys:String x:Key="Panel.StockTake">Stock take</sys:String>
+    <sys:String x:Key="Panel.StockTakeScope">Are the collections from the patients of the period only?</sys:String>
+
+    <!--
+        The patient panel.
+
+        The patient panel is the surface on which the operator captures the
+        identity of the patient. The reference system shows it in Arabic, and
+        the Arabic wording of each of its labels is authorised by
+        Docs/ui-labels-verified.md. These keys are the English wording of the
+        same labels: the panel shows the wording of the language the operator
+        has chosen, and the Arabic dictionary carries the approved Arabic for
+        each of them.
+    -->
+    <sys:String x:Key="PatientPanel.Title">Patient data</sys:String>
+    <sys:String x:Key="PatientPanel.ReservationNumber">Reservation number</sys:String>
+    <sys:String x:Key="PatientPanel.RequestNumber">Request number</sys:String>
+    <sys:String x:Key="PatientPanel.Time">Time</sys:String>
+    <sys:String x:Key="PatientPanel.RecordStatus">Record status</sys:String>
+    <sys:String x:Key="PatientPanel.Name">Name</sys:String>
+    <sys:String x:Key="PatientPanel.Sex">Sex</sys:String>
+    <sys:String x:Key="PatientPanel.Age">Age</sys:String>
+    <sys:String x:Key="PatientPanel.Years">Years</sys:String>
+    <sys:String x:Key="PatientPanel.Unit">Unit</sys:String>
+    <sys:String x:Key="PatientPanel.Address">Address</sys:String>
+    <sys:String x:Key="PatientPanel.Notes">Notes</sys:String>
+    <sys:String x:Key="PatientPanel.PhoneNumber">Phone number</sys:String>
+    <sys:String x:Key="PatientPanel.AccountHolderName">Account holder name</sys:String>
+    <sys:String x:Key="PatientPanel.Transfer">Transfer</sys:String>
+    <sys:String x:Key="PatientPanel.NotificationState">Notification state</sys:String>
+    <sys:String x:Key="PatientPanel.RequestedTests">Requested tests</sys:String>
+    <sys:String x:Key="PatientPanel.ReferringParty">Referring party</sys:String>
+    <sys:String x:Key="PatientPanel.Barcode">Barcode</sys:String>
 
 </ResourceDictionary>

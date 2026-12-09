@@ -143,9 +143,11 @@ internal static class OwnedValueObjectConfigurations
             .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale)
             .HasColumnName($"{prefix}_To");
 
+        // The unit is nullable: a band whose age unit the source never
+        // established is carried forward with no unit at all, so that it is
+        // never matched against a patient and never read as years.
         builder.Property(ageBand => ageBand.Unit)
-            .HasColumnName($"{prefix}_Unit")
-            .IsRequired();
+            .HasColumnName($"{prefix}_Unit");
     }
 
     /// <summary>Maps the critical interval of a reference range.</summary>

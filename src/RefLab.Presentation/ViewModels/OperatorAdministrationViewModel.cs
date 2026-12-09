@@ -9,12 +9,47 @@ namespace RefLab.Presentation.ViewModels;
 /// <summary>
 /// The view model of the operator administration screen.
 /// </summary>
+/// <remarks>
+/// <para>
+/// The permission list is the screen's most dangerous control: the submitted
+/// set is the operator's <b>complete</b> desired set, so a permission that is
+/// missing from it is revoked. Three things therefore hold, and all three
+/// are enforced here and in the application layer:
+/// </para>
+/// <list type="number">
+/// <item><description>
+/// Selecting an operator loads that operator's permissions into the list, so
+/// the screen shows the authority rather than an empty box.
+/// </description></item>
+/// <item><description>
+/// The selection the administrator sees is the exact selection that is sent:
+/// the command receives the names of the items that are ticked.
+/// </description></item>
+/// <item><description>
+/// An empty selection is refused rather than applied. Removing every
+/// permission is available only through the explicit clear-all operation,
+/// and only after it has been confirmed.
+/// </description></item>
+/// </list>
+/// </remarks>
 public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 {
+    private readonly OperatorSession _session;
+
     /// <summary>Initialises a new view model.</summary>
-    public OperatorAdministrationViewModel(RequestExecutor executor)
+    public OperatorAdministrationViewModel(RequestExecutor executor, OperatorSession session)
         : base(executor)
     {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+
+        foreach (var name in Enum.GetNames<RefLab.Domain.Identity.Permission>())
+        {
+            var choice = new PermissionChoice(name);
+
+            choice.PropertyChanged += OnPermissionChoiceChanged;
+
+            PermissionChoices.Add(choice);
+        }
     }
 
     /// <inheritdoc />
@@ -23,11 +58,30 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     /// <summary>The operators.</summary>
     public ObservableCollection<OperatorDto> Operators { get; } = new();
 
-    /// <summary>The permissions the laboratory defines.</summary>
-    public IReadOnlyList<string> AvailablePermissions { get; } = Enum
-        .GetNames<RefLab.Domain.Identity.Permission>()
+    /// <summary>
+    /// The permissions the laboratory defines, each with its selection state.
+    /// </summary>
+    public ObservableCollection<PermissionChoice> PermissionChoices { get; } = new();
+
+    /// <summary>
+    /// The permissions that are currently ticked. This is exactly what the
+    /// assignment command receives.
+    /// </summary>
+    public IReadOnlyList<string> GrantedPermissions => PermissionChoices
+        .Where(choice => choice.IsSelected)
+        .Select(choice => choice.Name)
         .OrderBy(name => name, StringComparer.Ordinal)
         .ToArray();
+
+    /// <summary>
+    /// Whether an operator is signed in.
+    /// </summary>
+    /// <remarks>
+    /// The screen is an administrative surface. It refuses to act before an
+    /// operator has signed in, so that it cannot be driven without a session
+    /// even if it is opened directly rather than through the shell.
+    /// </remarks>
+    public bool IsSessionEstablished => _session.IsAuthenticated;
 
     /// <summary>The operator being maintained.</summary>
     [ObservableProperty]
@@ -41,11 +95,11 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     [ObservableProperty]
     private string _password = string.Empty;
 
-    /// <summary>The current password of the operator changing the password.</summary>
+    /// <summary>The current password of the operator changing their own password.</summary>
     [ObservableProperty]
     private string _currentPassword = string.Empty;
 
-    /// <summary>The new password of the operator changing the password.</summary>
+    /// <summary>The new password.</summary>
     [ObservableProperty]
     private string _newPassword = string.Empty;
 
@@ -61,13 +115,32 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isActive = true;
 
-    /// <summary>The permissions granted to the operator.</summary>
-    public ObservableCollection<string> Permissions { get; } = new();
+    /// <summary>
+    /// Whether the administrator has confirmed that every permission is to be
+    /// removed. The clear-all operation refuses to run without it.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isClearAllConfirmed;
+
+    /// <summary>
+    /// Whether the selected operator is the signed-in operator. It decides
+    /// which password operation the screen performs: changing one's own
+    /// password, or resetting somebody else's.
+    /// </invoke>
+    public bool IsChangingOwnPassword =>
+        SelectedOperator is not null && _session.CurrentOperatorId == SelectedOperator.Id;
 
     /// <summary>Reloads the operators.</summary>
     [RelayCommand]
     private async Task LoadAsync()
     {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
+        var selectedId = SelectedOperator?.Id;
+
         await RunAsync(async () =>
         {
             var operators = await _executor.SendAsync(new GetOperatorsQuery());
@@ -79,6 +152,11 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 Operators.Add(@operator);
             }
 
+            if (selectedId is not null)
+            {
+                SelectedOperator = Operators.FirstOrDefault(candidate => candidate.Id == selectedId.Value);
+            }
+
             StatusMessage = $"{operators.Count} operator(s).";
         }).ConfigureAwait(true);
     }
@@ -87,6 +165,11 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     [RelayCommand]
     private async Task CreateAsync()
     {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Password))
         {
             ErrorMessage = "A name and a password are required.";
@@ -100,7 +183,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 Password,
                 RoleCaption,
                 IsAdministrator,
-                Permissions.ToArray()));
+                GrantedPermissions.ToArray()));
 
             Operators.Add(created);
 
@@ -112,16 +195,23 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     [RelayCommand]
     private async Task UpdateAsync()
     {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
         if (SelectedOperator is null)
         {
             ErrorMessage = "Select an operator first.";
             return;
         }
 
+        var operatorId = SelectedOperator.Id;
+
         await RunAsync(async () =>
         {
             var updated = await _executor.SendAsync(new UpdateOperatorCommand(
-                SelectedOperator.Id,
+                operatorId,
                 Name.Length == 0 ? SelectedOperator.Name : Name,
                 RoleCaption,
                 IsActive));
@@ -136,52 +226,239 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     [RelayCommand]
     private async Task AssignPermissionsAsync()
     {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
         if (SelectedOperator is null)
         {
             ErrorMessage = "Select an operator first.";
             return;
         }
+
+        // The selection and the operator are read before the request is sent.
+        // The set that is sent is the set that is on the screen, and it is sent
+        // to the operator that was selected when the administrator pressed the
+        // button, whatever the screen shows afterwards.
+        var granted = GrantedPermissions;
+
+        if (granted.Count == 0)
+        {
+            ErrorMessage =
+                "No permission is selected. Use the clear-all operation to remove every permission.";
+            return;
+        }
+
+        var operatorId = SelectedOperator.Id;
+        var operatorName = SelectedOperator.Name;
 
         await RunAsync(async () =>
         {
             await _executor.SendAsync(new AssignOperatorPermissionsCommand(
-                SelectedOperator.Id,
-                Permissions.ToArray()));
+                operatorId,
+                granted));
 
-            await LoadAsync().ConfigureAwait(true);
+            await ReloadSelectedOperatorAsync(operatorId).ConfigureAwait(true);
 
-            StatusMessage = "The permissions were assigned.";
+            StatusMessage = $"The permissions of {operatorName} were assigned.";
         }).ConfigureAwait(true);
     }
 
-    /// <summary>Changes the password of the selected operator.</summary>
+    /// <summary>
+    /// Removes every permission from the selected operator. This is the only
+    /// way an empty permission set reaches the application, and it requires the
+    /// administrator to confirm it first.
+    /// </summary>
     [RelayCommand]
-    private async Task ChangePasswordAsync()
+    private async Task ClearAllPermissionsAsync()
     {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
         if (SelectedOperator is null)
         {
             ErrorMessage = "Select an operator first.";
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(CurrentPassword) || string.IsNullOrWhiteSpace(NewPassword))
+        if (!IsClearAllConfirmed)
         {
-            ErrorMessage = "The current password and the new password are required.";
+            ErrorMessage = "Confirm the removal of every permission first.";
             return;
         }
 
+        var operatorId = SelectedOperator.Id;
+        var operatorName = SelectedOperator.Name;
+
         await RunAsync(async () =>
         {
-            await _executor.SendAsync(new ChangePasswordCommand(
-                SelectedOperator.Id,
-                CurrentPassword,
-                NewPassword));
+            await _executor.SendAsync(new AssignOperatorPermissionsCommand(
+                operatorId,
+                Array.Empty<string>(),
+                ConfirmClearAll: true));
+
+            await ReloadSelectedOperatorAsync(operatorId).ConfigureAwait(true);
+
+            IsClearAllConfirmed = false;
+
+            StatusMessage = $"Every permission of {operatorName} was removed.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Changes the password of the signed-in operator, or resets the password
+    /// of another operator when the signed-in operator administers the
+    /// laboratory.
+    /// </summary>
+    [RelayCommand]
+    private async Task ChangePasswordAsync()
+    {
+        if (!EnsureSession())
+        {
+            return;
+        }
+
+        if (SelectedOperator is null)
+        {
+            ErrorMessage = "Select an operator first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewPassword))
+        {
+            ErrorMessage = "The new password is required.";
+            return;
+        }
+
+        var changingOwn = IsChangingOwnPassword;
+
+        if (changingOwn && string.IsNullOrWhiteSpace(CurrentPassword))
+        {
+            ErrorMessage = "The current password is required.";
+            return;
+        }
+
+        var operatorId = SelectedOperator.Id;
+        var operatorName = SelectedOperator.Name;
+
+        await RunAsync(async () =>
+        {
+            if (changingOwn)
+            {
+                // The self-service command names no operator: it changes the
+                // password of the signed-in operator and of nobody else.
+                await _executor.SendAsync(new ChangeOwnPasswordCommand(
+                    CurrentPassword,
+                    NewPassword));
+            }
+            else
+            {
+                // The administrative reset names the operator whose password is
+                // reset, and the application layer refuses a reset that aims at
+                // the signed-in operator.
+                await _executor.SendAsync(new ResetOperatorPasswordCommand(
+                    operatorId,
+                    NewPassword));
+            }
 
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
 
-            StatusMessage = "The password was changed.";
+            StatusMessage = changingOwn
+                ? "Your password was changed."
+                : $"The password of {operatorName} was reset.";
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Loads the permissions of the selected operator. Selecting an operator
+    /// shows the permissions that operator actually holds.
+    /// </summary>
+    partial void OnSelectedOperatorChanged(OperatorDto? value)
+    {
+        LoadPermissionsFrom(value);
+
+        CurrentPassword = string.Empty;
+        NewPassword = string.Empty;
+        IsClearAllConfirmed = false;
+
+        OnPropertyChanged(nameof(IsChangingOwnPassword));
+    }
+
+    private void LoadPermissionsFrom(OperatorDto? @operator)
+    {
+        var granted = new HashSet<string>(
+            @operator?.Permissions ?? Array.Empty<string>(),
+            StringComparer.Ordinal);
+
+        foreach (var choice in PermissionChoices)
+        {
+            choice.IsSelected = granted.Contains(choice.Name);
+        }
+    }
+
+    /// <summary>
+    /// Reloads the selected operator from the database, so that the permissions
+    /// shown after a save are the authoritative ones and not the ones the
+    /// screen happened to hold.
+    /// </summary>
+    private async Task ReloadSelectedOperatorAsync(int operatorId)
+    {
+        var operators = await _executor.SendAsync(new GetOperatorsQuery());
+
+        var refreshed = operators.FirstOrDefault(candidate => candidate.Id == operatorId);
+
+        Operators.Clear();
+
+        foreach (var @operator in operators)
+        {
+            Operators.Add(@operator);
+        }
+
+        SelectedOperator = refreshed;
+
+        LoadPermissionsFrom(refreshed);
+    }
+
+    /// <summary>
+    /// Reports whether the screen may act, and says why it may not.
+    /// </summary>
+    /// <remarks>
+    /// The operator administration screen is an administrative surface. It
+    /// refuses to act before an operator has signed in, so that it cannot be
+    /// driven without a session even when it is opened directly rather than
+    /// through the shell.
+    /// </remarks>
+    /// <returns><see langword="true"/> when the screen may act.</returns>
+    private bool EnsureSession()
+    {
+        if (_session.IsAuthenticated)
+        {
+            return true;
+        }
+
+        ErrorMessage = "Sign in before administering the operators of the laboratory.";
+
+        return false;
+    }
+
+    /// <summary>
+    /// Called when the selection state of one of the permissions changes.
+    /// </summary>
+    /// <remarks>
+    /// The set of permissions that is submitted is read from these items, so
+    /// the screen has to say that the set has changed whenever one of them is
+    /// ticked or unticked.
+    /// </remarks>
+    private void OnPermissionChoiceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == PermissionChoice.SelectedStateName)
+        {
+            OnPropertyChanged(nameof(GrantedPermissions));
+        }
     }
 
     private void Replace(OperatorDto updated)

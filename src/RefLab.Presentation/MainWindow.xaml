@@ -28,62 +28,68 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="{StaticResource App.Title}"
+                    <TextBlock Text="{DynamicResource App.Title}"
                                Foreground="White"
                                FontSize="16"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center"
                                Margin="4,0,18,0" />
 
-                    <Button Content="{StaticResource Screen.PatientWork}"
+                    <Button Content="{DynamicResource Screen.PatientWork}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="PatientWork" />
-                    <Button Content="{StaticResource Screen.TestCatalogue}"
+                    <Button Content="{DynamicResource Screen.TestCatalogue}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="TestCatalogue" />
-                    <Button Content="{StaticResource Screen.CatalogueAdministration}"
+                    <Button Content="{DynamicResource Screen.CatalogueAdministration}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="CatalogueAdministration" />
-                    <Button Content="{StaticResource Screen.SendOut}"
+                    <Button Content="{DynamicResource Screen.SendOut}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="SendOut" />
-                    <Button Content="{StaticResource Screen.Microbiology}"
+                    <Button Content="{DynamicResource Screen.Microbiology}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="Microbiology" />
-                    <Button Content="{StaticResource Screen.Accounting}"
+                    <Button Content="{DynamicResource Screen.Accounting}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="Accounting" />
-                    <Button Content="{StaticResource Screen.PartiesPricing}"
+                    <Button Content="{DynamicResource Screen.PartiesPricing}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="PartiesPricing" />
-                    <Button Content="{StaticResource Screen.ReportSetup}"
+                    <Button Content="{DynamicResource Screen.ReportSetup}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="ReportSetup" />
-                    <Button Content="{StaticResource Screen.LaboratorySettings}"
+                    <Button Content="{DynamicResource Screen.LaboratorySettings}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="LaboratorySettings" />
-                    <Button Content="{StaticResource Screen.OperatorAdministration}"
+                    <!-- The operator administration screen is only
+                         reachable once an operator has signed in. The
+                         application layer gates the operations behind it as
+                         well, so the restriction does not rest on this
+                         control alone. -->
+                    <Button Content="{DynamicResource Screen.OperatorAdministration}"
                             Style="{StaticResource ActionButtonStyle}"
+                            IsEnabled="{Binding IsAuthenticated}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="OperatorAdministration" />
-                    <Button Content="{StaticResource Screen.Statistics}"
+                    <Button Content="{DynamicResource Screen.Statistics}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="Statistics" />
-                    <Button Content="{StaticResource Screen.Audit}"
+                    <Button Content="{DynamicResource Screen.Audit}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="Audit" />
-                    <Button Content="{StaticResource Screen.Reception}"
+                    <Button Content="{DynamicResource Screen.Reception}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="Reception" />
@@ -94,7 +100,7 @@
                                Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,10,0" />
-                    <Button Content="{StaticResource Command.Logout}"
+                    <Button Content="{DynamicResource Command.Logout}"
                             Style="{StaticResource PrimaryActionButtonStyle}"
                             Command="{Binding SignOutCommand}" />
                 </StackPanel>
@@ -135,7 +141,7 @@
                     <TextBlock Foreground="White"
                                VerticalAlignment="Center"
                                Margin="10,0,2,0">
-                        <Run Text="{StaticResource Shell.UserName}" />
+                        <Run Text="{DynamicResource Shell.UserName}" />
                         <Run Text=" :" />
                     </TextBlock>
                     <TextBlock Text="{Binding OperatorName}"
@@ -146,7 +152,7 @@
                     <TextBlock Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,2,0">
-                        <Run Text="{StaticResource Shell.LastLogin}" />
+                        <Run Text="{DynamicResource Shell.LastLogin}" />
                         <Run Text=" :" />
                     </TextBlock>
                     <TextBlock Text="{Binding LastSignInText}"
@@ -154,7 +160,7 @@
                                VerticalAlignment="Center"
                                Margin="0,0,14,0" />
 
-                    <TextBlock Text="{StaticResource Shell.Database}"
+                    <TextBlock Text="{DynamicResource Shell.Database}"
                                Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,14,0" />
@@ -162,7 +168,7 @@
                     <TextBlock Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,2,0">
-                        <Run Text="{StaticResource Shell.Today}" />
+                        <Run Text="{DynamicResource Shell.Today}" />
                         <Run Text=" :" />
                     </TextBlock>
                     <TextBlock Text="{Binding TodayText}"
@@ -174,6 +180,25 @@
                                Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,4,0" />
+
+                    <!--
+                        The language of the interface.
+
+                        The selector changes the text of the interface and
+                        nothing else. The clinical catalogue, the reference
+                        ranges, the results and the units of measurement are
+                        clinical data and stay in English whatever the
+                        operator chooses here.
+                    -->
+                    <TextBlock Text="{DynamicResource Shell.Language}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               Margin="8,0,4,0" />
+                    <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                              Width="110"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding LanguageValues}"
+                              SelectedItem="{Binding LanguageValue}" />
                 </StackPanel>
             </Grid>
         </Border>

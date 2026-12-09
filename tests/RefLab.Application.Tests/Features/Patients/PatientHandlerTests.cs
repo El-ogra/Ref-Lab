@@ -38,6 +38,49 @@ public class RegisterPatientHandlerTests
     }
 
     [Fact]
+    public async Task An_age_that_is_recorded_without_a_unit_is_refused()
+    {
+        using var host = new ApplicationTestHost();
+
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(() =>
+            host.Sender.Send(
+                new RegisterPatientCommand(
+                    "Name", Sex.Male, 30m, null, null, null, null, null, null, null, null, null, "EGP", true),
+                CancellationToken.None));
+
+        Assert.Contains("unit", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task An_age_that_is_recorded_with_its_unit_is_accepted()
+    {
+        using var host = new ApplicationTestHost();
+
+        var result = await host.Sender.Send(
+            new RegisterPatientCommand(
+                "محمد أحمد",
+                Sex.Male,
+                30m,
+                AgeUnit.Years,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "EGP",
+                CreateOrder: true),
+            CancellationToken.None);
+
+        var patient = Assert.Single(host.Db.Items<Patient>());
+
+        Assert.Equal(30m, patient.Age);
+        Assert.Equal(AgeUnit.Years, patient.AgeUnit);
+    }
+
+    [Fact]
     public async Task An_unsigned_operator_is_rejected()
     {
         using var host = new ApplicationTestHost();

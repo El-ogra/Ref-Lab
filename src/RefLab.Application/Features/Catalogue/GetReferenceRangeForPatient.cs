@@ -47,13 +47,45 @@ public sealed class GetReferenceRangeForPatientHandler
             ranges,
             request.TestCode,
             patient.Sex,
-            patient.Age ?? 0m,
-            patient.AgeUnit ?? AgeUnit.Years,
+            patient.Age,
+            patient.AgeUnit,
             patient.ConditionCode);
 
         if (selected is null)
         {
-            throw new NotFoundException(nameof(ReferenceRange), request.TestCode);
+            // A patient whose age is not recorded must not be given an
+            // age-scoped range. Saying so plainly is better than quietly
+            // selecting one, and better than failing with a message that
+            // names only the analyte.
+            if (patient.Age is null)
+            {
+                throw new RequestValidationException(new[]
+                {
+                    "No reference range could be selected because the patient's age is not recorded. Record the age, or qualify the range by a physiological condition rather than by an age window.",
+                });
+            }
+
+            // The age is recorded but the unit it is expressed in is not. The
+            // unit is never read as years: a range states its age window in
+            // one unit, and no conversion between days, months and years has
+            // been approved, so the recorded age cannot be compared with any
+            // band.
+            if (patient.AgeUnit is null)
+            {
+                throw new RequestValidationException(new[]
+                {
+                    "No reference range could be selected because the patient's age is recorded without the unit it is expressed in. Record the age in years, months or days, or qualify the range by a physiological condition rather than by an age window.",
+                });
+            }
+
+            // The age and its unit are both recorded and no band of this
+            // analyte covers them. The report says what was looked for, so
+            // that the laboratory can see whether the catalogue is missing a
+            // band or whether the patient belongs to another one.
+            throw new RequestValidationException(new[]
+            {
+                $"No reference range of analyte {request.TestCode} covers a {patient.Sex} patient of {patient.Age} {patient.AgeUnit}.",
+            });
         }
 
         return Task.FromResult(ReferenceRangeDto.FromDomain(selected));

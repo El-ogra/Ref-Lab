@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.TestCatalogue}"
+            <TextBlock Text="{DynamicResource Screen.TestCatalogue}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -28,31 +28,31 @@
                 <DockPanel Grid.Column="0" Margin="0,0,8,0">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Width="240" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="{StaticResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                        <Button Content="{DynamicResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                     </StackPanel>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest, Mode=TwoWay}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="70" />
-                            <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.SimpleName}" Binding="{Binding SimpleName}" Width="120" />
-                            <DataGridTextColumn Header="{StaticResource Column.SubGroupName}" Binding="{Binding SubGroupName}" Width="140" />
-                            <DataGridTextColumn Header="{StaticResource Column.PatientPrice}" Binding="{Binding PatientPrice}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SimpleName}" Binding="{Binding SimpleName}" Width="120" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SubGroupName}" Binding="{Binding SubGroupName}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.PatientPrice}" Binding="{Binding PatientPrice}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
 
                 <DockPanel Grid.Column="1">
-                    <TextBlock DockPanel.Dock="Top" Text="{StaticResource Column.Range}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Column.Range}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                        <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadProfileCommand}" />
+                        <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadProfileCommand}" />
                     </StackPanel>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Profile}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding SexScope}" Width="80" />
-                            <DataGridTextColumn Header="{StaticResource Column.AgeUnit}" Binding="{Binding AgeUnit}" Width="80" />
-                            <DataGridTextColumn Header="{StaticResource Column.Range}" Binding="{Binding RangeText}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.SendOut}" Binding="{Binding IsSendOut}" Width="70" />
-                            <DataGridTextColumn Header="{StaticResource Column.SampleType}" Binding="{Binding SampleType}" Width="110" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding SexScope}" Width="80" />
+                            <DataGridTextColumn Header="{DynamicResource Column.AgeUnit}" Binding="{Binding AgeUnit}" Width="80" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Range}" Binding="{Binding RangeText}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SendOut}" Binding="{Binding IsSendOut}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.SampleType}" Binding="{Binding SampleType}" Width="110" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

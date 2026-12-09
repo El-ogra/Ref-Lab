@@ -71,7 +71,8 @@ public class MigrationTests
                 migration.EndsWith("_AddReportFooterAndLayoutText", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddReportBrandingAndSampleOrigin", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddReferenceRangePhysiologicalCondition", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddPhysiologicalConditionCatalogue", StringComparison.Ordinal),
+                migration.EndsWith("_AddPhysiologicalConditionCatalogue", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -98,7 +99,28 @@ public class MigrationTests
         Assert.DoesNotContain("DROP COLUMN", script, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("DROP TABLE", script, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("RENAME COLUMN", script, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ALTER COLUMN", script, StringComparison.OrdinalIgnoreCase);
+
+        // The one column that is altered is the age unit of a reference
+        // range, and it is only relaxed so that a band whose age unit the
+        // source never established can be carried forward. The rows of the
+        // installation are not rewritten, so no existing band changes.
+        var alterations = script
+            .Split('\n')
+            .Where(line => line.Contains("ALTER COLUMN", StringComparison.OrdinalIgnoreCase))
+            .Select(line => line.Trim())
+            .ToArray();
+
+        Assert.All(alterations, alteration =>
+            Assert.Contains("AgeBand_Unit", alteration, StringComparison.Ordinal));
+
+        Assert.Contains("ALTER COLUMN [AgeBand_Unit] int NULL", script, StringComparison.Ordinal);
+
+        // The configuration of the laboratory.
+        Assert.Contains("ADD [DefaultCurrencyCode]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [QualitativeClassification]", script, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE [TestOutcomes]", script, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE [CoagulationProfiles]", script, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE [HaematocritProfiles]", script, StringComparison.Ordinal);
 
         // It adds exactly the columns the model gained.
         Assert.Contains("ADD [ReportFooterText]", script, StringComparison.Ordinal);
@@ -283,11 +305,12 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 5, "An additive migration is missing.");
+        Assert.True(pending.Length >= 6, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^4], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^5], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^1], StringComparison.Ordinal);
     }
 }

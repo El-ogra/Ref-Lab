@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.CatalogueAdministration}"
+            <TextBlock Text="{DynamicResource Screen.CatalogueAdministration}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -20,46 +20,46 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <TabControl Margin="8">
-                <TabItem Header="{StaticResource Panel.TestDefinitions}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.TestDefinitions}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateTestCommand}" />
-                            <Button Content="{StaticResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateTestCommand}" />
-                            <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                            <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateTestCommand}" />
+                            <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateTestCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding TestDefinitions}" SelectedItem="{Binding SelectedTest, Mode=TwoWay}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="70" />
-                                <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.SimpleName}" Binding="{Binding SimpleName}" Width="130" />
-                                <DataGridTextColumn Header="{StaticResource Column.SubGroupCode}" Binding="{Binding SubGroupCode}" Width="80" />
-                                <DataGridTextColumn Header="{StaticResource Column.PatientPrice}" Binding="{Binding PatientPrice}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="70" />
+                                <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.SimpleName}" Binding="{Binding SimpleName}" Width="130" />
+                                <DataGridTextColumn Header="{DynamicResource Column.SubGroupCode}" Binding="{Binding SubGroupCode}" Width="80" />
+                                <DataGridTextColumn Header="{DynamicResource Column.PatientPrice}" Binding="{Binding PatientPrice}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.ReferenceRanges}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.ReferenceRanges}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateReferenceRangeCommand}" />
-                            <Button Content="{StaticResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateReferenceRangeCommand}" />
+                            <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateReferenceRangeCommand}" />
+                            <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateReferenceRangeCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferenceRanges}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.TestCode}" Binding="{Binding TestCode}" Width="80" />
-                                <DataGridTextColumn Header="{StaticResource Column.SexScope}" Binding="{Binding SexScope}" Width="90" />
-                                <DataGridTextColumn Header="{StaticResource Column.AgeUnit}" Binding="{Binding AgeUnit}" Width="90" />
-                                <DataGridTextColumn Header="{StaticResource Column.Range}" Binding="{Binding RangeText}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.TestCode}" Binding="{Binding TestCode}" Width="80" />
+                                <DataGridTextColumn Header="{DynamicResource Column.SexScope}" Binding="{Binding SexScope}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Column.AgeUnit}" Binding="{Binding AgeUnit}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Range}" Binding="{Binding RangeText}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.UnitsAndConversions}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.UnitsAndConversions}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveUnitsAndConversionsCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveUnitsAndConversionsCommand}" />
                         </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -68,46 +68,46 @@
                             </Grid.ColumnDefinitions>
                             <DataGrid Grid.Column="0" Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Units}" Margin="0,0,4,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <DataGrid Grid.Column="1" Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Conversions}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding TestSimpleName}" Width="*" />
-                                    <DataGridTextColumn Header="{StaticResource Column.FromUnit}" Binding="{Binding FromUnit}" Width="90" />
-                                    <DataGridTextColumn Header="{StaticResource Column.ToUnit}" Binding="{Binding ToUnit}" Width="90" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Factor}" Binding="{Binding Factor}" Width="80" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding TestSimpleName}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.FromUnit}" Binding="{Binding FromUnit}" Width="90" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.ToUnit}" Binding="{Binding ToUnit}" Width="90" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Factor}" Binding="{Binding Factor}" Width="80" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.Abbreviations}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.Abbreviations}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateAbbreviationCommand}" />
+                            <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateAbbreviationCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Abbreviations}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Abbreviation}" Binding="{Binding Text}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Meaning}" Binding="{Binding Meaning}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Abbreviation}" Binding="{Binding Text}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Meaning}" Binding="{Binding Meaning}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.SubGroups}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.SubGroups}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateSubGroupCommand}" />
-                            <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                            <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateSubGroupCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding SubGroups}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="80" />
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.ArabicName}" Binding="{Binding ArabicName}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="80" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.ArabicName}" Binding="{Binding ArabicName}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
@@ -121,7 +121,7 @@
                     group, copies its tests, removes the ones that do not
                     belong, names the new group and saves it.
                 -->
-                <TabItem Header="{StaticResource Panel.CustomTestGroups}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.CustomTestGroups}" Style="{StaticResource LabTabItemStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -132,14 +132,14 @@
                         <!-- The groups that exist, and the one being copied from -->
                         <DockPanel Grid.Column="0">
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.CustomGroups}"
+                                       Text="{DynamicResource Panel.CustomGroups}"
                                        Style="{StaticResource SubHeadingTextStyle}" />
                             <DataGrid Style="{StaticResource LabDataGridStyle}"
                                       ItemsSource="{Binding SubGroups}"
                                       SelectedItem="{Binding SelectedSourceGroup, Mode=TwoWay}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="80" />
-                                    <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="80" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -147,7 +147,7 @@
                         <!-- The group being composed -->
                         <DockPanel Grid.Column="2">
                             <TextBlock DockPanel.Dock="Top"
-                                       Text="{StaticResource Panel.SelectedTest}"
+                                       Text="{DynamicResource Panel.SelectedTest}"
                                        Style="{StaticResource SubHeadingTextStyle}" />
 
                             <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
@@ -156,7 +156,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0"
-                                           Text="{StaticResource Panel.CustomTestGroupName}"
+                                           Text="{DynamicResource Panel.CustomTestGroupName}"
                                            Style="{StaticResource FieldLabelStyle}" />
                                 <TextBox Grid.Column="1"
                                          Style="{StaticResource LabFieldTextBoxStyle}"
@@ -164,16 +164,16 @@
                             </Grid>
 
                             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                                <Button Content="{StaticResource Command.AddAllTestsInGroup}"
+                                <Button Content="{DynamicResource Command.AddAllTestsInGroup}"
                                         Style="{StaticResource ActionButtonStyle}"
                                         Command="{Binding AddAllTestsInGroupCommand}" />
-                                <Button Content="{StaticResource Command.Delete}"
+                                <Button Content="{DynamicResource Command.Delete}"
                                         Style="{StaticResource SecondaryActionButtonStyle}"
                                         Command="{Binding RemoveGroupTestCommand}" />
-                                <Button Content="{StaticResource Command.All}"
+                                <Button Content="{DynamicResource Command.All}"
                                         Style="{StaticResource SecondaryActionButtonStyle}"
                                         Command="{Binding AddEveryTestToGroupCommand}" />
-                                <Button Content="{StaticResource Command.Save}"
+                                <Button Content="{DynamicResource Command.Save}"
                                         Style="{StaticResource PrimaryActionButtonStyle}"
                                         Command="{Binding CreateTestGroupCommand}" />
                             </StackPanel>
@@ -182,8 +182,8 @@
                                       ItemsSource="{Binding TestGroupTests}"
                                       SelectedItem="{Binding SelectedGroupTest, Mode=TwoWay}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{StaticResource Column.TestCode}" Binding="{Binding Code}" Width="80" />
-                                    <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.TestCode}" Binding="{Binding Code}" Width="80" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding Name}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>

@@ -75,20 +75,38 @@ public sealed class SignInValidator : AbstractValidator<SignInCommand>
 }
 
 /// <summary>
-/// Validates the operator password change request.
+/// Validates the self-service password change request.
 /// </summary>
-public sealed class ChangePasswordValidator : AbstractValidator<ChangePasswordCommand>
+public sealed class ChangeOwnPasswordValidator : AbstractValidator<ChangeOwnPasswordCommand>
 {
     /// <summary>Initialises a new validator.</summary>
-    public ChangePasswordValidator()
+    public ChangeOwnPasswordValidator()
+    {
+        RuleFor(request => request.CurrentPassword)
+            .NotEmpty()
+            .WithMessage("The current password is required.");
+
+        RuleFor(request => request.NewPassword)
+            .NotEmpty()
+            .WithMessage("The new password is required.");
+
+        RuleFor(request => request.NewPassword)
+            .Must(PasswordPolicy.IsSatisfiedBy)
+            .WithMessage("The new password does not satisfy the password policy.");
+    }
+}
+
+/// <summary>
+/// Validates the administrative password reset request.
+/// </summary>
+public sealed class ResetOperatorPasswordValidator : AbstractValidator<ResetOperatorPasswordCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public ResetOperatorPasswordValidator()
     {
         RuleFor(request => request.OperatorId)
             .GreaterThan(0)
             .WithMessage("The operator identifier must be positive.");
-
-        RuleFor(request => request.CurrentPassword)
-            .NotEmpty()
-            .WithMessage("The current password is required.");
 
         RuleFor(request => request.NewPassword)
             .NotEmpty()

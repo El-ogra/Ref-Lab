@@ -66,7 +66,7 @@ public class RefLabDbContextTests
             .Distinct()
             .ToList();
 
-        Assert.Equal(28, tables.Count);
+        Assert.Equal(31, tables.Count);
 
         foreach (var expected in new[]
                  {
@@ -81,6 +81,9 @@ public class RefLabDbContextTests
                      "ConversionFactors",
                      "Abbreviations",
                      "ProthrombinControlCalibrations",
+                     "TestOutcomes",
+                     "CoagulationProfiles",
+                     "HaematocritProfiles",
                      "Patients",
                      "PatientOrders",
                      "OrderTests",

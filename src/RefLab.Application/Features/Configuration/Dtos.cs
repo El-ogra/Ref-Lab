@@ -31,6 +31,7 @@ public sealed record LaboratorySettingsDto(
     decimal BottomMargin,
     string? BackgroundColour,
     string? DefaultAccountType,
+    string DefaultCurrencyCode,
     string? ConnectionReceiptHeader,
     string? ConnectionReceiptFooter,
     IReadOnlyDictionary<string, string> Printers)
@@ -61,6 +62,7 @@ public sealed record LaboratorySettingsDto(
             settings.BottomMargin,
             settings.BackgroundColour,
             settings.DefaultAccountType,
+            settings.DefaultCurrencyCode,
             settings.ConnectionReceiptHeader,
             settings.ConnectionReceiptFooter,
             settings.Printers.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value));

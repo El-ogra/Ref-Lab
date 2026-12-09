@@ -4,7 +4,7 @@
 > كل قاعدة هنا لها **حارس مُختبَر** في الكود؛ إن حذفت الحارس أو كسرته،
 > يفشل `kb_check.py` (المسار V10).
 
-**المراجعة التي تحقّق منها:** `f4daec94396796076082442e1cdcb81917293910`
+**المراجعة التي تحقّق منها:** `Docs/KB/generated/kb-manifest.json`
 
 ---
 
@@ -102,17 +102,18 @@ Validation → Authorization → Logging → DomainException
 مع قرار الموقع الواحد.
 
 طلب واحد يطلب صلاحيةً واحدة فقط عبر واجهة `IRequirePermission`.
-**51 من 79** حالة استخدام تطلب صلاحية.
+**58 من 84** حالة استخدام تطلب صلاحية.
 
 ## 9. النصوص العربية: مصدر واحد معتمد
 
 كل نص عربي في الواجهة يجب أن يكون مصدره `Docs/ui-labels-verified.md`.
 **لا تختلق نصاً عربياً.** النصوص الإنجليزية في
 `src/RefLab.Presentation/Resources/Strings.xaml`، والعربية في `Strings.ar.xaml`،
-ومجموعتا المفاتيح **مفككتان** (لا مفتاح مشترك).
+والعربية **طبقة فوق** الإنجليزية: كل مفتاح في القاموس العربي يجب أن يكون
+موجوداً في القاموس الإنجليزي، وما لا يملك نصاً عربياً معتمداً يبقى بالإنجليزية.
 
 > الحارسان: `B9_every_arabic_string_is_authorised_by_the_verified_label_source`
-> و`The_arabic_and_english_dictionaries_use_disjoint_key_sets`.
+> و`The_arabic_overlay_only_carries_keys_the_english_dictionary_carries`.
 
 ## 10. المعمل موقع واحد — لا فرع
 

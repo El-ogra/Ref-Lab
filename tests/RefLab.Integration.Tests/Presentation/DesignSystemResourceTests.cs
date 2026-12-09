@@ -28,6 +28,19 @@ public sealed class DesignSystemResourceTests
         @"\{StaticResource\s+([A-Za-z0-9_.]+)\}",
         RegexOptions.Compiled);
 
+    /// <summary>
+    /// Every resource reference, of either kind.
+    /// </summary>
+    /// <remarks>
+    /// The labels of the interface are bound as dynamic resources, so that
+    /// they change with the language of the workstation; the styles and the
+    /// brushes of the design system stay static. A reference of either kind
+    /// has to name a resource that exists.
+    /// </remarks>
+    private static readonly Regex AnyResourcePattern = new(
+        @"\{(?:Static|Dynamic)Resource\s+([A-Za-z0-9_.]+)\}",
+        RegexOptions.Compiled);
+
     private static readonly Regex ResourceKeyPattern = new(
         @"x:Key\s*=\s*""([^""]+)""",
         RegexOptions.Compiled);
@@ -75,7 +88,7 @@ public sealed class DesignSystemResourceTests
     };
 
     [Fact]
-    public void Every_static_resource_a_view_asks_for_is_defined()
+    public void Every_resource_a_view_asks_for_is_defined()
     {
         var root = RepositoryRoot();
         var presentation = Path.Combine(root, "src", "RefLab.Presentation");
@@ -96,7 +109,7 @@ public sealed class DesignSystemResourceTests
         {
             var content = File.ReadAllText(file);
 
-            foreach (Match match in StaticResourcePattern.Matches(content))
+            foreach (Match match in AnyResourcePattern.Matches(content))
             {
                 var key = match.Groups[1].Value;
 
@@ -198,8 +211,19 @@ public sealed class DesignSystemResourceTests
         return roles;
     }
 
+    /// <summary>
+    /// The Arabic dictionary is an overlay on the English one.
+    /// </summary>
+    /// <remarks>
+    /// The English dictionary is the base of the interface and carries every
+    /// label of the application. The Arabic dictionary carries the Arabic
+    /// wording of the labels that have an approved Arabic wording, and the
+    /// patient-facing Arabic vocabulary under the <c>Ar.</c> namespace. A key
+    /// of the overlay that the base does not carry would be a caption that the
+    /// interface shows in Arabic and in nothing else.
+    /// </remarks>
     [Fact]
-    public void The_english_and_arabic_dictionaries_keep_disjoint_key_sets()
+    public void The_arabic_dictionary_only_overlays_keys_the_english_dictionary_carries()
     {
         var root = RepositoryRoot();
         var resources = Path.Combine(root, "src", "RefLab.Presentation", "Resources");
@@ -207,36 +231,79 @@ public sealed class DesignSystemResourceTests
         var english = DefinedKeys(Path.Combine(resources, "Strings.xaml"));
         var arabic = DefinedKeys(Path.Combine(resources, "Strings.ar.xaml"));
 
-        var shared = english.Intersect(arabic, StringComparer.Ordinal).ToArray();
+        var overlay = arabic.Where(key => !key.StartsWith("Ar.", StringComparison.Ordinal)).ToArray();
 
         Assert.True(
-            shared.Length == 0,
-            "The English and the Arabic dictionary must not share a key, or a surface "
-            + "renders in the wrong language: " + string.Join(", ", shared));
+            overlay.Length > 0,
+            "The Arabic dictionary carries no overlay at all, so the interface never changes language.");
+
+        var unknown = overlay.Where(key => !english.Contains(key)).ToArray();
+
+        Assert.True(
+            unknown.Length == 0,
+            "The Arabic dictionary carries keys that the English dictionary does not, "
+            + "so those captions exist in Arabic and in nothing else: " + string.Join(", ", unknown));
     }
 
+    /// <summary>
+    /// Every label of the interface is Arabic, except the labels whose wording
+    /// is clinical content.
+    /// </summary>
+    /// <remarks>
+    /// The name of an analyte, the type of a specimen, the unit of a
+    /// measurement and the name of a derived quantity are clinical data, and
+    /// clinical data stays in English whatever the language of the interface
+    /// is. Every other label is Arabic, so that no caption is left in the
+    /// wrong language when the operator switches.
+    /// </remarks>
     [Fact]
-    public void The_arabic_dictionary_holds_only_arabic()
+    public void Every_label_of_the_arabic_dictionary_is_arabic_except_the_clinical_ones()
     {
         var root = RepositoryRoot();
-        var path = Path.Combine(root, "src", "RefLab.Presentation", "Resources", "Strings.ar.xaml");
+        var resources = Path.Combine(root, "src", "RefLab.Presentation", "Resources");
 
-        var content = File.ReadAllText(path);
+        var content = File.ReadAllText(Path.Combine(resources, "Strings.ar.xaml"));
 
         var values = Regex.Matches(content, @"<sys:String[^>]*>([^<]*)</sys:String>");
 
         Assert.NotEmpty(values);
 
+        var clinical = new[]
+        {
+            "App.Title",
+            "Command.DeriveHaematocrit",
+            "Command.DeriveHaemoglobinPercentage",
+            "Command.DeriveSensitivityIndex",
+            "Command.DeriveProthrombinControl",
+            "Sample.Blood",
+            "Sample.Urine",
+            "Sample.Stool",
+            "Sample.Serum",
+            "Sample.CSF",
+            "Field.Hemoglobin",
+            "Field.AgeYears",
+            "Field.PatientProthrombinTime",
+            "Field.ControlProthrombinTime",
+            "Field.NormalProthrombinTime",
+            "Field.ControlIndex",
+            "Field.ControlTime",
+        };
+
         var withoutArabic = values
             .Cast<Match>()
-            .Select(match => match.Groups[1].Value)
-            .Where(value => !value.Any(character => character >= '\u0600' && character <= '\u08FF'))
+            .Select(match => new
+            {
+                Key = match.Value.Split('"')[1],
+                Value = match.Groups[1].Value,
+            })
+            .Where(entry => !entry.Value.Any(character => character >= '\u0600' && character <= '\u08FF'))
+            .Where(entry => !clinical.Contains(entry.Key))
             .ToArray();
 
         Assert.True(
             withoutArabic.Length == 0,
-            "The Arabic dictionary holds a value that carries no Arabic: "
-            + string.Join(" | ", withoutArabic));
+            "The Arabic dictionary holds a label that carries no Arabic: "
+            + string.Join(" | ", withoutArabic.Select(entry => entry.Key)));
     }
 
     private static readonly Regex StyleDefinitionPattern = new(

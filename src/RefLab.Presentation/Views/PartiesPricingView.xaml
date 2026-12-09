@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.PartiesPricing}"
+            <TextBlock Text="{DynamicResource Screen.PartiesPricing}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -20,54 +20,54 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <TabControl Margin="8">
-                <TabItem Header="{StaticResource Panel.ReferringParties}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.ReferringParties}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                            <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferringParties}" SelectedItem="{Binding SelectedParty, Mode=TwoWay}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="100" />
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Phone}" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="{StaticResource Column.Amount}" Binding="{Binding CommissionRate}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="100" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Phone}" Binding="{Binding Phone}" Width="120" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding CommissionRate}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.TreatingPhysicians}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.TreatingPhysicians}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="90" Text="{Binding PhysicianCode, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="200" Text="{Binding PhysicianName, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SavePhysicianCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SavePhysicianCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding TreatingPhysicians}" SelectedItem="{Binding SelectedPhysician, Mode=TwoWay}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="100" />
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Phone}" Binding="{Binding Phone}" Width="120" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="100" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Phone}" Binding="{Binding Phone}" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="{StaticResource Panel.PriceLists}" Style="{StaticResource LabTabItemStyle}">
+                <TabItem Header="{DynamicResource Panel.PriceLists}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="180" Text="{Binding PriceListName, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="180" Text="{Binding PriceListTestSimpleName, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="100" Text="{Binding PriceListPrice, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource LabTextBoxStyle}" Width="260" Text="{Binding DestinationDirectory, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SavePriceListCommand}" />
-                            <Button Content="{StaticResource Command.Print}" Style="{StaticResource ActionButtonStyle}" Command="{Binding PrintPriceListCommand}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SavePriceListCommand}" />
+                            <Button Content="{DynamicResource Command.Print}" Style="{StaticResource ActionButtonStyle}" Command="{Binding PrintPriceListCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding PriceLists}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding PriceListName}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding TestSimpleName}" Width="*" />
-                                <DataGridTextColumn Header="{StaticResource Column.Amount}" Binding="{Binding Price}" Width="100" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding PriceListName}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding TestSimpleName}" Width="*" />
+                                <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Price}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>

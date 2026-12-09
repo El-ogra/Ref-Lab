@@ -37,6 +37,7 @@ public sealed class PresentationTestHost : IDisposable
         services.AddSingleton<SessionCurrentUser>();
         services.AddSingleton<ICurrentUser>(provider => provider.GetRequiredService<SessionCurrentUser>());
         services.AddSingleton<OperatorSession>();
+        services.AddSingleton<IUiLanguageService, UiLanguageService>();
 
         _services = services.BuildServiceProvider();
     }
@@ -55,8 +56,9 @@ public sealed class PresentationTestHost : IDisposable
         new(
             _services.GetRequiredService<RequestExecutor>(),
             Navigation,
-            Session,
-            _services.GetRequiredService<ICurrentUser>());
+            _services.GetRequiredService<OperatorSession>(),
+            _services.GetRequiredService<ICurrentUser>(),
+            _services.GetRequiredService<IUiLanguageService>());
 
     /// <summary>The sign-in view model.</summary>
     public SignInViewModel SignIn =>

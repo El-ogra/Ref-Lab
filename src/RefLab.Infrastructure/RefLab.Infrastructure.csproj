@@ -25,4 +25,11 @@
     <ProjectReference Include="..\RefLab.Domain\RefLab.Domain.csproj" />
   </ItemGroup>
 
+  <!-- The clinical catalogue carried forward from the reference laboratory
+       system. It is embedded so that it travels with the assembly and cannot be
+       edited by accident on a workstation. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Seeding\SeedData\clinical-catalogue.json" />
+  </ItemGroup>
+
 </Project>

@@ -78,6 +78,16 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     /// <summary>The ordered tests of the current order.</summary>
     public ObservableCollection<OrderTestDto> Tests { get; } = new();
 
+    /// <summary>
+    /// The currency a new order of this laboratory is billed in.
+    /// </summary>
+    /// <remarks>
+    /// It is read from the settings of the laboratory, so that an installation
+    /// that bills in another currency does not have to change the source.
+    /// </remarks>
+    [ObservableProperty]
+    private string _defaultCurrencyCode = LabCurrency.Code;
+
     /// <summary>The search term.</summary>
     [ObservableProperty]
     private string? _searchTerm;
@@ -218,7 +228,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 Patient.Email,
                 Patient.ReferringPhysicianCode,
                 Patient.ReceptionNote,
-                LabCurrency.Code,
+                DefaultCurrencyCode,
                 CreateOrder: true,
                 ReferringPartyCode: Patient.ReferringPartyCode));
 
@@ -267,10 +277,16 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             // recorded rather than merely displayed: it is the accession
             // number the laboratory files the visit under and the value
             // printed on the specimen label as the barcode.
+            // The segment order must match the published positional layout:
+            // positions 1-2 are the leading segment, 3-4 the person key,
+            // 5-9 the middle segment, 10-12 the display code and 13 the
+            // trailing character. The domain concatenates them in that order,
+            // so passing them in any other order would store an identifier
+            // that differs from the one the operator typed.
             var identifier = await _executor.SendAsync(new AttachOrderIdentifierCommand(
                 OrderId!.Value,
-                value.Substring(2, 2),
                 value.Substring(0, 2),
+                value.Substring(2, 2),
                 value.Substring(4, 5),
                 value.Substring(9, 3),
                 value[12]));
@@ -303,7 +319,11 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             Patient.Name = patient.Name;
             Patient.Sex = patient.Sex;
             Patient.Age = patient.Age;
-            Patient.AgeUnit = patient.AgeUnit ?? AgeUnit.Years;
+            // The unit of the age is preserved exactly as it was recorded.
+            // A patient whose age was recorded without a unit is shown without
+            // one; it is never shown as years, because the panel would then
+            // state a unit the laboratory never entered.
+            Patient.AgeUnit = patient.AgeUnit;
             Patient.BirthDate = patient.BirthDate.HasValue ? patient.BirthDate.Value.ToDateTime(TimeOnly.MinValue) : null;
             Patient.Address = patient.Address;
             Patient.Phone = patient.Phone;
@@ -703,6 +723,29 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         {
             PatientId = patientId;
         }
+
+        _ = LoadLaboratoryCurrencyAsync();
+    }
+
+    /// <summary>
+    /// Reads the currency the laboratory bills in.
+    /// </summary>
+    /// <remarks>
+    /// A new order takes the currency of the laboratory. The constant of the
+    /// presentation layer is only the fallback for an installation that has not
+    /// configured a currency yet.
+    /// </remarks>
+    private async Task LoadLaboratoryCurrencyAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var settings = await _executor.SendAsync(
+                new RefLab.Application.Features.Configuration.GetLaboratorySettingsQuery());
+
+            DefaultCurrencyCode = settings.DefaultCurrencyCode;
+
+            Patient.CurrencyCode = settings.DefaultCurrencyCode;
+        }).ConfigureAwait(true);
     }
 
     /// <inheritdoc />

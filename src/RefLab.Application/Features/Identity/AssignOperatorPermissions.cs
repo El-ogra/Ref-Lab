@@ -10,10 +10,28 @@ namespace RefLab.Application.Features.Identity;
 /// Replaces the set of function-level permissions granted to an operator account.
 /// </summary>
 /// <remarks>
-/// Legacy evidence: the operator table carries seventeen permission bits; Ref Lab grants them by name instead, so that a permission can be audited and reported on.
+/// <para>
+/// Legacy evidence: the operator table carries seventeen permission bits; Ref
+/// Lab grants them by name instead, so that a permission can be audited and
+/// reported on.
+/// </para>
+/// <para>
+/// <b>The submitted set is the complete desired set.</b> A permission that is
+/// present on the account and absent from the submitted set is revoked. That
+/// makes an accidentally empty submission destructive, so the handler refuses
+/// an empty set unless the caller states that the removal is intentional.
+/// </para>
 /// </remarks>
-public sealed record AssignOperatorPermissionsCommand(int OperatorId, IReadOnlyList<string> Permissions) : IRequest<OperatorDto>, IRequirePermission
-
+/// <param name="OperatorId">The operator whose permissions are replaced.</param>
+/// <param name="Permissions">The complete set of permissions the operator should hold.</param>
+/// <param name="ConfirmClearAll">
+/// Set only when the caller intends to remove every permission. Without it an
+/// empty set is refused rather than applied.
+/// </param>
+public sealed record AssignOperatorPermissionsCommand(
+    int OperatorId,
+    IReadOnlyList<string> Permissions,
+    bool ConfirmClearAll = false) : IRequest<OperatorDto>, IRequirePermission
 {
     /// <inheritdoc />
     public Permission Permission => Permission.ManageOperators;
@@ -35,6 +53,7 @@ public sealed class AssignOperatorPermissionsHandler : IRequestHandler<AssignOpe
         _db = db;
         _unitOfWork = unitOfWork;
     }
+
     /// <inheritdoc />
     public async Task<OperatorDto> Handle(AssignOperatorPermissionsCommand request, CancellationToken cancellationToken)
     {
@@ -54,6 +73,17 @@ public sealed class AssignOperatorPermissionsHandler : IRequestHandler<AssignOpe
             requested.Add(parsed);
         }
 
+        // An empty set means "remove everything". That is a legitimate
+        // administrative action, but it must never be the result of a screen
+        // that simply failed to collect a selection, so it has to be stated.
+        if (requested.Count == 0 && !request.ConfirmClearAll)
+        {
+            throw new RequestValidationException(new[]
+            {
+                "Removing every permission must be confirmed explicitly. Use the clear-all operation to do that.",
+            });
+        }
+
         foreach (var existing in @operator.Permissions.ToArray())
         {
             if (!requested.Contains(existing))
@@ -70,6 +100,7 @@ public sealed class AssignOperatorPermissionsHandler : IRequestHandler<AssignOpe
         _unitOfWork.Update(@operator);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
         return OperatorDto.FromDomain(@operator);
     }
 }

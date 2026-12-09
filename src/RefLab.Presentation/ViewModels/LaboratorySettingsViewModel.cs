@@ -48,6 +48,15 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _defaultAccountType;
 
+    /// <summary>The currency the laboratory bills in.</summary>
+    /// <remarks>
+    /// It is a setting of the laboratory and not of the product, so that an
+    /// installation that bills in another currency does not have to change the
+    /// source.
+    /// </remarks>
+    [ObservableProperty]
+    private string _defaultCurrencyCode = LabCurrency.Code;
+
     /// <summary>The header text of the connection receipt.</summary>
     [ObservableProperty]
     private string? _connectionReceiptHeader;
@@ -68,7 +77,7 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
     {
         await RunAsync(async () =>
         {
-            var settings = await _executor.SendAsync(new ConfigureLaboratorySettingsCommand());
+            var settings = await _executor.SendAsync(new GetLaboratorySettingsQuery());
 
             Apply(settings);
         }).ConfigureAwait(true);
@@ -86,7 +95,8 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
                 IsBarcodeAutoCreated,
                 IsWorkSheetPrinted,
                 HistoryDisplayMode,
-                DefaultAccountType));
+                DefaultAccountType,
+                DefaultCurrencyCode));
 
             Apply(settings);
 
@@ -118,6 +128,7 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
         IsWorkSheetPrinted = settings.IsWorkSheetPrinted;
         HistoryDisplayMode = settings.HistoryDisplayMode;
         DefaultAccountType = settings.DefaultAccountType;
+        DefaultCurrencyCode = settings.DefaultCurrencyCode;
         ConnectionReceiptHeader = settings.ConnectionReceiptHeader;
         ConnectionReceiptFooter = settings.ConnectionReceiptFooter;
     }

@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.OperatorAdministration}"
+            <TextBlock Text="{DynamicResource Screen.OperatorAdministration}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -27,36 +27,65 @@
 
                 <DockPanel Grid.Column="0" Margin="0,0,8,0">
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                        <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                        <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                     </StackPanel>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Operators}" SelectedItem="{Binding SelectedOperator, Mode=TwoWay}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding RoleCaption}" Width="140" />
-                            <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding IsActive}" Width="70" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding RoleCaption}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding IsActive}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
 
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="{StaticResource Field.OperatorName}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.OperatorName}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.Password}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.Password}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.RoleCaption}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.RoleCaption}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding RoleCaption, UpdateSourceTrigger=PropertyChanged}" />
-                    <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{StaticResource Field.IsAdministrator}" IsChecked="{Binding IsAdministrator}" />
-                    <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{StaticResource Field.IsActive}" IsChecked="{Binding IsActive}" />
-                    <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateCommand}" />
-                    <Button Content="{StaticResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateCommand}" />
-                    <TextBlock Text="{StaticResource Column.Permissions}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
-                    <ListBox ItemsSource="{Binding AvailablePermissions}" SelectionMode="Multiple" Height="140" />
-                    <Button Content="{StaticResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AssignPermissionsCommand}" />
-                    <TextBlock Text="{StaticResource Field.CurrentPassword}" Style="{StaticResource BaseTextStyle}" />
-                    <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding CurrentPassword, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.NewPassword}" Style="{StaticResource BaseTextStyle}" />
+                    <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsAdministrator}" IsChecked="{Binding IsAdministrator}" />
+                    <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsActive}" IsChecked="{Binding IsActive}" />
+                    <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateCommand}" />
+                    <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateCommand}" />
+                    <TextBlock Text="{DynamicResource Column.Permissions}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                    <!-- The selection shown here is the selection that is sent. The
+                         collection is the operator's current permission set when
+                         an operator is selected, and it is what the assignment
+                         command receives. -->
+                    <!-- The ticks the administrator sees are exactly the
+                         permissions that are sent: the command reads the
+                         state of these items. -->
+                    <ItemsControl ItemsSource="{Binding PermissionChoices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Style="{StaticResource LabCheckBoxStyle}"
+                                          Content="{Binding Name}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AssignPermissionsCommand}" />
+                    <!-- Removing every permission is a deliberate operation and
+                         never the result of an empty list: it has to be
+                         confirmed, and the application refuses an empty set
+                         that was not confirmed. -->
+                    <CheckBox Style="{StaticResource LabCheckBoxStyle}"
+                              Content="{DynamicResource Command.Confirm}"
+                              IsChecked="{Binding IsClearAllConfirmed}" />
+                    <Button Content="{DynamicResource Command.Clear}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ClearAllPermissionsCommand}" />
+                    <TextBlock Text="{DynamicResource Field.CurrentPassword}" Style="{StaticResource BaseTextStyle}" />
+                    <!-- The current password is required when an operator
+                         changes their own password. It is not used, and is not
+                         asked for, when an administrator resets somebody
+                         else's password. -->
+                    <TextBox Style="{StaticResource LabTextBoxStyle}"
+                             IsEnabled="{Binding IsChangingOwnPassword}"
+                             Text="{Binding CurrentPassword, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="{DynamicResource Field.NewPassword}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ChangePasswordCommand}" />
+                    <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ChangePasswordCommand}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

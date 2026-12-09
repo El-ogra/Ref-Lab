@@ -77,6 +77,18 @@ public sealed class OperatorSession
         _session.SignIn(principal, signedInAt);
     }
 
+    /// <summary>The moment the operator signed in, when there is one.</summary>
+    public DateTimeOffset? SignedInAt => _session.SignedInAt;
+
     /// <summary>Ends the session.</summary>
     public void Clear() => _session.SignOut();
+
+    /// <summary>Whether an operator is signed in.</summary>
+    public bool IsAuthenticated => _session.IsAuthenticated;
+
+    /// <summary>The identifier of the signed-in operator, when there is one.</summary>
+    public int? CurrentOperatorId => _session.OperatorId;
+
+    /// <summary>The name of the signed-in operator, when there is one.</summary>
+    public string? CurrentOperatorName => _session.OperatorName;
 }

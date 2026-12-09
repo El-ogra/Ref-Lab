@@ -24,13 +24,13 @@ FEATURES = os.path.join(ROOT, "src", "RefLab.Application", "Features")
 VALIDATION = os.path.join(ROOT, "src", "RefLab.Application", "Validation")
 TESTS = os.path.join(ROOT, "tests", "RefLab.Application.Tests", "Features")
 
-EXPECTED_TOTAL = 78
+EXPECTED_TOTAL = 80
 
 # The legacy requirement each Ref Lab use case satisfies. Several legacy
 # requirements are split into more than one use case; the SMS and NATIGH.COM
 # requirements were removed from scope by the project owner.
 LEGACY = {
-    "SignIn": "V2-REQ-004", "ChangePassword": "V2-REQ-033",
+    "SignIn": "V2-REQ-004", "ChangeOwnPassword": "V2-REQ-033", "ResetOperatorPassword": "V2-REQ-032",
     "CreateOperator": "V2-REQ-032", "UpdateOperator": "V2-REQ-032",
     "AssignOperatorPermissions": "V2-REQ-032", "GetOperators": "V2-REQ-032",
     "RegisterPatient": "V2-REQ-007", "AllocateOrderIdentifier": "V2-REQ-008",

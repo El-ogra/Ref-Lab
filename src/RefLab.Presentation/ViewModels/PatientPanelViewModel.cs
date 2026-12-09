@@ -2,6 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Enums;
+// The alias keeps the unit type distinguishable from the property of the same
+// name, so that the caption can read the property without shadowing the type.
+using AgeUnitKind = RefLab.Domain.Enums.AgeUnit;
 
 namespace RefLab.Presentation.ViewModels;
 
@@ -36,9 +39,49 @@ public sealed partial class PatientPanelViewModel : ObservableObject
     [ObservableProperty]
     private decimal? _age;
 
-    /// <summary>The unit the age is expressed in.</summary>
+    /// <summary>
+    /// The unit the age is expressed in.
+    /// </summary>
+    /// <remarks>
+    /// The unit is nullable, and it stays null when the laboratory has not
+    /// recorded one. An age without a unit cannot be compared with a reference
+    /// range, and no conversion between days, months and years has been
+    /// approved, so the unit is never read as years behind the operator's back.
+    /// </remarks>
     [ObservableProperty]
-    private AgeUnit _ageUnit = AgeUnit.Years;
+    private AgeUnitKind? _ageUnit = AgeUnitKind.Years;
+
+    /// <summary>
+    /// The unit the age is expressed in, as it is shown beside the age.
+    /// </summary>
+    /// <remarks>
+    /// The unit of an age is clinical data, not interface text, so it is
+    /// written in English whatever language the interface is in. It is empty
+    /// when no unit is recorded, because a panel that showed "years" for a
+    /// patient whose age was recorded in days would state something that was
+    /// never recorded.
+    /// </remarks>
+    public string AgeUnitCaption => AgeUnit?.ToString() ?? string.Empty;
+
+    /// <summary>
+    /// Whether the recorded age is expressed in years.
+    /// </summary>
+    /// <remarks>
+    /// The Arabic patient panel writes "years" in Arabic, because that word
+    /// was transcribed from the reference system and is authorised by
+    /// <c>Docs/ui-labels-verified.md</c>. The unit is shown only when it is
+    /// years, because the Arabic wording says exactly that and nothing more.
+    /// </remarks>
+    public bool IsAgeInYears => AgeUnit == AgeUnitKind.Years;
+
+    /// <summary>
+    /// Called when the unit of the age changes.
+    /// </summary>
+    partial void OnAgeUnitChanged(AgeUnitKind? value)
+    {
+        OnPropertyChanged(nameof(AgeUnitCaption));
+        OnPropertyChanged(nameof(IsAgeInYears));
+    }
 
     /// <summary>The date of birth of the patient.</summary>
     [ObservableProperty]

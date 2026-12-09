@@ -16,47 +16,47 @@
         displays what it returns; it never derives a value itself.
     -->
     <DockPanel Margin="6">
-        <TextBlock DockPanel.Dock="Top" Text="{StaticResource Panel.Derivation}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+        <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.Derivation}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
 
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="{StaticResource Field.Hemoglobin}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.Hemoglobin}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}"
                      Text="{Binding Hemoglobin, UpdateSourceTrigger=PropertyChanged}" />
 
-            <TextBlock Text="{StaticResource Field.AgeYears}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.AgeYears}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}"
                      Text="{Binding AgeYears, UpdateSourceTrigger=PropertyChanged}" />
 
             <StackPanel Orientation="Horizontal">
-                <Button Content="{StaticResource Command.DeriveHaematocrit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveHematocritCommand}" />
-                <Button Content="{StaticResource Command.DeriveHaemoglobinPercentage}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveHemoglobinPercentageCommand}" />
+                <Button Content="{DynamicResource Command.DeriveHaematocrit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveHematocritCommand}" />
+                <Button Content="{DynamicResource Command.DeriveHaemoglobinPercentage}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveHemoglobinPercentageCommand}" />
             </StackPanel>
 
-            <TextBlock Text="{StaticResource Field.PatientProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.PatientProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding PatientProthrombinTime, UpdateSourceTrigger=PropertyChanged}" />
 
-            <TextBlock Text="{StaticResource Field.ControlProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.ControlProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ControlProthrombinTime, UpdateSourceTrigger=PropertyChanged}" />
 
-            <TextBlock Text="{StaticResource Field.NormalProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.NormalProthrombinTime}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding NormalProthrombinTime, UpdateSourceTrigger=PropertyChanged}" />
 
-            <TextBlock Text="{StaticResource Field.ControlIndex}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.ControlIndex}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ControlIndex, UpdateSourceTrigger=PropertyChanged}" />
 
-            <Button Content="{StaticResource Command.DeriveSensitivityIndex}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveInternationalSensitivityIndexCommand}" />
+            <Button Content="{DynamicResource Command.DeriveSensitivityIndex}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeriveInternationalSensitivityIndexCommand}" />
 
-            <TextBlock Text="{StaticResource Field.ControlTime}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{DynamicResource Field.ControlTime}" Style="{StaticResource BaseTextStyle}" />
             <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ControlTime, UpdateSourceTrigger=PropertyChanged}" />
 
-            <Button Content="{StaticResource Command.DeriveProthrombinControl}" Style="{StaticResource ActionButtonStyle}" Command="{Binding InterpolateProthrombinControlCommand}" />
+            <Button Content="{DynamicResource Command.DeriveProthrombinControl}" Style="{StaticResource ActionButtonStyle}" Command="{Binding InterpolateProthrombinControlCommand}" />
         </StackPanel>
 
         <DataGrid ItemsSource="{Binding Results}" Style="{StaticResource LabDataGridStyle}" AutoGenerateColumns="False">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{StaticResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="{StaticResource Column.Result}" Binding="{Binding Value}" Width="100" />
-                <DataGridTextColumn Header="{StaticResource Column.Unit}" Binding="{Binding Unit}" Width="90" />
+                <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Column.Result}" Binding="{Binding Value}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Column.Unit}" Binding="{Binding Unit}" Width="90" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

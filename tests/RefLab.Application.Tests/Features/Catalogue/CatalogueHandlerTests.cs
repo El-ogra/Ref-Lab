@@ -104,7 +104,43 @@ public class GetTestCatalogueHandlerTests
 
         host.Db.Seed(patient, TestData.CreateReferenceRange(id: 1, sexScope: SexScope.Male));
 
-        await Assert.ThrowsAsync<NotFoundException>(() =>
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(() =>
             host.Sender.Send(new GetReferenceRangeForPatientQuery(patient.Id.Value, 56), CancellationToken.None));
+
+        // The report says what was looked for, so that the laboratory can see
+        // whether the catalogue is missing a band or the patient belongs to
+        // another one.
+        Assert.Contains("56", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Female", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("30", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Years", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_patient_whose_age_is_recorded_without_a_unit_is_reported_as_such()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Male, age: 30m, ageUnit: null);
+
+        host.Db.Seed(patient, TestData.CreateReferenceRange(id: 1, sexScope: SexScope.All));
+
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(() =>
+            host.Sender.Send(new GetReferenceRangeForPatientQuery(patient.Id.Value, 56), CancellationToken.None));
+
+        Assert.Contains("without the unit", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_patient_whose_age_is_not_recorded_is_reported_as_such()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Male, age: null, ageUnit: null);
+
+        host.Db.Seed(patient, TestData.CreateReferenceRange(id: 1, sexScope: SexScope.All));
+
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(() =>
+            host.Sender.Send(new GetReferenceRangeForPatientQuery(patient.Id.Value, 56), CancellationToken.None));
+
+        Assert.Contains("age is not recorded", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

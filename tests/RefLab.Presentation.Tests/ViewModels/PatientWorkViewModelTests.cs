@@ -142,6 +142,42 @@ public sealed class PatientWorkViewModelTests
         Assert.Contains(produced.FullPath, viewModel.StatusMessage!, StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public async Task The_identifier_action_keeps_the_typed_identifier_in_its_published_positions()
+    {
+        const string typed = "1511032410037";
+
+        var mediator = StubMediator.Immediate(_ => new OrderIdentifierDto(typed, "11", "003", "7"));
+
+        using var host = new PresentationTestHost(mediator);
+
+        var viewModel = CreateViewModel(host);
+
+        viewModel.OrderId = Guid.NewGuid();
+        viewModel.IdentifierInput = typed;
+
+        await viewModel.AllocateIdentifierCommand.ExecuteAsync(null);
+
+        var request = Assert.IsType<AttachOrderIdentifierCommand>(
+            Assert.Single(mediator.Sent, item => item is AttachOrderIdentifierCommand));
+
+        // The published positional layout is: 1-2 leading segment, 3-4 person
+        // key, 5-9 middle segment, 10-12 display code, 13 trailing character.
+        Assert.Equal("15", request.LeadingSegment);
+        Assert.Equal("11", request.PersonKey);
+        Assert.Equal("03241", request.MiddleSegment);
+        Assert.Equal("003", request.DisplayCode);
+        Assert.Equal('7', request.TrailingCharacter);
+
+        // The round trip. The domain concatenates the segments in layout order,
+        // so what it stores must be the identifier the operator typed.
+        Assert.Equal(
+            typed,
+            request.LeadingSegment + request.PersonKey + request.MiddleSegment
+                + request.DisplayCode + request.TrailingCharacter);
+    }
+
     private static PatientWorkViewModel CreateViewModel(PresentationTestHost host)
     {
         var executor = host.Services.GetRequiredService<RequestExecutor>();

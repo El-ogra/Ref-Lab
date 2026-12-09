@@ -1,4 +1,5 @@
 using RefLab.Application.Common;
+using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Results;
 using RefLab.Application.Tests.Fakes;
 using RefLab.Domain.Auditing;
@@ -154,7 +155,7 @@ public class EnterResultHandlerTests
     }
 
     [Fact]
-    public async Task A_qualitative_result_is_entered_without_a_classification()
+    public async Task A_qualitative_result_the_laboratory_never_configured_is_unclassified()
     {
         using var host = new ApplicationTestHost();
         var patient = TestData.CreatePatient();
@@ -169,7 +170,34 @@ public class EnterResultHandlerTests
 
         Assert.Equal("Positive", result.ResultText);
         Assert.Null(result.ResultValue);
-        Assert.Null(result.Classification);
+
+        // The wording is reported exactly as it was entered, and it carries no
+        // interpretation: the laboratory never said what it means.
+        Assert.Equal("Unclassified", result.Classification);
+    }
+
+    [Fact]
+    public async Task A_qualitative_result_carries_the_interpretation_the_laboratory_configured()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+
+        host.Db.Seed(patient, order, orderTest);
+
+        await host.Sender.Send(
+            new ManageTestOutcomesCommand(
+                orderTest.TestCode,
+                OutcomeText: "Positive",
+                Classification: OutcomeClassification.Abnormal),
+            CancellationToken.None);
+
+        var result = await host.Sender.Send(
+            new EnterResultCommand(orderTest.Id, "Positive"),
+            CancellationToken.None);
+
+        Assert.Equal("Abnormal", result.Classification);
     }
 
     [Fact]

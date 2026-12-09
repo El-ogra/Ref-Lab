@@ -70,6 +70,7 @@ internal static class IdentityConfigurations
             builder.Property(settings => settings.HeadingMode).IsRequired();
             builder.Property(settings => settings.BackgroundColour).HasMaxLength(ColumnWidths.Short);
             builder.Property(settings => settings.DefaultAccountType).HasMaxLength(ColumnWidths.Short);
+            builder.Property(settings => settings.DefaultCurrencyCode).HasMaxLength(ColumnWidths.Short).IsRequired();
             builder.Property(settings => settings.ConnectionReceiptHeader).HasMaxLength(ColumnWidths.Note);
             builder.Property(settings => settings.ConnectionReceiptFooter).HasMaxLength(ColumnWidths.Note);
 

@@ -1,5 +1,6 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
 using RefLab.Domain.Identity;
 
@@ -11,7 +12,15 @@ namespace RefLab.Application.Features.Identity;
 /// <remarks>
 /// Legacy evidence: the operator table is the laboratory's user register.
 /// </remarks>
-public sealed record GetOperatorsQuery(string? Name = null, bool ActiveOnly = true) : IRequest<IReadOnlyList<OperatorDto>>;
+public sealed record GetOperatorsQuery(string? Name = null, bool ActiveOnly = true) : IRequest<IReadOnlyList<OperatorDto>>, IRequirePermission
+{
+    /// <summary>
+    /// The operator register lists every account and the exact permissions each
+    /// one holds. That is administrative information, so reading it is gated
+    /// the same way as changing it.
+    /// </summary>
+    public Permission Permission => Permission.ManageOperators;
+}
 
 
 /// <summary>

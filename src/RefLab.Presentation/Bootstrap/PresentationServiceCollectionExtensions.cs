@@ -37,6 +37,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<OperatorSession>();
         services.AddSingleton<IViewLocator, ViewLocator>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IUiLanguageService, UiLanguageService>();
 
         services.AddSingleton<ShellViewModel>();
         services.AddTransient<MethodSheetPanelViewModel>();

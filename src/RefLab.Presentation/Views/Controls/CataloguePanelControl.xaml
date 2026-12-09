@@ -21,7 +21,7 @@
             own catalogue panel does.
         -->
         <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorderStyle}">
-            <TextBlock Text="{StaticResource Panel.CatalogueTitle}"
+            <TextBlock Text="{DynamicResource Panel.CatalogueTitle}"
                        Style="{StaticResource PanelHeaderStyle}" />
         </Border>
 
@@ -32,14 +32,14 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0"
-                       Text="{StaticResource Panel.RoutineTests}"
+                       Text="{DynamicResource Panel.RoutineTests}"
                        Style="{StaticResource FieldLabelStyle}" />
             <TextBox Grid.Column="1"
                      Style="{StaticResource LabFieldTextBoxStyle}"
                      Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" />
             <CheckBox Grid.Column="2"
                       Style="{StaticResource LabCheckBoxStyle}"
-                      Content="{StaticResource Panel.SendOutOnly}"
+                      Content="{DynamicResource Panel.SendOutOnly}"
                       IsChecked="{Binding SendOutOnly}" />
         </Grid>
 
@@ -60,20 +60,20 @@
                       SelectedItem="{Binding SelectedTest, Mode=TwoWay}"
                       Margin="0,0,4,0">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="{StaticResource Column.TestName}" Binding="{Binding Name}" Width="*" />
-                    <DataGridTextColumn Header="{StaticResource Column.Code}" Binding="{Binding Code}" Width="60" />
+                    <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="60" />
                 </DataGrid.Columns>
             </DataGrid>
 
             <!-- The selection -->
             <DockPanel Grid.Row="0" Grid.Column="1">
-                <TextBlock DockPanel.Dock="Top" Text="{StaticResource Panel.SelectedTest}" Style="{StaticResource SubHeadingTextStyle}" />
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.SelectedTest}" Style="{StaticResource SubHeadingTextStyle}" />
                 <ListView ItemsSource="{Binding SelectedTests}"
                           SelectedItem="{Binding SelectedOrderTest, Mode=TwoWay}"
                           Style="{StaticResource LabListViewStyle}">
                     <ListView.View>
                         <GridView>
-                            <GridViewColumn Header="{StaticResource Column.TestName}" DisplayMemberBinding="{Binding Name}" Width="140" />
+                            <GridViewColumn Header="{DynamicResource Column.TestName}" DisplayMemberBinding="{Binding Name}" Width="140" />
                         </GridView>
                     </ListView.View>
                 </ListView>
@@ -83,13 +83,13 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Left"
                         Margin="0,6,0,0">
-                <Button Content="{StaticResource Command.AddSelectTest}"
+                <Button Content="{DynamicResource Command.AddSelectTest}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding AddSelectedTestCommand}" />
-                <Button Content="{StaticResource Command.Delete}"
+                <Button Content="{DynamicResource Command.Delete}"
                         Style="{StaticResource SecondaryActionButtonStyle}"
                         Command="{Binding RemoveSelectedTestCommand}" />
-                <Button Content="{StaticResource Command.All}"
+                <Button Content="{DynamicResource Command.All}"
                         Style="{StaticResource SecondaryActionButtonStyle}"
                         Command="{Binding AddAllTestsCommand}" />
             </StackPanel>

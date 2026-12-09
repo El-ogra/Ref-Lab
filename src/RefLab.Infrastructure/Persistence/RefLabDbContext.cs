@@ -72,6 +72,12 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
     public DbSet<Abbreviation> Abbreviations => Set<Abbreviation>();
 
     /// <summary>The prothrombin control calibration table.</summary>
+    public DbSet<TestOutcome> TestOutcomes => Set<TestOutcome>();
+
+    public DbSet<CoagulationProfile> CoagulationProfiles => Set<CoagulationProfile>();
+
+    public DbSet<HaematocritProfile> HaematocritProfiles => Set<HaematocritProfile>();
+
     public DbSet<ProthrombinControlCalibration> ProthrombinControlCalibrations =>
         Set<ProthrombinControlCalibration>();
 
@@ -145,6 +151,9 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
         modelBuilder.ConfigureConversionFactor();
         modelBuilder.ConfigureAbbreviation();
         modelBuilder.ConfigureProthrombinControlCalibration();
+        modelBuilder.ConfigureTestOutcome();
+        modelBuilder.ConfigureCoagulationProfile();
+        modelBuilder.ConfigureHaematocritProfile();
 
         modelBuilder.ConfigurePatient();
         modelBuilder.ConfigurePatientOrder();

@@ -33,7 +33,7 @@
                 left, like the panel it heads.
             -->
             <Border Grid.Row="0" Style="{StaticResource PanelHeaderBorderStyle}">
-                <TextBlock Text="{StaticResource Ar.PatientPanel.Title}"
+                <TextBlock Text="{DynamicResource PatientPanel.Title}"
                            Style="{StaticResource BaseTextStyle}"
                            FontFamily="{StaticResource ArabicFontFamily}"
                            FontWeight="SemiBold"
@@ -55,7 +55,7 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.ReservationNumber}"
+                           Text="{DynamicResource PatientPanel.ReservationNumber}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="0" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -64,7 +64,7 @@
                          Text="{Binding LegacyIdentifier, Mode=OneWay}" />
 
                 <TextBlock Grid.Row="1" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.RecordStatus}"
+                           Text="{DynamicResource PatientPanel.RecordStatus}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="1" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -73,7 +73,7 @@
                          Text="{Binding RecordStatus, Mode=OneWay}" />
 
                 <TextBlock Grid.Row="2" Grid.Column="0"
-                           Text="{StaticResource Ar.Command.Barcode}"
+                           Text="{DynamicResource PatientPanel.Barcode}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="2" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -82,7 +82,7 @@
                          Text="{Binding Barcode, Mode=OneWay}" />
 
                 <TextBlock Grid.Row="3" Grid.Column="0"
-                           Text="{StaticResource Column.Currency}"
+                           Text="{DynamicResource Column.Currency}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="3" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -111,14 +111,14 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Name}"
+                           Text="{DynamicResource PatientPanel.Name}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="0" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
                          Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="1" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Sex}"
+                           Text="{DynamicResource PatientPanel.Sex}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <!--
                     The sex is chosen from the recorded values with a radio
@@ -142,26 +142,36 @@
                 </StackPanel>
 
                 <TextBlock Grid.Row="2" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Age}"
+                           Text="{DynamicResource PatientPanel.Age}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
                     <TextBox Style="{StaticResource ArabicValueStyle}"
                              Width="70"
                              Text="{Binding Age, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Ar.PatientPanel.Years}"
+                    <!-- The unit of the age is shown exactly as it was
+                         recorded. The Arabic word is the authorised wording
+                         for years and is shown only when the age is in years;
+                         any other unit is clinical data and is written in
+                         English. An age with no unit shows no unit at all. -->
+                    <TextBlock Text="{DynamicResource PatientPanel.Years}"
                                Style="{StaticResource ArabicFieldLabelStyle}"
-                               Margin="6,0,0,0" />
+                               Margin="6,0,0,0"
+                               Visibility="{Binding IsAgeInYears, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding AgeUnitCaption}"
+                               Style="{StaticResource ArabicFieldLabelStyle}"
+                               Margin="6,0,0,0"
+                               Visibility="{Binding IsAgeInYears, Converter={StaticResource InverseBoolToVisibility}}" />
                 </StackPanel>
 
                 <TextBlock Grid.Row="3" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Address}"
+                           Text="{DynamicResource PatientPanel.Address}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="3" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
                          Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="4" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.PhoneNumber}"
+                           Text="{DynamicResource PatientPanel.PhoneNumber}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="4" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -169,7 +179,7 @@
                          Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="5" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Transfer}"
+                           Text="{DynamicResource PatientPanel.Transfer}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <CheckBox Grid.Row="5" Grid.Column="1"
                           Style="{StaticResource LabCheckBoxStyle}"
@@ -177,14 +187,14 @@
                           IsChecked="{Binding IsVip}" />
 
                 <TextBlock Grid.Row="6" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.NotificationState}"
+                           Text="{DynamicResource PatientPanel.NotificationState}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <ComboBox Grid.Row="6" Grid.Column="1"
                           Style="{StaticResource LabComboBoxStyle}"
                           HorizontalAlignment="Stretch" />
 
                 <TextBlock Grid.Row="7" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.Notes}"
+                           Text="{DynamicResource PatientPanel.Notes}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="7" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -194,7 +204,7 @@
                          Text="{Binding ReceptionNote, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="8" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.AccountHolderName}"
+                           Text="{DynamicResource PatientPanel.AccountHolderName}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="8" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -210,7 +220,7 @@
                     code is recorded with the order when the order is created.
                 -->
                 <TextBlock Grid.Row="9" Grid.Column="0"
-                           Text="{StaticResource Ar.PatientPanel.ReferringParty}"
+                           Text="{DynamicResource PatientPanel.ReferringParty}"
                            Style="{StaticResource ArabicFieldLabelStyle}" />
                 <TextBox Grid.Row="9" Grid.Column="1"
                          Style="{StaticResource ArabicValueStyle}"
@@ -220,17 +230,17 @@
 
             <!-- The requested tests -->
             <TextBlock Grid.Row="3"
-                       Text="{StaticResource Ar.PatientPanel.RequestedTests}"
+                       Text="{DynamicResource PatientPanel.RequestedTests}"
                        Style="{StaticResource HeadingTextStyle}"
                        HorizontalAlignment="Right"
                        Margin="0,12,0,4" />
 
             <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="{StaticResource Sample.Blood}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
-                <TextBlock Text="{StaticResource Sample.Urine}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
-                <TextBlock Text="{StaticResource Sample.Stool}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
-                <TextBlock Text="{StaticResource Sample.Serum}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
-                <TextBlock Text="{StaticResource Sample.CSF}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
+                <TextBlock Text="{DynamicResource Sample.Blood}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
+                <TextBlock Text="{DynamicResource Sample.Urine}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
+                <TextBlock Text="{DynamicResource Sample.Stool}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
+                <TextBlock Text="{DynamicResource Sample.Serum}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
+                <TextBlock Text="{DynamicResource Sample.CSF}" Style="{StaticResource BaseTextStyle}" Margin="8,2" />
             </StackPanel>
         </Grid>
     </ScrollViewer>

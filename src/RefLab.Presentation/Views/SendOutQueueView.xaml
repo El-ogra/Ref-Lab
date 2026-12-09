@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.SendOut}"
+            <TextBlock Text="{DynamicResource Screen.SendOut}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -27,39 +27,39 @@
 
                 <DockPanel Grid.Column="0" Margin="0,0,8,0">
                     <StackPanel DockPanel.Dock="Top">
-                        <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{StaticResource Command.PendingOnly}" IsChecked="{Binding PendingOnly}" />
-                        <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                        <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Command.PendingOnly}" IsChecked="{Binding PendingOnly}" />
+                        <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                     </StackPanel>
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest, Mode=TwoWay}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.DestinationLab}" Binding="{Binding DestinationLabName}" Width="*" />
-                            <DataGridTextColumn Header="{StaticResource Column.Dispatched}" Binding="{Binding IsDispatched}" Width="80" />
-                            <DataGridTextColumn Header="{StaticResource Column.Settled}" Binding="{Binding IsSettled}" Width="80" />
-                            <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding State}" Width="90" />
-                            <DataGridTextColumn Header="{StaticResource Column.OutPrice}" Binding="{Binding OutPrice}" Width="90" />
-                            <DataGridTextColumn Header="{StaticResource Column.OutPriceBeforeDiscount}" Binding="{Binding OutPriceBeforeDiscount}" Width="110" />
+                            <DataGridTextColumn Header="{DynamicResource Column.DestinationLab}" Binding="{Binding DestinationLabName}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Dispatched}" Binding="{Binding IsDispatched}" Width="80" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Settled}" Binding="{Binding IsSettled}" Width="80" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding State}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.OutPrice}" Binding="{Binding OutPrice}" Width="90" />
+                            <DataGridTextColumn Header="{DynamicResource Column.OutPriceBeforeDiscount}" Binding="{Binding OutPriceBeforeDiscount}" Width="110" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
 
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="{StaticResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OrderTestId, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.DestinationLaboratory}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.DestinationLaboratory}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DestinationLabName, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="{StaticResource Field.OutPrice}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBlock Text="{DynamicResource Field.OutPrice}" Style="{StaticResource BaseTextStyle}" />
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OutPrice, UpdateSourceTrigger=PropertyChanged}" />
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="{StaticResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateCommand}" />
-                        <Button Content="{StaticResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DispatchCommand}" />
-                        <Button Content="{StaticResource Command.Clear}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SettleCommand}" />
+                        <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateCommand}" />
+                        <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DispatchCommand}" />
+                        <Button Content="{DynamicResource Command.Clear}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SettleCommand}" />
                     </StackPanel>
-                    <TextBlock Text="{StaticResource Column.Sequence}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                    <TextBlock Text="{DynamicResource Column.Sequence}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Dispositions}" MaxHeight="160">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding Action}" Width="120" />
-                            <DataGridTextColumn Header="{StaticResource Column.Date}" Binding="{Binding RecordedAt}" Width="140" />
-                            <DataGridTextColumn Header="{StaticResource Column.Operator}" Binding="{Binding RecordedBy}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding Action}" Width="120" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding RecordedAt}" Width="140" />
+                            <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding RecordedBy}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>

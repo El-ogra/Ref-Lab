@@ -14,7 +14,7 @@ namespace RefLab.Application.Features.Configuration;
 /// <remarks>
 /// Legacy evidence: the settings file carries the paper size, the report sequence origin, the barcode auto-create flag, the work-sheet printing flag, the history display mode and the default account type.
 /// </remarks>
-public sealed record ConfigureLaboratorySettingsCommand(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null) : IRequest<LaboratorySettingsDto>, IRequirePermission
+public sealed record ConfigureLaboratorySettingsCommand(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null, string? DefaultCurrencyCode = null) : IRequest<LaboratorySettingsDto>, IRequirePermission
 
 {
     /// <inheritdoc />
@@ -76,6 +76,12 @@ public sealed class ConfigureLaboratorySettingsHandler : IRequestHandler<Configu
         if (request.DefaultAccountType is not null)
         {
             settings.SetDefaultAccountType(request.DefaultAccountType);
+        }
+
+        // The currency is a setting of the laboratory and not of the product.
+        if (request.DefaultCurrencyCode is not null)
+        {
+            settings.SetDefaultCurrencyCode(request.DefaultCurrencyCode);
         }
 
         _unitOfWork.Update(settings);

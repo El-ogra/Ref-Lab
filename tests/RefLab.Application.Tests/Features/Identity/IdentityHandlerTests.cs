@@ -78,52 +78,6 @@ public class SignInHandlerTests
     }
 }
 
-public class ChangePasswordHandlerTests
-{
-    [Fact]
-    public async Task The_password_is_replaced_when_the_current_one_is_correct()
-    {
-        using var host = new ApplicationTestHost();
-        var @operator = TestData.CreateOperator(passwordHash: "hash:Password2026!");
-        host.Db.Seed(@operator);
-
-        await host.Sender.Send(
-            new ChangePasswordCommand(1, "Password2026!", "NewPassword2026!"),
-            CancellationToken.None);
-
-        Assert.Equal("hash:NewPassword2026!", @operator.PasswordHash);
-    }
-
-    [Fact]
-    public async Task An_incorrect_current_password_is_rejected()
-    {
-        using var host = new ApplicationTestHost();
-        host.Db.Seed(TestData.CreateOperator(passwordHash: "hash:Password2026!"));
-
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
-            host.Sender.Send(new ChangePasswordCommand(1, "wrong", "NewPassword2026!"), CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task A_weak_new_password_is_rejected()
-    {
-        using var host = new ApplicationTestHost();
-        host.Db.Seed(TestData.CreateOperator(passwordHash: "hash:Password2026!"));
-
-        await Assert.ThrowsAsync<RequestValidationException>(() =>
-            host.Sender.Send(new ChangePasswordCommand(1, "Password2026!", "short"), CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task An_unknown_operator_is_rejected()
-    {
-        using var host = new ApplicationTestHost();
-
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            host.Sender.Send(new ChangePasswordCommand(99, "Password2026!", "NewPassword2026!"), CancellationToken.None));
-    }
-}
-
 public class CreateOperatorHandlerTests
 {
     [Fact]

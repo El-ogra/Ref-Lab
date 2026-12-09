@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-06T14:55:33Z",
+  "generated_at": "2026-12-09T09:15:40Z",
   "generator": "scripts/kb_build.py",
-  "source_tree_fingerprint": "174839ae0b97f6afcdd527ab91e27e32f95f621eb2c79feab7e090d68980c17a",
-  "verified_against_commit": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9",
+  "source_tree_fingerprint": "822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196",
+  "verified_against_commit": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196",
   "counts": {
-    "source_files": 429,
-    "symbols": 507,
-    "use_cases": 79,
-    "tables": 28,
+    "source_files": 472,
+    "symbols": 563,
+    "use_cases": 84,
+    "tables": 31,
     "screens": 14,
     "panels": 2,
-    "dependency_edges": 245,
+    "dependency_edges": 250,
     "feature_areas": 14
   },
   "provenance_classes": {
@@ -40,31 +40,31 @@
       "bytes": 2147,
       "characters": 1483,
       "sha256": "043319679712e9379bd23a6194e66f33238867fae98870ecc5d810dd60eb35a1",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/ARCHITECTURE.md",
       "provenance": "curated-verified",
-      "bytes": 18151,
-      "characters": 15466,
-      "sha256": "e33d3d9901c47daa37f7bfec21a8e05518b1c7a217433c59459253f7300ef351",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 18782,
+      "characters": 15990,
+      "sha256": "dbff844a06768a8da2124b9b517b7a8b36c0aa81d5fd343627227aff492765b0",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/CONVENTIONS.md",
       "provenance": "curated-verified",
-      "bytes": 11491,
-      "characters": 8290,
-      "sha256": "b8a8fa54e0130782a868e61e6de05e2009d0c0d2f24bf8f38f89e98a8650c9ee",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 11688,
+      "characters": 8399,
+      "sha256": "e3f2628536cf1d2dbf764489e44a2721dcec47409b62cea437fff5225d2f7979",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/DATA-MODEL.md",
       "provenance": "curated-verified",
       "bytes": 9022,
       "characters": 7035,
-      "sha256": "43a2d5457cfde5fc5423f5792c8c0dd24a3c5fed6b7ccbb4fa7bf77127e7181a",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "sha256": "bf1a617ddac742ff9c4c06cbebea138b22e8561b243341e8db9c7350dacd18fd",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/DOMAIN-RULES.md",
@@ -72,23 +72,23 @@
       "bytes": 13042,
       "characters": 9415,
       "sha256": "2503b590378cdedcb3374661fbacd0ed138e45e2e01601cc1c74bfef7b669f1c",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/OPERATIONS.md",
       "provenance": "curated-verified",
-      "bytes": 8083,
-      "characters": 6219,
-      "sha256": "b71992a3edde25c9306b709fae7b57686e044cd8fb1e83f7d750e4388ac18391",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 8783,
+      "characters": 6750,
+      "sha256": "ca88ae4523458dbdffdff3762e657e840a3face7e2b2d8b8a1aad34deca67848",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/START-HERE.md",
       "provenance": "curated-verified",
-      "bytes": 9438,
-      "characters": 6770,
-      "sha256": "9fe041d335680d10faf6614b12f7f0a1ffe6bcd0dab2aa01d0fa161e1bc0aea3",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 9441,
+      "characters": 6769,
+      "sha256": "79f33763e294b06b6e67f93b923ddd3e563c58616800540364c80aaf42f40599",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "Docs/KB/history/PHASES.md",
@@ -96,7 +96,7 @@
       "bytes": 5651,
       "characters": 4092,
       "sha256": "6f6c3d60857037c3833a0c62984964d698b43f8ad2bb433497e77807280c9962",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "IDEA.md",
@@ -104,15 +104,15 @@
       "bytes": 13192,
       "characters": 13190,
       "sha256": "c8b8a9753e87f3bf675bb07b1ae0ead4534c866708a3f29d774fdd43e320810f",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "README.md",
       "provenance": "curated-verified",
-      "bytes": 15087,
-      "characters": 14434,
-      "sha256": "c504c0600c7023c2f4498fb66bac9db83647e42cf1eaa5e86f5c0969dedcee62",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 19220,
+      "characters": 18543,
+      "sha256": "8e677296e1f154fb2163fcf0b138c7c2bbe2eda80f92d9e6856c5a2525e8d30f",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "ReferenceIndex/README.md",
@@ -120,31 +120,31 @@
       "bytes": 3748,
       "characters": 2546,
       "sha256": "a366de9e338c5578a954217f77a21e3219475123d3122d7b429e29f4df248934",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_COMPLETE_INDEX.md",
       "provenance": "legacy-evidence",
-      "bytes": 36896,
-      "characters": 36411,
-      "sha256": "6fb465c75ee495cc05e019844b79d74cf2c7a2bb5febe6a49a7eed0f666fe450",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 36206,
+      "characters": 35721,
+      "sha256": "8b6d9a6100926e368810d39c1cd07092774c6bf5fae34c1df267cef90d954066",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_FILE_INVENTORY.csv",
       "provenance": "legacy-evidence",
-      "bytes": 78345,
-      "characters": 69810,
-      "sha256": "d85b32b47e92e8119687bf6bb1d0eaf63ad92295033b259309d15d9f8184b86c",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 78244,
+      "characters": 69709,
+      "sha256": "955d759653d7b44c528356bd13f0c49053813bc8ff81bedacc75de7779ba38e9",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_OPEN_ITEMS_MAP.csv",
       "provenance": "legacy-evidence",
-      "bytes": 45428,
-      "characters": 45428,
-      "sha256": "3eb0920e4dedc07e571b0975db21b37df78bdb3db6851ddce1be37988a6afcf0",
-      "verified_against": "67cbbc2a91c393602bedbb7a56a1e7dfd0f97fb9"
+      "bytes": 44935,
+      "characters": 44935,
+      "sha256": "10a15dca3d4a5bea31b006c3b748e5f991fde56d9613002a0c0259644b300912",
+      "verified_against": "tree:822904707d287ed0255fd4d738e2333ad766cf5151248989ec68b5035c117196"
     }
   ],
   "feature_files": [

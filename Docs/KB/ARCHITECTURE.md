@@ -152,6 +152,8 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 | `src/RefLab.Infrastructure/Persistence/RefLabDbContext.cs` | السياق: 28 `DbSet` + 28 `Configure*()` |
 | `src/RefLab.Infrastructure/Persistence/RefLabDbContextFactory.cs` | مصنع زمن التصميم |
 | `src/RefLab.Infrastructure/Persistence/DatabaseInitializer.cs` | **مسجَّل ولا يُحلّ أبداً** |
+| `src/RefLab.Infrastructure/Persistence/Seeding/ClinicalCatalogueSeed.cs` | بيانات الكتالوج السريري المحمَّلة |
+| `src/RefLab.Infrastructure/Persistence/Seeding/ClinicalCatalogueSeeder.cs` | زرع الكتالوج + تقرير المطابقة |
 | `src/RefLab.Infrastructure/Persistence/Configurations/OperationalConfigurations.cs` | إعدادات العمليات |
 | `src/RefLab.Infrastructure/Persistence/Configurations/ValueObjectConfigurations.cs` | عرض الأعمدة وال bupادئات |
 | `src/RefLab.Infrastructure/Persistence/Converters/PersistenceConverters.cs` | 7 محوّلات قيم |
@@ -190,11 +192,13 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 | `src/RefLab.Presentation/Navigation/IViewLocator.cs` · `src/RefLab.Presentation/Navigation/ViewLocator.cs` | حلّ العرض من الحاوية |
 | `src/RefLab.Presentation/Navigation/INavigationAware.cs` | استقبال معامل التنقّل |
 | `src/RefLab.Presentation/Resources/Strings.xaml` | النصوص الإنجليزية |
-| `src/RefLab.Presentation/Resources/Strings.ar.xaml` | النصوص العربية (مفاتيح منفصلة) |
+| `src/RefLab.Presentation/Resources/Strings.ar.xaml` | النصوص العربية (طبقة فوق الإنجليزية) |
+| `src/RefLab.Presentation/Common/UiLanguage.cs` · `src/RefLab.Presentation/Common/IUiLanguageService.cs` · `src/RefLab.Presentation/Common/UiLanguageService.cs` | لغة الواجهة |
 | `src/RefLab.Presentation/Resources/Themes/Light.xaml` · `src/RefLab.Presentation/Resources/Themes/Dark.xaml` | السمات |
 | `src/RefLab.Presentation/Resources/Converters/LabConverters.cs` | محوّلات العرض |
 | `src/RefLab.Presentation/ViewModels/ShellViewModel.cs` | نموذج الهيكل |
 | `src/RefLab.Presentation/ViewModels/EnumSource.cs` | تغذية قوائم التعدادات |
+| `src/RefLab.Presentation/ViewModels/PermissionChoice.cs` | حالة تحديد صلاحية واحدة في قائمة الصلاحيات |
 | `src/RefLab.Presentation/ViewModels/Panels/DerivationPanelViewModel.cs` | لوحة الاشتقاقات |
 | `src/RefLab.Presentation/ViewModels/Panels/MethodSheetPanelViewModel.cs` | لوحة ورقة المنهج |
 | `src/RefLab.Presentation/Views/Controls/CataloguePanelControl.xaml` · `src/RefLab.Presentation/Views/Controls/CataloguePanelControl.xaml.cs` | لوحة الكتالوج (يسار) |
@@ -231,7 +235,7 @@ ValidationBehavior → AuthorizationBehavior → LoggingBehavior → DomainExcep
 `The_composition_root_never_resolves_the_database_initialiser` ·
 `The_application_does_not_declare_a_startup_uri` ·
 `The_application_class_derives_from_the_fully_qualified_wpf_type` ·
-`The_arabic_and_english_dictionaries_use_disjoint_key_sets` ·
+`The_arabic_overlay_only_carries_keys_the_english_dictionary_carries` ·
 `The_binding_keyboard_shortcuts_are_declared` ·
 `The_laboratory_currency_is_egp` ·
 `The_presentation_project_is_the_only_project_that_references_the_mvvm_toolkit` ·

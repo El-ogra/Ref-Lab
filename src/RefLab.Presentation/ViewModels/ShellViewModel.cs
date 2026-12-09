@@ -30,23 +30,45 @@ namespace RefLab.Presentation.ViewModels;
 public sealed partial class ShellViewModel : ViewModelBase
 {
     private readonly INavigationService _navigation;
-    private readonly SessionCurrentUser _session;
+    private readonly OperatorSession _session;
     private readonly ICurrentUser _currentUser;
+    private readonly IUiLanguageService _language;
 
     /// <summary>Initialises a new shell view model.</summary>
     public ShellViewModel(
         RequestExecutor executor,
         INavigationService navigation,
-        SessionCurrentUser session,
-        ICurrentUser currentUser)
+        OperatorSession session,
+        ICurrentUser currentUser,
+        IUiLanguageService language)
         : base(executor)
     {
         _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _language = language ?? throw new ArgumentNullException(nameof(language));
+
+        _languageValue = language.Current;
 
         _navigation.PropertyChanged += OnNavigationChanged;
     }
+
+    /// <summary>The languages the interface can be shown in.</summary>
+    public IReadOnlyList<UiLanguage> LanguageValues { get; } = Enum.GetValues<UiLanguage>();
+
+    /// <summary>The language the interface is shown in.</summary>
+    [ObservableProperty]
+    private UiLanguage _languageValue;
+
+    /// <summary>
+    /// Called when the operator chooses the language of the interface.
+    /// </summary>
+    /// <remarks>
+    /// The change is handed to the language service, which swaps the language
+    /// dictionary of the application. The shell itself holds no text of its
+    /// own, so nothing else has to be refreshed.
+    /// </remarks>
+    partial void OnLanguageValueChanged(UiLanguage value) => _language.SetLanguage(value);
 
     /// <inheritdoc />
     public override string Title => "Ref Lab";
@@ -99,10 +121,17 @@ public sealed partial class ShellViewModel : ViewModelBase
     private void Back() => _navigation.GoBack();
 
     /// <summary>Ends the session and returns to the sign-in screen.</summary>
+    /// <remarks>
+    /// The history of the visited screens belongs to the session. It is
+    /// forgotten when the session ends, so that the operator who signs in
+    /// next cannot walk back into the screens of the operator who signed out.
+    /// </remarks>
     [RelayCommand]
     private void SignOut()
     {
-        _session.SignOut();
+        _session.Clear();
+
+        _navigation.ClearHistory();
 
         _navigation.NavigateTo(ScreenKeys.SignIn);
 

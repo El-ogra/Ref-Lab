@@ -11,7 +11,7 @@
 
     <DockPanel>
         <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
-            <TextBlock Text="{StaticResource Screen.LaboratorySettings}"
+            <TextBlock Text="{DynamicResource Screen.LaboratorySettings}"
                        Foreground="White"
                        FontSize="16"
                        FontWeight="SemiBold"
@@ -20,23 +20,25 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="8">
-                <TextBlock Text="{StaticResource Field.PaperSize}" Style="{StaticResource BaseTextStyle}" />
+                <TextBlock Text="{DynamicResource Field.PaperSize}" Style="{StaticResource BaseTextStyle}" />
                 <ComboBox Style="{StaticResource LabComboBoxStyle}" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:EnumSource.PaperSizeValues}" SelectedItem="{Binding PaperSize}" />
-                <TextBlock Text="{StaticResource Field.ReportSequenceStart}" Style="{StaticResource BaseTextStyle}" />
+                <TextBlock Text="{DynamicResource Field.ReportSequenceStart}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ReportSequenceStart, UpdateSourceTrigger=PropertyChanged}" />
-                <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{StaticResource Field.IsBarcodeAutoCreated}" IsChecked="{Binding IsBarcodeAutoCreated}" />
-                <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{StaticResource Field.IsWorkSheetPrinted}" IsChecked="{Binding IsWorkSheetPrinted}" />
-                <TextBlock Text="{StaticResource Field.HistoryDisplayMode}" Style="{StaticResource BaseTextStyle}" />
+                <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsBarcodeAutoCreated}" IsChecked="{Binding IsBarcodeAutoCreated}" />
+                <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsWorkSheetPrinted}" IsChecked="{Binding IsWorkSheetPrinted}" />
+                <TextBlock Text="{DynamicResource Field.HistoryDisplayMode}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding HistoryDisplayMode, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="{StaticResource Field.DefaultAccountType}" Style="{StaticResource BaseTextStyle}" />
+                <TextBlock Text="{DynamicResource Field.DefaultAccountType}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultAccountType, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Content="{StaticResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveCommand}" />
-                <TextBlock Text="{StaticResource Field.ConnectionReceiptHeader}" Style="{StaticResource BaseTextStyle}" />
+                <TextBlock Text="{DynamicResource Field.DefaultCurrencyCode}" Style="{StaticResource BaseTextStyle}" />
+                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultCurrencyCode, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveCommand}" />
+                <TextBlock Text="{DynamicResource Field.ConnectionReceiptHeader}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ConnectionReceiptHeader, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="{StaticResource Field.ConnectionReceiptFooter}" Style="{StaticResource BaseTextStyle}" />
+                <TextBlock Text="{DynamicResource Field.ConnectionReceiptFooter}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ConnectionReceiptFooter, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Content="{StaticResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveConnectionReceiptCommand}" />
-                <Button Content="{StaticResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveConnectionReceiptCommand}" />
+                <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

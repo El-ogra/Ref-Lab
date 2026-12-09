@@ -101,12 +101,16 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 arrangement++,
                 request.GroupMembers?.TryGetValue(definition.Code, out var mainTestCode) == true ? mainTestCode : null);
 
+            // The patient's age is passed exactly as it is recorded. A
+            // patient whose age is unknown gets no age-scoped range rather
+            // than an infant range, so nothing is frozen onto the order that
+            // was never applicable to that patient.
             var range = ReferenceRangeSelector.Select(
                 ranges,
                 definition.Code,
                 patient.Sex,
-                patient.Age ?? 0m,
-                patient.AgeUnit ?? AgeUnit.Years,
+                patient.Age,
+                patient.AgeUnit,
                 patient.ConditionCode);
 
             if (range is not null)

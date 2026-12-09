@@ -1,3 +1,4 @@
+using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Patients;
 using RefLab.Domain.ValueObjects;
@@ -75,5 +76,64 @@ public static class ResultClassificationPolicy
         }
 
         return ResultClassification.Normal;
+    }
+
+
+    /// <summary>
+    /// Classifies a textual result against the outcome vocabulary of its test.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A qualitative result is classified by the interpretation the laboratory
+    /// assigned to the wording, looked up among the outcomes of the test that
+    /// was asked about. The wording itself never decides anything: the same
+    /// word can be an unexpected result on one test and an expected one on
+    /// another.
+    /// </para>
+    /// <para>
+    /// A wording that the laboratory never configured carries no
+    /// interpretation, and the result is reported as unclassified rather than
+    /// being read as normal or as abnormal.
+    /// </para>
+    /// </remarks>
+    /// <param name="result">The entered result.</param>
+    /// <param name="outcomes">The outcomes of the test that was asked about.</param>
+    /// <returns>The classification of the result.</returns>
+    public static ResultClassification ClassifyQualitative(
+        ResultValue? result,
+        IReadOnlyCollection<TestOutcome> outcomes)
+    {
+        ArgumentNullException.ThrowIfNull(outcomes);
+
+        if (result is null)
+        {
+            return ResultClassification.Unclassified;
+        }
+
+        var text = result.Text?.Trim();
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return ResultClassification.Unclassified;
+        }
+
+        var outcome = outcomes.FirstOrDefault(candidate =>
+            candidate.IsActive &&
+            string.Equals(candidate.OutcomeText, text, StringComparison.OrdinalIgnoreCase));
+
+        if (outcome is null)
+        {
+            return ResultClassification.Unclassified;
+        }
+
+        return outcome.Classification switch
+        {
+            OutcomeClassification.Normal => ResultClassification.Normal,
+            OutcomeClassification.Abnormal => ResultClassification.Abnormal,
+            OutcomeClassification.Critical => ResultClassification.Critical,
+            OutcomeClassification.Invalid => ResultClassification.Invalid,
+            OutcomeClassification.NeedsReview => ResultClassification.NeedsReview,
+            _ => ResultClassification.Unclassified,
+        };
     }
 }

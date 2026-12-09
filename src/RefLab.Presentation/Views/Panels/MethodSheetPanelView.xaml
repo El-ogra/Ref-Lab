@@ -16,7 +16,7 @@
         screen. It is a panel and not a screen of its own.
     -->
     <DockPanel Margin="6">
-        <TextBlock DockPanel.Dock="Top" Text="{StaticResource Panel.MethodSheet}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+        <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.MethodSheet}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
 
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{Binding MethodSheet.TestName}" Style="{StaticResource BaseTextStyle}" FontWeight="SemiBold" />
@@ -29,9 +29,9 @@
                   Style="{StaticResource LabDataGridStyle}"
                   AutoGenerateColumns="False">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{StaticResource Column.Result}" Binding="{Binding LowCriticalLimit}" Width="90" />
-                <DataGridTextColumn Header="{StaticResource Column.Status}" Binding="{Binding HighCriticalLimit}" Width="90" />
-                <DataGridTextColumn Header="{StaticResource Column.Notes}" Binding="{Binding Comment}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Column.Result}" Binding="{Binding LowCriticalLimit}" Width="90" />
+                <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding HighCriticalLimit}" Width="90" />
+                <DataGridTextColumn Header="{DynamicResource Column.Notes}" Binding="{Binding Comment}" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>
