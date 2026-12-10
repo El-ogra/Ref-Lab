@@ -14,8 +14,11 @@ public class UpdateOperatorTests
         var @operator = TestData.CreateOperator();
         host.Db.Seed(@operator);
 
+        // The administrator amends another operator's account.
+        host.User.OperatorId = 99;
+
         var result = await host.Sender.Send(
-            new UpdateOperatorCommand(1, "senior.tech", "Senior", IsActive: false),
+            new UpdateOperatorCommand(1, "senior.tech", "Senior", IsActive: false, IsAdministrator: false),
             CancellationToken.None);
 
         Assert.Equal("senior.tech", result.Name);
@@ -30,7 +33,7 @@ public class UpdateOperatorTests
         using var host = new ApplicationTestHost();
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            host.Sender.Send(new UpdateOperatorCommand(99, "x", null, true), CancellationToken.None));
+            host.Sender.Send(new UpdateOperatorCommand(99, "x", null, true, IsAdministrator: false), CancellationToken.None));
     }
 
     [Fact]
@@ -40,7 +43,7 @@ public class UpdateOperatorTests
         host.Db.Seed(TestData.CreateOperator());
 
         await Assert.ThrowsAsync<RequestValidationException>(() =>
-            host.Sender.Send(new UpdateOperatorCommand(1, "  ", null, true), CancellationToken.None));
+            host.Sender.Send(new UpdateOperatorCommand(1, "  ", null, true, IsAdministrator: false), CancellationToken.None));
     }
 
     [Fact]
@@ -50,7 +53,7 @@ public class UpdateOperatorTests
         host.Db.Seed(TestData.CreateOperator());
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            host.Sender.Send(new UpdateOperatorCommand(1, "tech", null, true), CancellationToken.None));
+            host.Sender.Send(new UpdateOperatorCommand(1, "tech", null, true, IsAdministrator: false), CancellationToken.None));
     }
 }
 
@@ -70,8 +73,8 @@ public class AssignOperatorPermissionsTests
             CancellationToken.None);
 
         Assert.Equal(new[] { "ReviewResults" }, result.Permissions);
-        Assert.False(@operator.Has(Permission.EnterResults));
-        Assert.True(@operator.Has(Permission.ReviewResults));
+        Assert.DoesNotContain(Permission.EnterResults, @operator.Permissions);
+        Assert.Contains(Permission.ReviewResults, @operator.Permissions);
     }
 
     [Fact]

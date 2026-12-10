@@ -56,7 +56,11 @@ public sealed class ProduceEmptyReportHandler : IRequestHandler<ProduceEmptyRepo
                     request.Title,
                     new[]
                     {
-                        new ReportRow(request.ColumnNames.Select(column => string.Empty).ToArray()),
+                        // The empty report is a template: the headings the
+                        // laboratory asked for are written into it, and the
+                        // rows beneath them are left for the laboratory to
+                        // fill in.
+                        new ReportRow(request.ColumnNames.ToArray()),
                     }),
             }));
 

@@ -30,6 +30,16 @@
        edited by accident on a workstation. -->
   <ItemGroup>
     <EmbeddedResource Include="Persistence\Seeding\SeedData\clinical-catalogue.json" />
+
+    <!--
+        The qualitative outcome vocabulary the project owner supplied for
+        decision DEC-21.10 (option OPT-B). It is embedded for the same reason
+        the clinical catalogue is: the wording of a qualitative result and the
+        interpretation the laboratory assigns to it are the laboratory's own
+        content, and they travel with the assembly so that a workstation cannot
+        edit them by accident.
+    -->
+    <EmbeddedResource Include="Persistence\Seeding\SeedData\qualitative-outcomes.json" />
   </ItemGroup>
 
 </Project>

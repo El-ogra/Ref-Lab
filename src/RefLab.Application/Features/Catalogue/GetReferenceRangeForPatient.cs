@@ -6,15 +6,37 @@ using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Patients;
 using RefLab.Domain.Rules;
+using RefLab.Domain.ValueObjects;
 
 namespace RefLab.Application.Features.Catalogue;
 
 /// <summary>
-/// Resolves the reference range that applies to a given patient and analyte.
+/// Resolves the reference range that applies to a given patient and analyte,
+/// and refreshes the range that is frozen onto a requested test.
 /// </summary>
+/// <remarks>
+/// <para>
+/// The reference range that was in force when a test was ordered is frozen
+/// onto the order row, so that the printed report shows the policy that was
+/// in force when the analyte was measured. When the laboratory amends its
+/// ranges, the frozen copy of a test that has not been released yet may be
+/// refreshed — through this request, which is the sanctioned path for that
+/// change.
+/// </para>
+/// <para>
+/// The refresh goes through the guarded mutator of the domain, so that it
+/// satisfies the release guard rather than bypassing it: a result that has
+/// already been reviewed, printed or handed over is not reclassified against
+/// another range in place, unless the operator explicitly overrides the
+/// refusal. The override is recorded in the audit trail of the row, because a
+/// refresh changes what a re-issued report shows.
+/// </para>
+/// </remarks>
 public sealed record GetReferenceRangeForPatientQuery(
     Guid PatientId,
-    int TestCode) : IRequest<ReferenceRangeDto>;
+    int TestCode,
+    Guid? OrderTestId = null,
+    bool OverrideReleasedResult = false) : IRequest<ReferenceRangeDto>;
 
 /// <summary>
 /// Handles the resolution of the applicable reference range.
@@ -23,20 +45,39 @@ public sealed class GetReferenceRangeForPatientHandler
     : IRequestHandler<GetReferenceRangeForPatientQuery, ReferenceRangeDto>
 {
     private readonly IAppDbContext _db;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
 
     /// <summary>Initialises a new handler.</summary>
-    public GetReferenceRangeForPatientHandler(IAppDbContext db)
+    /// <param name="db">The store the patient and the ranges are read from.</param>
+    /// <param name="unitOfWork">The store the refreshed snapshot is written to.</param>
+    /// <param name="currentUser">The operator the refresh is recorded against.</param>
+    /// <param name="clock">The source of the moment the range was captured.</param>
+    public GetReferenceRangeForPatientHandler(
+        IAppDbContext db,
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser,
+        IClock clock)
     {
         _db = db;
+        _unitOfWork = unitOfWork;
+        _currentUser = currentUser;
+        _clock = clock;
     }
 
     /// <inheritdoc />
-    public Task<ReferenceRangeDto> Handle(
+    public async Task<ReferenceRangeDto> Handle(
         GetReferenceRangeForPatientQuery request,
         CancellationToken cancellationToken)
     {
+        // The patient is selected by its identifier as the value object
+        // it is: the identifier is stored as a plain GUID, and the
+        // persistence engine compares the two converted values.
+        var patientId = PatientId.From(request.PatientId);
+
         var patient = _db.Set<Patient>()
-            .FirstOrDefault(candidate => candidate.Id.Value == request.PatientId)
+            .FirstOrDefault(candidate => candidate.Id == patientId)
             ?? throw new NotFoundException(nameof(Patient), request.PatientId);
 
         var ranges = _db.Set<ReferenceRange>()
@@ -88,6 +129,73 @@ public sealed class GetReferenceRangeForPatientHandler
             });
         }
 
-        return Task.FromResult(ReferenceRangeDto.FromDomain(selected));
+        if (request.OrderTestId.HasValue)
+        {
+            await RefreshSnapshotAsync(request.OrderTestId.Value, request, patient, selected, cancellationToken);
+        }
+
+        return ReferenceRangeDto.FromDomain(selected);
+    }
+
+    /// <summary>
+    /// Refreshes the reference range that is frozen onto a requested test.
+    /// </summary>
+    /// <remarks>
+    /// The frozen copy is replaced through the mutator of the domain, so that
+    /// the release guard applies: a result that has already been reviewed,
+    /// printed or handed over keeps the range it was reported against. The
+    /// refresh is recorded against the operator who performed it and against
+    /// the moment it was performed.
+    /// </remarks>
+    /// <param name="orderTestId">The requested test whose range is refreshed.</param>
+    /// <param name="request">The request that carries the refresh.</param>
+    /// <param name="patient">The patient the range was resolved for.</param>
+    /// <param name="selected">The range that applies.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    private async Task RefreshSnapshotAsync(
+        Guid orderTestId,
+        GetReferenceRangeForPatientQuery request,
+        Patient patient,
+        ReferenceRange selected,
+        CancellationToken cancellationToken)
+    {
+        var orderTest = _db.Set<OrderTest>()
+            .FirstOrDefault(candidate => candidate.Id == orderTestId)
+            ?? throw new NotFoundException(nameof(OrderTest), orderTestId);
+
+        var order = _db.Set<PatientOrder>()
+            .FirstOrDefault(candidate => candidate.Id == orderTest.OrderId)
+            ?? throw new NotFoundException(nameof(PatientOrder), orderTest.OrderId);
+
+        if (order.PatientId != patient.Id)
+        {
+            throw new ConflictException(
+                "The requested test does not belong to the patient the reference range was resolved for.");
+        }
+
+        // A result that has been confirmed as reviewed is not reclassified
+        // against another range in place, unless the operator explicitly
+        // overrides the refusal. The refusal is named here, so that the
+        // operator knows that the override is what is missing.
+        if (orderTest.IsResultReviewed && !request.OverrideReleasedResult)
+        {
+            throw new ConflictException(
+                "The result of this test has already been confirmed as reviewed. " +
+                "Its reference range can only be refreshed with an explicit override, " +
+                "and the override is recorded in the audit trail of the result.");
+        }
+
+        var now = _clock.UtcNow;
+        var operatorName = _currentUser.OperatorName ?? "unknown";
+
+        orderTest.AttachRefreshedReferenceSnapshot(
+            ReferenceSnapshot.Capture(selected, now),
+            now,
+            operatorName,
+            request.OverrideReleasedResult);
+
+        _unitOfWork.Update(orderTest);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

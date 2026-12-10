@@ -65,10 +65,23 @@ public sealed class CreateOperatorHandler : IRequestHandler<CreateOperatorComman
             throw new ConflictException($"An operator named '{normalizedName}' already exists.");
         }
 
-        var nextId = _db.Set<Operator>()
-            .Select(candidate => candidate.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
+        // The protected administrator account of the laboratory is created by
+        // the owner-run provisioning path and not from the screen, so that
+        // its credential is never typed into a form that another operator
+        // could observe. An ordinary account may not take its name.
+        if (ProtectedAccountPolicy.IsProtectedName(normalizedName))
+        {
+            throw new ConflictException(
+                $"The operator name '{normalizedName}' is reserved for the protected administrator account of the laboratory.");
+        }
+
+        // The allocation is expressed in a form every provider can
+        // translate: the maximum of a nullable projection is null for an
+        // empty table, and the default-if-empty form of LINQ is not
+        // translatable by Entity Framework Core.
+        var nextId = (_db.Set<Operator>()
+            .Select(candidate => (int?)candidate.Id)
+            .Max() ?? 0) + 1;
 
         var @operator = Operator.Create(nextId, normalizedName, _passwordHasher.Hash(request.Password), request.RoleCaption);
 

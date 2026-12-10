@@ -19,12 +19,21 @@ namespace RefLab.Application.Features.Results;
 /// one.
 /// </para>
 /// <para>
+/// The builder also carries the <b>history-inclusion rule</b>: a repeated
+/// test's previous result is shown on the report, unless the laboratory has
+/// switched the history off. The rule is governed by
+/// <see cref="LaboratorySettings.HistoryDisplayMode"/>.
+/// </para>
+/// <para>
 /// This type prepares data and calls no service: rendering and exporting the
 /// document belong to the Infrastructure layer.
 /// </para>
 /// </remarks>
 internal static class LaboratoryReportBuilder
 {
+    /// <summary>The heading of the section that carries the previous result.</summary>
+    public const string PreviousResultSectionName = "PREVIOUS RESULT";
+
     /// <summary>
     /// Builds the render request of the laboratory report of one result.
     /// </summary>
@@ -34,6 +43,10 @@ internal static class LaboratoryReportBuilder
     /// <param name="settings">The laboratory settings, when they exist.</param>
     /// <param name="category">The filing category of the report.</param>
     /// <param name="now">The moment the report is issued.</param>
+    /// <param name="previousResult">
+    /// The patient's previous result of the same analyte, when there is one and
+    /// when the laboratory shows the history.
+    /// </param>
     /// <returns>The data needed to render the report.</returns>
     public static ReportRenderRequest Build(
         OrderTest orderTest,
@@ -41,7 +54,8 @@ internal static class LaboratoryReportBuilder
         Patient patient,
         LaboratorySettings? settings,
         ReportCategory category,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        OrderTest? previousResult = null)
     {
         ArgumentNullException.ThrowIfNull(orderTest);
         ArgumentNullException.ThrowIfNull(order);
@@ -97,27 +111,15 @@ internal static class LaboratoryReportBuilder
                 rows.ToArray()),
         };
 
-        // The comment line. The reference system prints the comment of the
-        // result under the table, and the standard comment of a specimen taken
-        // outside the laboratory is its own entry.
-        var comments = new List<string>();
-
-        if (orderTest.SampleTakenOutsideLab)
+        // The history-inclusion rule: the previous result of a repeated
+        // analyte is printed under the test it belongs to, unless the
+        // laboratory has switched the history off.
+        if (ShowsPreviousResult(settings) && previousResult is not null)
         {
-            comments.Add(PrintResultReportCommand.SampleOutsideLabComment);
+            sections.Add(PreviousResultSection(previousResult));
         }
 
-        if (!string.IsNullOrWhiteSpace(orderTest.Comment))
-        {
-            comments.Add(orderTest.Comment);
-        }
-
-        if (comments.Count > 0)
-        {
-            sections.Add(new ReportSection(
-                "Comment",
-                comments.Select(comment => new ReportRow(new[] { "Comment : " + comment })).ToArray()));
-        }
+        AddComments(sections, new[] { orderTest });
 
         var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -142,5 +144,215 @@ internal static class LaboratoryReportBuilder
             settings?.LogoHeightPx,
             category,
             settings?.HeadingMode ?? ReportHeadingMode.All);
+    }
+
+    /// <summary>
+    /// Builds the render request of a report that carries a selected set of
+    /// the tests of one order, in the order the operator selected them.
+    /// </summary>
+    /// <param name="orderTests">
+    /// The requested tests the document carries, in the order they are printed.
+    /// </param>
+    /// <param name="order">The order the tests belong to.</param>
+    /// <param name="patient">The patient the order belongs to.</param>
+    /// <param name="settings">The laboratory settings, when they exist.</param>
+    /// <param name="category">The filing category of the report.</param>
+    /// <param name="now">The moment the report is issued.</param>
+    /// <param name="previousResults">
+    /// The patient's previous result of the repeated analytes, keyed by the
+    /// identifier of the requested test they belong to.
+    /// </param>
+    /// <returns>The data needed to render the report.</returns>
+    public static ReportRenderRequest Build(
+        IReadOnlyList<OrderTest> orderTests,
+        PatientOrder order,
+        Patient patient,
+        LaboratorySettings? settings,
+        ReportCategory category,
+        DateTimeOffset now,
+        IReadOnlyDictionary<Guid, OrderTest>? previousResults = null)
+    {
+        ArgumentNullException.ThrowIfNull(orderTests);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(patient);
+
+        var sections = new List<ReportSection>
+        {
+            PatientSection(patient, order),
+        };
+
+        foreach (var orderTest in orderTests)
+        {
+            var section = TestSection(orderTest, settings);
+
+            if (section is not null)
+            {
+                sections.Add(section);
+            }
+
+            if (ShowsPreviousResult(settings) &&
+                previousResults is not null &&
+                previousResults.TryGetValue(orderTest.Id, out var previousResult) &&
+                previousResult is not null)
+            {
+                sections.Add(PreviousResultSection(previousResult));
+            }
+        }
+
+        AddComments(sections, orderTests);
+
+        var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        return new ReportRenderRequest(
+            "LABORATORY REPORT",
+            null,
+            patient.Name,
+            order.LegacyIdentifier?.Value,
+            patient.Sex.ToString(),
+            patient.Age?.ToString(CultureInfo.InvariantCulture),
+            order.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            reportingDate,
+            settings?.GlobalHeaderText,
+            $"Issued on: {reportingDate}    Sent to: {patient.Name}",
+            sections,
+            settings?.DoctorSignature,
+            settings?.DoctorName,
+            settings?.ThanksText,
+            settings?.LabLogoPath,
+            settings?.ReportLogoPath,
+            settings?.LogoWidthPx,
+            settings?.LogoHeightPx,
+            category,
+            settings?.HeadingMode ?? ReportHeadingMode.All);
+    }
+
+    /// <summary>
+    /// Whether the laboratory shows the previous result of a repeated analyte.
+    /// </summary>
+    /// <param name="settings">The laboratory settings, when they exist.</param>
+    /// <returns>
+    /// <see langword="true"/> when the previous result is shown. A laboratory
+    /// that has not configured the history display mode at all shows it, and
+    /// the mode that switches it off is any other value.
+    /// </returns>
+    public static bool ShowsPreviousResult(LaboratorySettings? settings) =>
+        settings is null || settings.IsPreviousResultDisplayed;
+
+    /// <summary>
+    /// Builds the identity block of a report that carries several tests.
+    /// </summary>
+    /// <remarks>
+    /// A report that carries several tests cannot carry one range under the
+    /// identity block, because every test has its own frozen range and the
+    /// range is printed with the test it belongs to. The block therefore
+    /// carries the identity of the patient alone.
+    /// </remarks>
+    private static ReportSection PatientSection(Patient patient, PatientOrder order) =>
+        new(
+            "PATIENT",
+            new[]
+            {
+                new ReportRow(new[] { "Patient", patient.Name }),
+                new ReportRow(new[] { "Sex", patient.Sex.ToString() }),
+                new ReportRow(new[]
+                {
+                    "Age",
+                    patient.Age?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                }),
+                new ReportRow(new[]
+                {
+                    "Order identifier",
+                    order.LegacyIdentifier?.Value ?? string.Empty,
+                }),
+            });
+
+    /// <summary>
+    /// Builds the section that carries one result.
+    /// </summary>
+    private static ReportSection? TestSection(OrderTest orderTest, LaboratorySettings? settings)
+    {
+        var interval = orderTest.ReferenceSnapshot?.Interval;
+
+        var classification = orderTest.Classification;
+
+        // The report heading mode decides which results the document carries.
+        var included = settings?.HeadingMode switch
+        {
+            ReportHeadingMode.Normal => classification is ResultClassification.Normal,
+            ReportHeadingMode.Abnormal => classification is ResultClassification.High
+                or ResultClassification.Low
+                or ResultClassification.Critical,
+            _ => true,
+        };
+
+        if (!included)
+        {
+            return null;
+        }
+
+        var rows = new List<ReportRow>
+        {
+            new ReportRow(new[]
+            {
+                orderTest.TestName ?? orderTest.TestSimpleName,
+                orderTest.Result?.Text ?? string.Empty,
+                orderTest.TestUnit ?? string.Empty,
+                interval?.RangeText ?? string.Empty,
+                classification?.ToString() ?? string.Empty,
+                interval?.CriticalInterval.CriticalRangeText ?? string.Empty,
+            }),
+        };
+
+        return new ReportSection(
+            orderTest.TestName ?? orderTest.TestSimpleName,
+            rows.ToArray());
+    }
+
+    /// <summary>
+    /// Builds the section that carries the previous result of a repeated analyte.
+    /// </summary>
+    private static ReportSection PreviousResultSection(OrderTest previousResult) =>
+        new(
+            PreviousResultSectionName,
+            new[]
+            {
+                new ReportRow(new[]
+                {
+                    previousResult.TestName ?? previousResult.TestSimpleName,
+                    previousResult.Result?.Text ?? string.Empty,
+                    previousResult.Result?.Unit ?? previousResult.TestUnit ?? string.Empty,
+                    previousResult.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                }),
+            });
+
+    /// <summary>
+    /// Adds the comment section to the document, when there is a comment.
+    /// </summary>
+    private static void AddComments(List<ReportSection> sections, IReadOnlyList<OrderTest> orderTests)
+    {
+        var comments = new List<string>();
+
+        foreach (var orderTest in orderTests)
+        {
+            // The reference system prints the comment of the result under the
+            // table, and the standard comment of a specimen taken outside the
+            // laboratory is its own entry.
+            if (orderTest.SampleTakenOutsideLab)
+            {
+                comments.Add(PrintResultReportCommand.SampleOutsideLabComment);
+            }
+
+            if (!string.IsNullOrWhiteSpace(orderTest.Comment))
+            {
+                comments.Add(orderTest.Comment!);
+            }
+        }
+
+        if (comments.Count > 0)
+        {
+            sections.Add(new ReportSection(
+                "Comment",
+                comments.Select(comment => new ReportRow(new[] { "Comment : " + comment })).ToArray()));
+        }
     }
 }

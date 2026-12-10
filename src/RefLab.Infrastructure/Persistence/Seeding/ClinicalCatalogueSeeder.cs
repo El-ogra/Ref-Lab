@@ -61,6 +61,7 @@ public sealed record ClinicalCatalogueSeedReport(
     ClinicalCatalogueCounts Conversions,
     ClinicalCatalogueCounts Abbreviations,
     ClinicalCatalogueCounts Constants,
+    ClinicalCatalogueCounts Outcomes,
     IReadOnlyList<ClinicalSeedConflict> Conflicts,
     IReadOnlyList<ClinicalSeedRejection> Rejections,
     IReadOnlyList<string> Warnings)
@@ -74,6 +75,17 @@ public sealed record ClinicalCatalogueSeedReport(
     /// size of the source for the number of records the seeder wrote.
     /// </remarks>
     public ClinicalCatalogueSourceSummary? Source { get; init; }
+
+    /// <summary>
+    /// Where the qualitative outcome vocabulary came from.
+    /// </summary>
+    /// <remarks>
+    /// The vocabulary of the qualitative tests is clinical content, and this
+    /// content was supplied by the project owner. The report carries its
+    /// provenance so that a laboratory reading the report can see which
+    /// decision the content rests on.
+    /// </remarks>
+    public QualitativeOutcomeVocabulary? OutcomeVocabulary { get; init; }
 }
 
 /// <summary>
@@ -104,6 +116,43 @@ public sealed record ClinicalCatalogueSeedReport(
 /// </remarks>
 public sealed class ClinicalCatalogueSeeder
 {
+    /// <summary>
+    /// The first identifier the carried outcome vocabulary uses.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory allocates the identifier of an outcome it configures
+    /// itself from the outcomes the test already holds, and from one for a test
+    /// that has none. The carried vocabulary therefore starts above the
+    /// identifiers the laboratory allocates from nothing, so that a carried
+    /// outcome never takes an identifier the laboratory needs.
+    /// </remarks>
+    private const int OutcomeIdentifierBase = 10_000;
+
+    /// <summary>
+    /// The number of identifiers reserved for each test's outcome vocabulary.
+    /// </summary>
+    /// <remarks>
+    /// The blocks of two tests are separated by this many identifiers, so that
+    /// an outcome the laboratory adds to one test does not take the identifier
+    /// of an outcome of another test.
+    /// </remarks>
+    private const int OutcomeIdentifierHeadroom = 100;
+
+    /// <summary>
+    /// The moment the project owner approved the qualitative outcome vocabulary.
+    /// </summary>
+    private static readonly DateTimeOffset OutcomeApprovalMoment =
+        new(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Who approved the qualitative outcome vocabulary.
+    /// </summary>
+    /// <remarks>
+    /// The approval is the owner's recorded decision, and it is recorded as
+    /// such. No person's name is invented for it.
+    /// </remarks>
+    private const string OutcomeApprovalBy = "Project owner (DEC-21.10 / OPT-B)";
+
     private readonly RefLabDbContext _context;
 
     /// <summary>Initialises a new seeder.</summary>
@@ -183,6 +232,19 @@ public sealed class ClinicalCatalogueSeeder
             .Select(c => new { c.GroupName, c.Values })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+        var existingOutcomes = await _context.TestOutcomes
+            .Select(outcome => new
+            {
+                outcome.Id,
+                outcome.TestCode,
+                outcome.OutcomeText,
+                outcome.Classification,
+                outcome.DisplayOrder,
+                outcome.IsActive,
+                outcome.ReviewState,
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
         var subGroupByCode = existingSubGroups.ToDictionary(row => row.Code);
         var testByCode = existingTests.ToDictionary(row => row.Code);
         var rangeById = existingRanges.ToDictionary(row => row.Id);
@@ -198,6 +260,24 @@ public sealed class ClinicalCatalogueSeeder
 
         var constantByGroup = existingConstants.ToDictionary(row => row.GroupName, row => row.Values);
 
+        // The key of an outcome is the test it belongs to together with the
+        // wording of the outcome. The wording is compared without regard to
+        // case, because that is how the laboratory looks an outcome up when it
+        // classifies a result: the same word means the same thing whatever
+        // case it was written in.
+        var outcomeByKey = new Dictionary<(int TestCode, string OutcomeText), (OutcomeClassification Classification, int DisplayOrder)>(
+            OutcomeKeyComparer.Instance);
+
+        foreach (var row in existingOutcomes)
+        {
+            outcomeByKey[(row.TestCode, row.OutcomeText)] = (row.Classification, row.DisplayOrder);
+        }
+
+        // The identifiers the laboratory already holds. The seeder never writes
+        // an identifier that is taken.
+        var usedOutcomeIdentifiers = new HashSet<int>(existingOutcomes.Select(row => row.Id));
+
+
         var subGroupsSeeded = 0;
         var testsSeeded = 0;
         var rangesSeeded = 0;
@@ -205,6 +285,7 @@ public sealed class ClinicalCatalogueSeeder
         var conversionsSeeded = 0;
         var abbreviationsSeeded = 0;
         var constantsSeeded = 0;
+        var outcomesSeeded = 0;
 
         var subGroupsPresent = 0;
         var testsPresent = 0;
@@ -213,6 +294,7 @@ public sealed class ClinicalCatalogueSeeder
         var conversionsPresent = 0;
         var abbreviationsPresent = 0;
         var constantsPresent = 0;
+        var outcomesPresent = 0;
 
         var subGroupsRejected = 0;
         var testsRejected = 0;
@@ -222,14 +304,22 @@ public sealed class ClinicalCatalogueSeeder
         var conversionsRejected = 0;
         var abbreviationsRejected = 0;
         var constantsRejected = 0;
+        var outcomesRejected = 0;
 
         var rejectedRangeIds = new List<int>();
         var rejectedTestCodes = new List<int>();
         var rejectedUnitIds = new List<int>();
         var rejectedAbbreviationIds = new List<int>();
         var rejectedGroupNames = new List<string>();
+        var rejectedOutcomeKeys = new List<string>();
 
         var knownTestCodes = seed.Tests.Select(t => t.Code).ToHashSet();
+
+        // The tests an outcome may belong to: the tests of the carried
+        // catalogue and the tests the laboratory already holds. An outcome that
+        // names a test neither catalogue knows is refused and reported.
+        var knownOutcomeTestCodes = knownTestCodes.ToHashSet();
+        knownOutcomeTestCodes.UnionWith(existingTests.Select(row => row.Code));
 
         // The keys the carried content uses. A key that occurs twice inside the
         // carried content cannot be written twice: the second occurrence is
@@ -242,6 +332,7 @@ public sealed class ClinicalCatalogueSeeder
         var carriedAbbreviationIds = new HashSet<int>();
         var carriedConversionKeys = new HashSet<(string, string, string)>();
         var carriedConstantGroups = new HashSet<string>(StringComparer.Ordinal);
+        var carriedOutcomeKeys = new HashSet<(int TestCode, string OutcomeText)>(OutcomeKeyComparer.Instance);
 
         foreach (var row in seed.SubGroups)
         {
@@ -810,6 +901,160 @@ public sealed class ClinicalCatalogueSeeder
             constantsSeeded++;
         }
 
+        // The outcome vocabulary the project owner supplied.
+
+        // The identifiers of the carried vocabulary are allocated per test, and
+        // the block of one test is separated from the block of the next. The
+        // laboratory allocates the identifier of an outcome it configures itself
+        // from the outcomes the test already holds, so the room above a test's
+        // block is what keeps an outcome the laboratory adds from colliding
+        // with an outcome of another test. The blocks themselves start above
+        // the identifiers the laboratory allocates from nothing, so that a
+        // carried outcome never takes the identifier of a laboratory one.
+        var outcomeIdentifierBase = new Dictionary<int, int>();
+        var nextOutcomeIdentifier = new Dictionary<int, int>();
+        var outcomeTestOrdinal = 0;
+
+        foreach (var row in seed.Outcomes)
+        {
+            if (outcomeIdentifierBase.ContainsKey(row.TestCode))
+            {
+                continue;
+            }
+
+            outcomeIdentifierBase[row.TestCode] =
+                OutcomeIdentifierBase + (outcomeTestOrdinal * OutcomeIdentifierHeadroom);
+
+            nextOutcomeIdentifier[row.TestCode] = outcomeIdentifierBase[row.TestCode];
+
+            outcomeTestOrdinal++;
+        }
+
+        foreach (var row in seed.Outcomes)
+        {
+            if (string.IsNullOrWhiteSpace(row.OutcomeText))
+            {
+                outcomesRejected++;
+                rejectedOutcomeKeys.Add(DescribeOutcomeKey(row));
+                rejections.Add(new ClinicalSeedRejection(
+                    "Test outcomes",
+                    DescribeOutcomeKey(row),
+                    "the outcome carries no wording"));
+                continue;
+            }
+
+            if (!TryMapOutcomeClassification(row.Classification, out var classification))
+            {
+                outcomesRejected++;
+                rejectedOutcomeKeys.Add(DescribeOutcomeKey(row));
+                rejections.Add(new ClinicalSeedRejection(
+                    "Test outcomes",
+                    DescribeOutcomeKey(row),
+                    $"the classification '{row.Classification}' is not one the outcome vocabulary knows"));
+                continue;
+            }
+
+            if (!knownOutcomeTestCodes.Contains(row.TestCode))
+            {
+                outcomesRejected++;
+                rejectedOutcomeKeys.Add(DescribeOutcomeKey(row));
+                rejections.Add(new ClinicalSeedRejection(
+                    "Test outcomes",
+                    DescribeOutcomeKey(row),
+                    "the outcome names no test that the catalogue contains"));
+                continue;
+            }
+
+            if (!carriedOutcomeKeys.Add((row.TestCode, row.OutcomeText)))
+            {
+                outcomesRejected++;
+                rejectedOutcomeKeys.Add(DescribeOutcomeKey(row));
+                rejections.Add(new ClinicalSeedRejection(
+                    "Test outcomes",
+                    DescribeOutcomeKey(row),
+                    "the carried content holds this outcome more than once"));
+                continue;
+            }
+
+            if (outcomeByKey.TryGetValue((row.TestCode, row.OutcomeText), out var existing))
+            {
+                outcomesPresent++;
+
+                var differing = new List<string>();
+
+                if (existing.Classification != classification)
+                {
+                    differing.Add("Classification");
+                }
+
+                if (existing.DisplayOrder != row.DisplayOrder)
+                {
+                    differing.Add("DisplayOrder");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Test outcomes",
+                        DescribeOutcomeKey(row),
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: field == "Classification"
+                                        ? existing.Classification.ToString()
+                                        : existing.DisplayOrder.ToString(CultureInfo.InvariantCulture),
+                                    Carried: field == "Classification"
+                                        ? classification.ToString()
+                                        : row.DisplayOrder.ToString(CultureInfo.InvariantCulture)))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var identifier = nextOutcomeIdentifier[row.TestCode];
+
+            while (usedOutcomeIdentifiers.Contains(identifier))
+            {
+                identifier++;
+            }
+
+            nextOutcomeIdentifier[row.TestCode] = identifier + 1;
+            usedOutcomeIdentifiers.Add(identifier);
+
+            var outcome = TestOutcome.Create(
+                identifier,
+                row.TestCode,
+                row.OutcomeText,
+                classification,
+                row.DisplayOrder);
+
+            // The owner approved this vocabulary on the day the decision was
+            // taken, and the approval is the owner's recorded decision rather
+            // than the name of a person.
+            outcome.Approve(OutcomeApprovalMoment, OutcomeApprovalBy);
+
+            if (!dryRun)
+            {
+                _context.TestOutcomes.Add(outcome);
+
+                // The domain gives the origin of an outcome a private setter,
+                // because an outcome the laboratory configures is configured by
+                // the laboratory. A carried outcome is imported, and the change
+                // tracker is the one place that can say so without the domain
+                // having to know about the seeder.
+                _context.Entry(outcome)
+                    .Property(candidate => candidate.Origin)
+                    .CurrentValue = CatalogueDataOrigin.Imported;
+            }
+
+            outcomesSeeded++;
+        }
+
         warnings.AddRange(Describe(
             seed,
             rangesRejected,
@@ -822,7 +1067,9 @@ public sealed class ClinicalCatalogueSeeder
             abbreviationsRejected,
             rejectedAbbreviationIds,
             constantsRejected,
-            rejectedGroupNames));
+            rejectedGroupNames,
+            outcomesRejected,
+            rejectedOutcomeKeys));
 
         if (!dryRun)
         {
@@ -872,11 +1119,18 @@ public sealed class ClinicalCatalogueSeeder
                 constantsSeeded,
                 constantsPresent,
                 constantsRejected),
+            new ClinicalCatalogueCounts(
+                seed.Outcomes.Count,
+                seed.Outcomes.Count - outcomesRejected,
+                outcomesSeeded,
+                outcomesPresent,
+                outcomesRejected),
             conflicts,
             rejections,
             warnings)
         {
             Source = seed.SourceSummary,
+            OutcomeVocabulary = seed.OutcomeVocabulary,
         };
     }
 
@@ -929,6 +1183,57 @@ public sealed class ClinicalCatalogueSeeder
     }
 
     /// <summary>
+    /// Maps the classification of a carried outcome onto the interpretation the
+    /// domain knows.
+    /// </summary>
+    /// <param name="value">The classification as it was carried.</param>
+    /// <param name="classification">
+    /// The interpretation of the domain, when the carried value is one the
+    /// domain knows.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when the carried value is one the domain knows;
+    /// <see langword="false"/> when it is empty or unrecognised.
+    /// </returns>
+    /// <remarks>
+    /// A classification the domain does not know is <b>not</b> read as
+    /// unclassified. An outcome the laboratory cannot interpret is a gap in the
+    /// laboratory's own vocabulary, and a gap that is reported is one the
+    /// laboratory can close; a gap that is quietly read as "unclassified" is
+    /// one the laboratory never learns about.
+    /// </remarks>
+    public static bool TryMapOutcomeClassification(string? value, out OutcomeClassification classification)
+    {
+        classification = OutcomeClassification.Unclassified;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        switch (value.Trim())
+        {
+            case "Normal":
+                classification = OutcomeClassification.Normal;
+                return true;
+            case "Abnormal":
+                classification = OutcomeClassification.Abnormal;
+                return true;
+            case "Critical":
+                classification = OutcomeClassification.Critical;
+                return true;
+            case "Invalid":
+                classification = OutcomeClassification.Invalid;
+                return true;
+            case "NeedsReview":
+                classification = OutcomeClassification.NeedsReview;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
     /// Everything the laboratory should look at before it relies on the
     /// content, in plain words.
     /// </summary>
@@ -944,7 +1249,9 @@ public sealed class ClinicalCatalogueSeeder
         int abbreviationsRejected,
         IReadOnlyList<int> rejectedAbbreviationIds,
         int constantsRejected,
-        IReadOnlyList<string> rejectedGroupNames)
+        IReadOnlyList<string> rejectedGroupNames,
+        int outcomesRejected,
+        IReadOnlyList<string> rejectedOutcomeKeys)
     {
         if (rangesRejected > 0)
         {
@@ -974,6 +1281,16 @@ public sealed class ClinicalCatalogueSeeder
         if (constantsRejected > 0)
         {
             yield return $"{constantsRejected} clinical constant groups were not written: {string.Join(", ", rejectedGroupNames)}. A group is refused when the carried content holds it more than once.";
+        }
+
+        if (outcomesRejected > 0)
+        {
+            yield return $"{outcomesRejected} qualitative outcomes were not written. Their keys are {string.Join(", ", rejectedOutcomeKeys.Take(12))}{(rejectedOutcomeKeys.Count > 12 ? " ..." : string.Empty)}. An outcome is refused when it names no test that the catalogue contains, when the carried content holds it more than once, when its wording is empty, or when its classification is not one the outcome vocabulary knows.";
+        }
+
+        if (seed.Outcomes.Count > 0)
+        {
+            yield return $"The {seed.Outcomes.Count} qualitative outcomes were carried from the mapping the project owner supplied. Each carried outcome is recorded as imported and as approved by the owner on {OutcomeApprovalMoment:yyyy-MM-dd}; the laboratory may withdraw or re-approve any of them from the catalogue administration screen. The wording of an outcome is the laboratory's own, and the same word on another test is not carried into this one.";
         }
 
         var unnamedSubGroups = seed.SubGroups.Count(g => string.IsNullOrWhiteSpace(g.ArabicName));
@@ -1149,4 +1466,38 @@ public sealed class ClinicalCatalogueSeeder
 
     private static string DescribeConversion(string testSimpleName, string fromUnit, string toUnit) =>
         testSimpleName + ": " + fromUnit + " -> " + toUnit;
+
+    /// <summary>
+    /// Writes the key of a carried outcome, so that a refused or a conflicting
+    /// outcome can be named.
+    /// </summary>
+    /// <param name="row">The carried outcome.</param>
+    /// <returns>The test code and the wording of the outcome.</returns>
+    private static string DescribeOutcomeKey(SeedOutcome row) =>
+        row.TestCode.ToString(CultureInfo.InvariantCulture) + ": " + row.OutcomeText;
+
+    /// <summary>
+    /// Compares the key of an outcome without regard to the case of its
+    /// wording.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory looks an outcome up by its wording when it classifies a
+    /// textual result, and it looks it up without regard to case. The key of
+    /// the seeder is therefore compared the same way, so that the row the
+    /// laboratory already holds is the row the seeder finds and leaves alone.
+    /// </remarks>
+    private sealed class OutcomeKeyComparer : IEqualityComparer<(int TestCode, string OutcomeText)>
+    {
+        /// <summary>The one comparer.</summary>
+        public static OutcomeKeyComparer Instance { get; } = new();
+
+        /// <inheritdoc />
+        public bool Equals((int TestCode, string OutcomeText) left, (int TestCode, string OutcomeText) right) =>
+            left.TestCode == right.TestCode &&
+            string.Equals(left.OutcomeText, right.OutcomeText, StringComparison.OrdinalIgnoreCase);
+
+        /// <inheritdoc />
+        public int GetHashCode((int TestCode, string OutcomeText) key) =>
+            HashCode.Combine(key.TestCode, StringComparer.OrdinalIgnoreCase.GetHashCode(key.OutcomeText));
+    }
 }

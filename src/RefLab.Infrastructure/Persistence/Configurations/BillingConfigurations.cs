@@ -27,6 +27,13 @@ internal static class BillingConfigurations
             builder.Property(payment => payment.TreatingPhysicianCode).HasMaxLength(ColumnWidths.Short);
             builder.Property(payment => payment.Comment).HasMaxLength(ColumnWidths.Note);
 
+            // Phase 3 maps the operator of a payment: the identifier is the
+            // stable reference and the name is the readable snapshot. The
+            // receipt number is unique, because it is the number the cash desk
+            // prints.
+            builder.Property(payment => payment.OperatorId);
+            builder.Property(payment => payment.OperatorName).HasMaxLength(ColumnWidths.Name);
+
             builder.HasOne<PatientOrder>()
                 .WithMany()
                 .HasForeignKey(payment => payment.OrderId)
@@ -35,6 +42,7 @@ internal static class BillingConfigurations
 
             builder.HasIndex(payment => payment.OrderId);
             builder.HasIndex(payment => payment.PaidDate);
+            builder.HasIndex(payment => payment.Number).IsUnique();
 
             builder.OwnsOne(payment => payment.Amount, money =>
                 money.ConfigureMoney("Amount"));
@@ -58,7 +66,11 @@ internal static class BillingConfigurations
             builder.Property(price => price.Price)
                 .HasPrecision(ColumnWidths.MoneyPrecision, ColumnWidths.MoneyScale);
 
-            builder.HasIndex(price => new { price.TestSimpleName, price.PriceListName });
+            // The logical key of a price list is the analyte together with the
+            // list it is priced in, so the same analyte cannot be priced twice
+            // in the same list.
+            builder.HasIndex(price => new { price.TestSimpleName, price.PriceListName })
+                .IsUnique();
         });
     }
 

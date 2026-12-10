@@ -46,6 +46,8 @@
     <sys:String x:Key="Panel.MethodSheet">ورقة الطريقة</sys:String>
     <sys:String x:Key="Panel.Derivation">الاشتقاق</sys:String>
     <sys:String x:Key="Panel.EnterResult">إدخال النتيجة</sys:String>
+    <sys:String x:Key="Panel.LaboratoryReport">التقرير المختبرى</sys:String>
+    <sys:String x:Key="Panel.PatientHistory">تاريخ المريض</sys:String>
     <sys:String x:Key="Panel.Statistics.ByMonth">حسب الشهر</sys:String>
     <sys:String x:Key="Panel.Statistics.BySex">حسب النوع</sys:String>
     <sys:String x:Key="Panel.Statistics.BySubGroup">حسب المجموعة الفرعية</sys:String>
@@ -94,10 +96,17 @@
     <sys:String x:Key="Command.History">تاريخ المريض</sys:String>
     <sys:String x:Key="Command.FollowUpCase">حالات المتابعة</sys:String>
     <sys:String x:Key="Command.SendOut">إرسال للخارج</sys:String>
+    <sys:String x:Key="Command.EnterAndIssue">تأكيد</sys:String>
+    <sys:String x:Key="Command.PrintIdCard">طباعة</sys:String>
+    <sys:String x:Key="Command.RefreshReferenceRange">تحديث</sys:String>
+    <sys:String x:Key="Command.IssuePatientReport">الطباعة</sys:String>
+    <sys:String x:Key="Command.ConsolidatedReport">طباعة</sys:String>
+    <sys:String x:Key="Command.PrintWorkSheet">طباعة أوراق العمل</sys:String>
     <sys:String x:Key="Column.TestName">اسم الاختبار</sys:String>
     <sys:String x:Key="Column.TestAbbreviation">اختصار الاختبار</sys:String>
     <sys:String x:Key="Column.Result">النتيجة</sys:String>
     <sys:String x:Key="Column.Status">الحالة</sys:String>
+    <sys:String x:Key="Column.Classification">التصنيف</sys:String>
     <sys:String x:Key="Column.Unit">الوحدة</sys:String>
     <sys:String x:Key="Column.LowOrHigh">مرتفع أو منخفض</sys:String>
     <sys:String x:Key="Column.NormalRange">المديات الطبيعية</sys:String>
@@ -120,6 +129,7 @@
     <sys:String x:Key="Column.Name">الاسم</sys:String>
     <sys:String x:Key="Column.Total">الإجمالي</sys:String>
     <sys:String x:Key="Column.Paid">مدفوع</sys:String>
+    <sys:String x:Key="Column.Discount">الخصم</sys:String>
     <sys:String x:Key="Column.Currency">العملة</sys:String>
     <sys:String x:Key="Column.Operator">المستخدم</sys:String>
     <sys:String x:Key="Column.SequenceNumber">الرقم التسلسلي</sys:String>
@@ -269,11 +279,16 @@
     <sys:String x:Key="Field.NormalProthrombinTime">Normal prothrombin time</sys:String>
     <sys:String x:Key="Field.ControlIndex">Control index</sys:String>
     <sys:String x:Key="Field.ControlTime">Control time</sys:String>
+    <sys:String x:Key="Field.NumeratorTestCode">كود الاختبار</sys:String>
+    <sys:String x:Key="Field.DenominatorTestCode">كود الاختبار</sys:String>
     <sys:String x:Key="Field.PicturePath">ملف الصورة</sys:String>
     <sys:String x:Key="Field.PageNumber">الصفحة</sys:String>
     <sys:String x:Key="Field.PageSize">حجم الصفحة</sys:String>
+    <sys:String x:Key="Field.ReportTitle">ترويسة التقرير</sys:String>
     <sys:String x:Key="Panel.StockTake">الجرد</sys:String>
     <sys:String x:Key="Panel.StockTakeScope">هل الفلوس المحصلة من مرضى الفترة فقط؟</sys:String>
+    <sys:String x:Key="Panel.WorkSheets">أوراق العمل</sys:String>
+    <sys:String x:Key="Panel.Reports">التقارير</sys:String>
     <sys:String x:Key="PatientPanel.Title">بيانات المريض</sys:String>
     <sys:String x:Key="PatientPanel.ReservationNumber">رقم الحجز</sys:String>
     <sys:String x:Key="PatientPanel.RequestNumber">رقم الطلب</sys:String>
@@ -293,6 +308,26 @@
     <sys:String x:Key="PatientPanel.RequestedTests">الاختبارات المطلوبة</sys:String>
     <sys:String x:Key="PatientPanel.ReferringParty">الجهة المحيلة</sys:String>
     <sys:String x:Key="PatientPanel.Barcode">باركود</sys:String>
+
+    <!--
+        The clinical-knowledge panels of the catalogue administration workspace.
+
+        The wording of these labels is the wording the verified label source
+        records. Where it records no wording of its own for one of them, the
+        wording it does record for the same idea is carried instead: the
+        outcome vocabulary is the vocabulary of the results of a test, the
+        method is the way of working, the manufacturer is named and the
+        designation of a model or a product is a symbol.
+    -->
+    <sys:String x:Key="Panel.TestOutcomes">النتائج</sys:String>
+    <sys:String x:Key="Panel.PhysiologicalConditions">الحالة</sys:String>
+    <sys:String x:Key="Field.Classification">التصنيف</sys:String>
+    <sys:String x:Key="Field.DisplayOrder">التسلسل</sys:String>
+    <sys:String x:Key="Field.Method">الطريقة</sys:String>
+    <sys:String x:Key="Field.InstrumentManufacturer">الاسم</sys:String>
+    <sys:String x:Key="Field.InstrumentModel">الرمز</sys:String>
+    <sys:String x:Key="Field.ReagentManufacturer">الاسم</sys:String>
+    <sys:String x:Key="Field.ReagentProduct">الرمز</sys:String>
 
     <!--
         The patient-facing Arabic vocabulary of the reference system.

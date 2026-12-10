@@ -109,6 +109,17 @@ public class PatientOrderTests
     }
 
     [Fact]
+    public void The_registering_operator_is_recorded_with_their_identifier()
+    {
+        var patient = Patient.Create("Name", Sex.Male);
+
+        var order = PatientOrder.Create(patient.Id, Moment, "EGP", "lab.tech", createdByOperatorId: 7);
+
+        Assert.Equal("lab.tech", order.CreatedBy);
+        Assert.Equal(7, order.CreatedByOperatorId);
+    }
+
+    [Fact]
     public void The_amounts_are_recorded()
     {
         var order = CreateOrder();

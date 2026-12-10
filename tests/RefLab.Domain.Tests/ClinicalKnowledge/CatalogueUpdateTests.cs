@@ -87,4 +87,23 @@ public class CatalogueUpdateTests
         Assert.Equal("BLOOD COUNT", subGroup.Name);
         Assert.Equal("صورة دم", subGroup.ArabicName);
     }
+
+    [Fact]
+    public void The_text_of_an_abbreviation_can_be_amended()
+    {
+        var abbreviation = Abbreviation.Create(1, "CBC", "Complete Blood Count");
+
+        abbreviation.UpdateText("  CBC-DIFF  ");
+
+        Assert.Equal("CBC-DIFF", abbreviation.Text);
+        Assert.Equal("Complete Blood Count", abbreviation.Meaning);
+    }
+
+    [Fact]
+    public void An_empty_abbreviation_text_is_refused()
+    {
+        var abbreviation = Abbreviation.Create(1, "CBC", "Complete Blood Count");
+
+        Assert.Throws<InvalidTestDefinitionException>(() => abbreviation.UpdateText("  "));
+    }
 }

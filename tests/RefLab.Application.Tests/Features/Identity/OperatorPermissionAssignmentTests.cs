@@ -31,8 +31,8 @@ public class OperatorPermissionAssignmentTests
         Assert.Equal(
             new[] { nameof(Permission.EnterResults), nameof(Permission.PrintReports) },
             result.Permissions);
-        Assert.True(@operator.Has(Permission.EnterResults));
-        Assert.True(@operator.Has(Permission.PrintReports));
+        Assert.Contains(Permission.EnterResults, @operator.Permissions);
+        Assert.Contains(Permission.PrintReports, @operator.Permissions);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class OperatorPermissionAssignmentTests
             CancellationToken.None);
 
         Assert.Contains(nameof(Permission.ReviewResults), result.Permissions);
-        Assert.True(@operator.Has(Permission.ReviewResults));
+        Assert.Contains(Permission.ReviewResults, @operator.Permissions);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class OperatorPermissionAssignmentTests
             CancellationToken.None);
 
         Assert.Equal(new[] { nameof(Permission.EnterResults) }, result.Permissions);
-        Assert.False(@operator.Has(Permission.PrintReports));
-        Assert.True(@operator.Has(Permission.EnterResults));
+        Assert.DoesNotContain(Permission.PrintReports, @operator.Permissions);
+        Assert.Contains(Permission.EnterResults, @operator.Permissions);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class OperatorPermissionAssignmentTests
                 new AssignOperatorPermissionsCommand(1, Array.Empty<string>()),
                 CancellationToken.None));
 
-        Assert.True(@operator.Has(Permission.EnterResults));
+        Assert.Contains(Permission.EnterResults, @operator.Permissions);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class OperatorPermissionAssignmentTests
             CancellationToken.None);
 
         Assert.Empty(result.Permissions);
-        Assert.False(@operator.Has(Permission.EnterResults));
+        Assert.DoesNotContain(Permission.EnterResults, @operator.Permissions);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class OperatorPermissionAssignmentTests
                     new[] { nameof(Permission.EnterResults), "NotAPermission" }),
                 CancellationToken.None));
 
-        Assert.True(@operator.Has(Permission.EnterResults));
+        Assert.Contains(Permission.EnterResults, @operator.Permissions);
     }
 
     [Fact]

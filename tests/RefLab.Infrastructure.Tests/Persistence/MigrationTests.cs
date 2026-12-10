@@ -72,7 +72,12 @@ public class MigrationTests
                 migration.EndsWith("_AddReportBrandingAndSampleOrigin", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddReferenceRangePhysiologicalCondition", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddPhysiologicalConditionCatalogue", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", StringComparison.Ordinal),
+                migration.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddPersistenceFoundations", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddUniqueIndexOnPaymentsNumber", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -305,12 +310,17 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 6, "An additive migration is missing.");
+        Assert.True(pending.Length >= 11, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^5], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^4], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^10], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^9], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^8], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^7], StringComparison.Ordinal);
+        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^6], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPersistenceFoundations", pending[^5], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^1], StringComparison.Ordinal);
     }
 }

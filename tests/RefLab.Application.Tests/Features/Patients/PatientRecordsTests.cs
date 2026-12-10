@@ -15,7 +15,7 @@ public class AllocateOrderIdentifierTests
         using var host = new ApplicationTestHost();
 
         var result = await host.Sender.Send(
-            new AllocateOrderIdentifierQuery("12", "AB", "34567", "890"),
+            new AllocateOrderIdentifierQuery("AB", "12", "34567", "890"),
             CancellationToken.None);
 
         Assert.Equal(13, result.Value.Length);
@@ -29,7 +29,7 @@ public class AllocateOrderIdentifierTests
         using var host = new ApplicationTestHost();
 
         var result = await host.Sender.Send(
-            new AllocateOrderIdentifierQuery("12", "AB", "34567", "890"),
+            new AllocateOrderIdentifierQuery("AB", "12", "34567", "890"),
             CancellationToken.None);
 
         Assert.DoesNotContain("BranchCode", result.GetType().GetProperties().Select(property => property.Name));
@@ -41,7 +41,7 @@ public class AllocateOrderIdentifierTests
         using var host = new ApplicationTestHost();
 
         await Assert.ThrowsAsync<RequestValidationException>(() =>
-            host.Sender.Send(new AllocateOrderIdentifierQuery("1", "AB", "34567", "890"), CancellationToken.None));
+            host.Sender.Send(new AllocateOrderIdentifierQuery("AB", "1", "34567", "890"), CancellationToken.None));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class AllocateOrderIdentifierTests
         using var host = new ApplicationTestHost();
 
         await Assert.ThrowsAsync<RequestValidationException>(() =>
-            host.Sender.Send(new AllocateOrderIdentifierQuery("12", "AB", "3456", "890"), CancellationToken.None));
+            host.Sender.Send(new AllocateOrderIdentifierQuery("AB", "12", "3456", "890"), CancellationToken.None));
     }
 }
 

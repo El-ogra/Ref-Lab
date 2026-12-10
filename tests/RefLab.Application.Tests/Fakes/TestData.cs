@@ -64,12 +64,14 @@ public static class TestData
         string simpleName = "Hgb",
         int subGroupCode = 11)
     {
+        // The requested test is dated with the order it belongs to, so
+        // that a visit of a past date carries its own date on its tests.
         var orderTest = OrderTest.Create(
             order.Id,
             testCode,
             simpleName,
             subGroupCode,
-            Now,
+            order.RequestDate,
             "lab.tech");
 
         order.AddTest(orderTest);

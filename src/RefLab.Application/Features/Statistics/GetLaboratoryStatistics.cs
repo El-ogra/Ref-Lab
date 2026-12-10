@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
 
 namespace RefLab.Application.Features.Statistics;
@@ -15,7 +17,11 @@ public sealed record GetLaboratoryStatisticsQuery(
     DateTimeOffset From,
     DateTimeOffset To,
     int? SubGroupCode = null,
-    int? Year = null) : IRequest<LaboratoryStatisticsDto>;
+    int? Year = null) : IRequest<LaboratoryStatisticsDto>, IRequirePermission
+{
+    /// <inheritdoc />
+    public Permission Permission => Permission.ViewStatistics;
+}
 
 
 /// <summary>

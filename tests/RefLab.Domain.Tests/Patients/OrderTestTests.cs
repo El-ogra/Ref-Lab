@@ -236,6 +236,52 @@ public class OrderTestTests
     }
 
     [Fact]
+    public void The_operator_identifiers_are_recorded_with_the_audit_trail()
+    {
+        var test = OrderTest.Create(
+            Guid.NewGuid(),
+            56,
+            "Hgb",
+            11,
+            Moment,
+            "lab.tech",
+            createdByOperatorId: 7);
+
+        Assert.Equal(7, test.CreatedByOperatorId);
+
+        test.EnterResult(ResultValue.FromNumber(13.4m), Moment, "lab.tech", null, 8);
+
+        Assert.Equal(8, test.EditedByOperatorId);
+
+        test.ConfirmReviewed(Moment.AddMinutes(1), "lab.tech", 9);
+
+        Assert.Equal(9, test.EditedByOperatorId);
+
+        test.MarkPrinted("lab.tech", Moment.AddMinutes(2), 1984, 10);
+
+        Assert.Equal(10, test.PrintedByOperatorId);
+
+        test.MarkGiven("reception", Moment.AddMinutes(3), 11);
+
+        Assert.Equal(11, test.HandedOverByOperatorId);
+    }
+
+    [Fact]
+    public void An_amendment_moves_the_previous_operator_identifier()
+    {
+        var test = CreateOrderTest();
+
+        test.EnterResult(ResultValue.FromNumber(13.4m), Moment, "lab.tech", null, 8);
+
+        Assert.Null(test.PreviousUserOperatorId);
+
+        test.EnterResult(ResultValue.FromNumber(13.5m), Moment.AddMinutes(1), "second.tech", null, 9);
+
+        Assert.Equal(8, test.PreviousUserOperatorId);
+        Assert.Equal(9, test.EditedByOperatorId);
+    }
+
+    [Fact]
     public void An_additional_result_slot_outside_the_range_is_rejected()
     {
         var test = CreateOrderTest();

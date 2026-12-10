@@ -52,10 +52,13 @@ public sealed class CreateReferenceRangeHandler : IRequestHandler<CreateReferenc
     /// <inheritdoc />
     public async Task<ReferenceRangeDto> Handle(CreateReferenceRangeCommand request, CancellationToken cancellationToken)
     {
-        var nextId = _db.Set<ReferenceRange>()
-            .Select(range => range.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
+        // The allocation is expressed in a form every provider can
+        // translate: the maximum of a nullable projection is null for an
+        // empty table, and the default-if-empty form of LINQ is not
+        // translatable by Entity Framework Core.
+        var nextId = (_db.Set<ReferenceRange>()
+            .Select(range => (int?)range.Id)
+            .Max() ?? 0) + 1;
 
         var range = ReferenceRange.Create(
             nextId,

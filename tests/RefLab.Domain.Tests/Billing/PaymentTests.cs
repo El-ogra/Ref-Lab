@@ -50,4 +50,39 @@ public class PaymentTests
 
         Assert.Equal("Paid in cash", payment.Comment);
     }
+
+    [Fact]
+    public void Create_rejects_a_negative_amount()
+    {
+        var amount = -Money.Create(300m, "EGP");
+
+        Assert.Throws<InvalidPaymentException>(() =>
+            Payment.Create(Guid.NewGuid(), Moment, amount, 1));
+    }
+
+    [Fact]
+    public void The_operator_is_recorded_with_the_payment()
+    {
+        var payment = Payment.Create(
+            Guid.NewGuid(),
+            Moment,
+            Money.Create(300m, "EGP"),
+            1,
+            operatorId: 7,
+            operatorName: "cash.desk");
+
+        Assert.Equal(7, payment.OperatorId);
+        Assert.Equal("cash.desk", payment.OperatorName);
+    }
+
+    [Fact]
+    public void The_operator_can_be_recorded_after_the_payment_was_created()
+    {
+        var payment = Payment.Create(Guid.NewGuid(), Moment, Money.Create(300m, "EGP"), 1);
+
+        payment.SetOperator(7, "  cash.desk  ");
+
+        Assert.Equal(7, payment.OperatorId);
+        Assert.Equal("cash.desk", payment.OperatorName);
+    }
 }

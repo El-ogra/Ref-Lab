@@ -76,6 +76,10 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<MethodSheetPanelView>();
         services.AddTransient<DerivationPanelView>();
 
+        // The registration is refused when a screen view cannot receive its
+        // view model: an inert screen is a defect, not a screen.
+        ScreenRegistrationGuard.EnsureScreenViewsReceiveTheirViewModels();
+
         return services;
     }
 }

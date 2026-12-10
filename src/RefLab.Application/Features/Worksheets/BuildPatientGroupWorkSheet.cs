@@ -57,7 +57,23 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
             .Where(test => orderIds.Contains(test.OrderId))
             .ToArray();
 
-        var patients = _db.Set<Patient>().ToArray();
+        // The patient count heads the sheet. It is counted from the orders
+        // the sheet itself carries, so that the header and the rows of the
+        // sheet cannot disagree. A patient who visited twice is one patient,
+        // and the sheet lists the two visits.
+        var patientIds = orders
+            .Select(order => order.PatientId)
+            .Distinct()
+            .ToArray();
+
+        var patientCount = patientIds.Length;
+
+        // Only the patients the sheet lists are read. The whole patient
+        // table is not loaded, so the memory the sheet needs grows with the
+        // sheet and not with the size of the laboratory.
+        var patients = _db.Set<Patient>()
+            .Where(patient => patientIds.Contains(patient.Id))
+            .ToArray();
 
         var rows = orders
             .OrderBy(order => order.RequestDate)
@@ -84,7 +100,9 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
             "PATIENT GROUP WORK SHEET",
-            null,
+            // The count header: the number of patients the sheet covers is
+            // stated at the head of the sheet, under its title.
+            $"Patients: {patientCount}",
             null,
             null,
             null,

@@ -241,4 +241,29 @@ internal static class ClinicalKnowledgeConfigurations
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
         });
     }
+
+    /// <summary>Maps the comments the laboratory registers against an analyte.</summary>
+    /// <remarks>
+    /// <para>
+    /// A comment is registered once against a test and is then offered in the
+    /// drop-down under the report, so that the bench does not retype the same
+    /// sentence. Several comments may be registered for one analyte.
+    /// </para>
+    /// </remarks>
+    public static void ConfigureTestComment(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<TestComment>(builder =>
+        {
+            builder.ToTable("TestComments");
+            builder.HasKey(comment => comment.Id);
+            builder.Property(comment => comment.Id).ValueGeneratedNever();
+
+            builder.Property(comment => comment.TestCode).IsRequired();
+            builder.Property(comment => comment.Text).HasMaxLength(ColumnWidths.Note).IsRequired();
+
+            builder.HasIndex(comment => comment.TestCode);
+        });
+    }
 }

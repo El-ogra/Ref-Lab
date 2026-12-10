@@ -75,6 +75,13 @@ public sealed class ResetOperatorPasswordHandler : IRequestHandler<ResetOperator
             .FirstOrDefault(candidate => candidate.Id == request.OperatorId)
             ?? throw new NotFoundException(nameof(Operator), request.OperatorId);
 
+        // The protected administrator account of the laboratory is not
+        // modified by any operator action. Its credential belongs to the
+        // laboratory owner and is set through the owner-run provisioning path.
+        ProtectedAccountPolicy.EnsureMayBeModified(
+            @operator,
+            "Resetting the password of the account");
+
         try
         {
             PasswordPolicy.Validate(request.NewPassword);

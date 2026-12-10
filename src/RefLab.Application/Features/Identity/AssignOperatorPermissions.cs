@@ -3,6 +3,7 @@ using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
+using RefLab.Domain.Rules;
 
 namespace RefLab.Application.Features.Identity;
 
@@ -20,6 +21,11 @@ namespace RefLab.Application.Features.Identity;
 /// present on the account and absent from the submitted set is revoked. That
 /// makes an accidentally empty submission destructive, so the handler refuses
 /// an empty set unless the caller states that the removal is intentional.
+/// </para>
+/// <para>
+/// Two invariants are enforced here rather than in the screen: the protected
+/// account of the laboratory is never modified, and the laboratory is never
+/// left without administrative access.
 /// </para>
 /// </remarks>
 /// <param name="OperatorId">The operator whose permissions are replaced.</param>
@@ -57,9 +63,16 @@ public sealed class AssignOperatorPermissionsHandler : IRequestHandler<AssignOpe
     /// <inheritdoc />
     public async Task<OperatorDto> Handle(AssignOperatorPermissionsCommand request, CancellationToken cancellationToken)
     {
-        var @operator = _db.Set<Operator>()
-            .FirstOrDefault(candidate => candidate.Id == request.OperatorId)
+        var operators = _db.Set<Operator>().ToArray();
+
+        var @operator = operators.FirstOrDefault(candidate => candidate.Id == request.OperatorId)
             ?? throw new NotFoundException(nameof(Operator), request.OperatorId);
+
+        // The protected administrator account of the laboratory keeps the
+        // grants it has. No operator action replaces them.
+        ProtectedAccountPolicy.EnsureMayBeModified(
+            @operator,
+            "Replacing the permissions of the account");
 
         var requested = new HashSet<Permission>();
 
@@ -82,6 +95,15 @@ public sealed class AssignOperatorPermissionsHandler : IRequestHandler<AssignOpe
             {
                 "Removing every permission must be confirmed explicitly. Use the clear-all operation to do that.",
             });
+        }
+
+        // The laboratory is never left without administrative access. An
+        // administrator keeps its authority through the flag, so removing the
+        // explicit grants from it changes nothing; any other account that
+        // administers the laboratory through the permission loses it here.
+        if (!@operator.IsAdministrator && !requested.Contains(Permission.ManageOperators))
+        {
+            AdministratorGuard.EnsureAuthorityRemains(operators, @operator, retainsAuthority: false);
         }
 
         foreach (var existing in @operator.Permissions.ToArray())

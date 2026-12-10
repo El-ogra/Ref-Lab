@@ -86,6 +86,13 @@
                                    Foreground="{StaticResource FieldLabelBrush}"
                                    TextAlignment="Center" />
                     </Border>
+                    <!-- The trail of the selected case is loaded with the
+                         selection; the control reloads it. -->
+                    <Button DockPanel.Dock="Top"
+                            Content="{DynamicResource Command.Refresh}"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding LoadAuditCommand}"
+                            HorizontalAlignment="Left" />
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding AuditTrail}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding Operator}" Width="*" />

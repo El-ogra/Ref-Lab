@@ -60,15 +60,42 @@ public sealed record ClinicalCatalogueSeed(
     /// <summary>The resource the seed is carried in.</summary>
     public const string ResourceName = "RefLab.Infrastructure.Persistence.Seeding.SeedData.clinical-catalogue.json";
 
+    /// <summary>
+    /// The resource the qualitative outcome vocabulary is carried in.
+    /// </summary>
+    public const string OutcomeResourceName =
+        "RefLab.Infrastructure.Persistence.Seeding.SeedData.qualitative-outcomes.json";
+
+    /// <summary>
+    /// The qualitative outcome vocabulary the project owner supplied.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The vocabulary of a qualitative test is clinical content, and the content
+    /// of this catalogue was supplied by the project owner for decision
+    /// DEC-21.10 (option OPT-B). It is carried forward exactly as it was
+    /// supplied: no wording is invented, no interpretation is generalised from
+    /// one test to another, and a row that cannot be carried is refused and
+    /// reported rather than approximated.
+    /// </para>
+    /// </remarks>
+    public IReadOnlyList<SeedOutcome> Outcomes { get; init; } = Array.Empty<SeedOutcome>();
+
+    /// <summary>
+    /// Where the qualitative outcome vocabulary came from.
+    /// </summary>
+    /// <remarks>
+    /// The provenance of the vocabulary is kept beside the vocabulary itself, so
+    /// that a laboratory reading the reconciliation report can see which
+    /// decision the content rests on and who approved it.
+    /// </remarks>
+    public QualitativeOutcomeVocabulary? OutcomeVocabulary { get; init; }
+
     /// <summary>Reads the seed from the embedded resource.</summary>
     /// <returns>The catalogue.</returns>
     public static ClinicalCatalogueSeed Load()
     {
         var assembly = typeof(ClinicalCatalogueSeed).GetTypeInfo().Assembly;
-
-        using var stream = assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException(
-                $"The clinical catalogue seed resource '{ResourceName}' is missing from the assembly.");
 
         var options = new JsonSerializerOptions
         {
@@ -78,8 +105,61 @@ public sealed record ClinicalCatalogueSeed(
             AllowTrailingCommas = true,
         };
 
-        return JsonSerializer.Deserialize<ClinicalCatalogueSeed>(stream, options)
+        using var stream = assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException(
+                $"The clinical catalogue seed resource '{ResourceName}' is missing from the assembly.");
+
+        var seed = JsonSerializer.Deserialize<ClinicalCatalogueSeed>(stream, options)
             ?? throw new InvalidOperationException("The clinical catalogue seed could not be read.");
+
+        var outcomes = LoadOutcomes(assembly, options);
+
+        return seed with
+        {
+            Outcomes = outcomes.Outcomes,
+            OutcomeVocabulary = outcomes.Vocabulary,
+        };
+    }
+
+    /// <summary>
+    /// Reads the qualitative outcome vocabulary the owner supplied.
+    /// </summary>
+    /// <param name="assembly">The assembly the resource is carried in.</param>
+    /// <param name="options">The serializer options.</param>
+    /// <returns>The flattened vocabulary and its provenance.</returns>
+    private static (IReadOnlyList<SeedOutcome> Outcomes, QualitativeOutcomeVocabulary Vocabulary) LoadOutcomes(
+        System.Reflection.Assembly assembly,
+        JsonSerializerOptions options)
+    {
+        using var stream = assembly.GetManifestResourceStream(OutcomeResourceName)
+            ?? throw new InvalidOperationException(
+                $"The qualitative outcome seed resource '{OutcomeResourceName}' is missing from the assembly.");
+
+        var file = JsonSerializer.Deserialize<QualitativeOutcomeFile>(stream, options)
+            ?? throw new InvalidOperationException("The qualitative outcome seed could not be read.");
+
+        var outcomes = new List<SeedOutcome>();
+
+        foreach (var test in file.Outcomes)
+        {
+            foreach (var entry in test.Outcomes)
+            {
+                outcomes.Add(new SeedOutcome(
+                    test.TestCode,
+                    test.TestName,
+                    entry.Text,
+                    entry.Classification,
+                    entry.DisplayOrder));
+            }
+        }
+
+        var vocabulary = new QualitativeOutcomeVocabulary(
+            file.SchemaVersion,
+            file.Source,
+            file.Note,
+            file.Decision);
+
+        return (outcomes, vocabulary);
     }
 }
 
@@ -179,3 +259,77 @@ public sealed record SeedAbbreviation(int Id, string Abbreviation, string Meanin
 
 /// <summary>A group of clinical constants.</summary>
 public sealed record SeedConstant(string GroupName, IReadOnlyList<string?> Values);
+
+/// <summary>
+/// One outcome of one qualitative test, as the project owner supplied it.
+/// </summary>
+/// <param name="TestCode">The test the outcome belongs to.</param>
+/// <param name="TestName">
+/// The name of the test, exactly as the owner wrote it. It is carried for the
+/// laboratory's reading; it is never written into the laboratory's catalogue,
+/// whose test names are the laboratory's own.
+/// </param>
+/// <param name="OutcomeText">The wording of the outcome, exactly as the owner wrote it.</param>
+/// <param name="Classification">
+/// The interpretation the owner assigned to the outcome, exactly as the owner
+/// wrote it. It is carried as written rather than as an enumeration, so that a
+/// classification the laboratory does not know is refused and reported instead
+/// of being read as one the laboratory does.
+/// </param>
+/// <param name="DisplayOrder">The order the outcome is offered in.</param>
+public sealed record SeedOutcome(
+    int TestCode,
+    string TestName,
+    string OutcomeText,
+    string Classification,
+    int DisplayOrder);
+
+/// <summary>
+/// The provenance of the qualitative outcome vocabulary.
+/// </summary>
+/// <param name="SchemaVersion">The version of the vocabulary the owner supplied.</param>
+/// <param name="Source">Where the vocabulary came from.</param>
+/// <param name="Note">What the owner stated about the vocabulary.</param>
+/// <param name="Decision">The decision of the project owner the vocabulary rests on.</param>
+public sealed record QualitativeOutcomeVocabulary(
+    int SchemaVersion,
+    string Source,
+    string Note,
+    string Decision);
+
+/// <summary>
+/// The owner's outcome vocabulary, as it is carried in the resource.
+/// </summary>
+/// <param name="SchemaVersion">The version of the vocabulary.</param>
+/// <param name="Source">Where the vocabulary came from.</param>
+/// <param name="Note">What the owner stated about the vocabulary.</param>
+/// <param name="Decision">The decision of the project owner the vocabulary rests on.</param>
+/// <param name="Outcomes">The vocabulary, one entry per test.</param>
+public sealed record QualitativeOutcomeFile(
+    int SchemaVersion,
+    string Source,
+    string Note,
+    string Decision,
+    IReadOnlyList<QualitativeOutcomeTest> Outcomes);
+
+/// <summary>
+/// The outcome vocabulary of one test, as the owner supplied it.
+/// </summary>
+/// <param name="TestCode">The test the vocabulary belongs to.</param>
+/// <param name="TestName">The name of the test, exactly as the owner wrote it.</param>
+/// <param name="Outcomes">The outcomes of the test.</param>
+public sealed record QualitativeOutcomeTest(
+    int TestCode,
+    string TestName,
+    IReadOnlyList<QualitativeOutcomeEntry> Outcomes);
+
+/// <summary>
+/// One outcome, as the owner supplied it.
+/// </summary>
+/// <param name="Text">The wording of the outcome, exactly as the owner wrote it.</param>
+/// <param name="Classification">The interpretation the owner assigned to it, exactly as it was written.</param>
+/// <param name="DisplayOrder">The order the outcome is offered in.</param>
+public sealed record QualitativeOutcomeEntry(
+    string Text,
+    string Classification,
+    int DisplayOrder);

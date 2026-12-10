@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RefLab.Application.Abstractions;
 using RefLab.Domain.Identity;
@@ -9,12 +10,25 @@ namespace RefLab.Infrastructure.Tests;
 public class PrintSequenceGeneratorTests
 {
     [Fact]
-    public void The_sequence_starts_at_the_legacy_origin()
+    public void The_sequence_is_allocated_from_the_database_and_not_from_the_memory_of_the_process()
     {
-        var generator = new PrintSequenceGenerator();
+        // The report sequence is no longer a counter held in the memory of one
+        // process. It is allocated from the persisted series, so that two
+        // workstations of the same laboratory issue distinct numbers. The
+        // behaviour itself is proved against a real database in the
+        // integration suite; what belongs here is that the generator is bound
+        // to the context it writes through.
+        var services = new ServiceCollection();
 
-        Assert.Equal(1984, generator.Next());
-        Assert.Equal(1985, generator.Next());
+        services.AddInfrastructureLayer();
+        services.AddPersistenceLayer(options => options.UseSqlite("Data Source=:memory:"));
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        var generator = scope.ServiceProvider.GetRequiredService<IPrintSequenceGenerator>();
+
+        Assert.NotNull(generator);
     }
 }
 
@@ -58,14 +72,16 @@ public class InfrastructureRegistrationTests
         var services = new ServiceCollection();
 
         services.AddInfrastructureLayer();
+        services.AddPersistenceLayer(options => options.UseSqlite("Data Source=:memory:"));
 
         using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
 
-        Assert.NotNull(provider.GetRequiredService<IClock>());
-        Assert.NotNull(provider.GetRequiredService<IPasswordHasher>());
-        Assert.NotNull(provider.GetRequiredService<ICurrentUser>());
-        Assert.NotNull(provider.GetRequiredService<IReportRenderer>());
-        Assert.NotNull(provider.GetRequiredService<IPdfExporter>());
-        Assert.NotNull(provider.GetRequiredService<IPrintSequenceGenerator>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IClock>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICurrentUser>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IReportRenderer>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPdfExporter>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPrintSequenceGenerator>());
     }
 }

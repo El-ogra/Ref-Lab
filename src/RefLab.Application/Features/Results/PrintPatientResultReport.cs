@@ -163,6 +163,7 @@ public sealed class PrintPatientResultReportHandler
 
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
+        var operatorId = _currentUser.OperatorId;
         var reportingDate = now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
@@ -212,7 +213,7 @@ public sealed class PrintPatientResultReportHandler
 
         foreach (var test in printable)
         {
-            test.MarkPrinted(operatorName, now, sequenceNumber);
+            test.MarkPrinted(operatorName, now, sequenceNumber, operatorId);
 
             var audit = PrintAudit.Create(
                 test.Id,

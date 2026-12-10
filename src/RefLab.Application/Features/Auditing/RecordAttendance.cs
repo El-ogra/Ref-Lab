@@ -1,5 +1,6 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Auditing;
 using RefLab.Domain.Auditing;
@@ -11,7 +12,14 @@ namespace RefLab.Application.Features.Auditing;
 /// <summary>
 /// Records an attendance event for the signed-in operator.
 /// </summary>
-public sealed record RecordAttendanceCommand(AttendanceEventType EventType) : IRequest<AttendanceEntryDto>;
+/// <remarks>
+/// The attendance register records the movement of the laboratory's own
+/// operators, and the reference records it for any operator, automatically.
+/// The command therefore requires an authenticated session and no
+/// function-level permission: there is no capability to grant, and adding a
+/// permission for it would be an owner decision that has not been taken.
+/// </remarks>
+public sealed record RecordAttendanceCommand(AttendanceEventType EventType) : IRequest<AttendanceEntryDto>, IRequireAuthentication;
 
 /// <summary>
 /// Handles the recording of an attendance event.

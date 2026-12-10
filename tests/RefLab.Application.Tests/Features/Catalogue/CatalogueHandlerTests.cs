@@ -2,6 +2,7 @@ using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Tests.Fakes;
 using RefLab.Domain.Enums;
+using RefLab.Domain.ValueObjects;
 
 namespace RefLab.Application.Tests.Features.Catalogue;
 
@@ -142,5 +143,47 @@ public class GetTestCatalogueHandlerTests
             host.Sender.Send(new GetReferenceRangeForPatientQuery(patient.Id.Value, 56), CancellationToken.None));
 
         Assert.Contains("age is not recorded", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task The_refreshed_range_is_frozen_onto_a_requested_test_that_is_not_released()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Male, age: 30m);
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+
+        host.Db.Seed(patient, order, orderTest);
+        host.Db.Seed(TestData.CreateReferenceRange(id: 2, sexScope: SexScope.Male, low: 13m, high: 17m));
+
+        var range = await host.Sender.Send(
+            new GetReferenceRangeForPatientQuery(patient.Id.Value, 56, orderTest.Id),
+            CancellationToken.None);
+
+        Assert.Equal(13m, range.LowLimit);
+        Assert.NotNull(orderTest.ReferenceSnapshot);
+        Assert.Equal(13m, orderTest.ReferenceSnapshot!.Interval.LowLimit);
+    }
+
+    [Fact]
+    public async Task A_released_result_is_not_reclassified_against_a_refreshed_range()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient(sex: Sex.Male, age: 30m);
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), TestData.Now, "lab.tech");
+        orderTest.ConfirmReviewed(TestData.Now, "lab.tech");
+
+        host.Db.Seed(patient, order, orderTest);
+        host.Db.Seed(TestData.CreateReferenceRange(id: 2, sexScope: SexScope.Male, low: 13m, high: 17m));
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            host.Sender.Send(
+                new GetReferenceRangeForPatientQuery(patient.Id.Value, 56, orderTest.Id),
+                CancellationToken.None));
+
+        Assert.Null(orderTest.ReferenceSnapshot);
     }
 }

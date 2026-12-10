@@ -1,8 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RefLab.Application.Features.Identity;
+using RefLab.Application.Common;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Navigation;
+
+// The generated sign-in command of this view model is itself named
+// SignInCommand, so the request type is reached through an alias.
+using SignInRequest = RefLab.Application.Features.Identity.SignInCommand;
 
 namespace RefLab.Presentation.ViewModels;
 
@@ -64,6 +68,13 @@ public sealed partial class SignInViewModel : ViewModelBase
     }
 
     /// <summary>Signs the operator in.</summary>
+    /// <remarks>
+    /// The screen shows one message for every refused sign-in. An unknown
+    /// operator, a wrong password, an inactive account and an attempt that the
+    /// throttle has refused are all reported with the same text, so that the
+    /// screen cannot be used to discover which operator names exist. The
+    /// reason for the refusal is recorded in the application log instead.
+    /// </remarks>
     [RelayCommand]
     private async Task SignInAsync()
     {
@@ -73,21 +84,40 @@ public sealed partial class SignInViewModel : ViewModelBase
             return;
         }
 
+        var refused = false;
+
         var succeeded = await RunAsync(async () =>
         {
-            var result = await _executor.SendAsync(new SignInCommand(OperatorName, Password));
+            try
+            {
+                var result = await _executor.SendAsync(new SignInRequest(OperatorName, Password));
 
-            _session.Establish(result.Operator, result.SignedInAt);
+                _session.Establish(result.Operator, result.SignedInAt);
 
-            _shell.OnSessionEstablished();
+                _shell.OnSessionEstablished();
 
-            _navigation.NavigateTo(ScreenKeys.PatientWork);
+                _navigation.NavigateTo(ScreenKeys.PatientWork);
+            }
+            catch (ForbiddenException)
+            {
+                refused = true;
+
+                throw;
+            }
         }).ConfigureAwait(true);
 
         if (succeeded)
         {
             Password = string.Empty;
             StatusMessage = "Signed in.";
+            return;
+        }
+
+        if (refused)
+        {
+            // The refusal replaces the generic description of the exception,
+            // so that the screen shows the same text for every cause.
+            ErrorMessage = SignInRequest.FailureMessage;
         }
     }
 }

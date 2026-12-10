@@ -66,7 +66,7 @@ public class RefLabDbContextTests
             .Distinct()
             .ToList();
 
-        Assert.Equal(31, tables.Count);
+        Assert.Equal(33, tables.Count);
 
         foreach (var expected in new[]
                  {
@@ -101,6 +101,8 @@ public class RefLabDbContextTests
                      "AttendanceEntries",
                      "Farms",
                      "FarmTransactions",
+                     "LaboratorySequences",
+                     "TestComments",
                  })
         {
             Assert.Contains(expected, tables);

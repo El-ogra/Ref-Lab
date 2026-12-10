@@ -53,6 +53,21 @@ public sealed class SessionCurrentUser : Application.Abstractions.ICurrentUser
         SignedInAt = signedInAt;
         _permissions.Clear();
 
+        // The owner approved OPT-A on 2026-12-10: the administrator bypass is
+        // materialised here, in the session, so that the product holds one
+        // administrator model instead of two. An account flagged as an
+        // administrator receives every permission; every other account
+        // receives exactly the permissions granted to it.
+        if (@operator.IsAdministrator)
+        {
+            foreach (var permission in Enum.GetValues<Permission>())
+            {
+                _permissions.Add(permission);
+            }
+
+            return;
+        }
+
         foreach (var permission in @operator.Permissions)
         {
             _permissions.Add(permission);

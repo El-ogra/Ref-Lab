@@ -137,8 +137,33 @@ public sealed class Operator
     public void Revoke(Permission permission) =>
         _permissions = _permissions.Where(held => held != permission).ToArray();
 
-    /// <summary>Indicates whether the operator holds a permission.</summary>
-    public bool Has(Permission permission) => IsAdministrator || _permissions.Contains(permission);
+    /// <summary>
+    /// Whether the operator holds administrative authority over the laboratory.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// This is the single administrator model of the product. The owner
+    /// approved OPT-A on 2026-12-10: an account flagged
+    /// <see cref="IsAdministrator"/> receives every permission when its session
+    /// is established, and an operator that holds
+    /// <see cref="Permission.ManageOperators"/> administers the laboratory
+    /// through that explicit grant.
+    /// </para>
+    /// <para>
+    /// The two are not the same thing and are not merged. The flag is a
+    /// property of the account and is honoured by the session; the permission
+    /// is one of the fifteen grants the laboratory administers. An account
+    /// that holds only the permission is an administrator of the operators; an
+    /// account that carries the flag is an administrator of the laboratory.
+    /// </para>
+    /// <para>
+    /// The last-administrator invariant is defined against this property and
+    /// not against the flag alone, so that it holds whichever way the
+    /// authority was conferred.
+    /// </para>
+    /// </remarks>
+    public bool HoldsAdministrativeAuthority =>
+        IsAdministrator || _permissions.Contains(Permission.ManageOperators);
 
     /// <summary>Replaces the stored password hash.</summary>
     /// <remarks>

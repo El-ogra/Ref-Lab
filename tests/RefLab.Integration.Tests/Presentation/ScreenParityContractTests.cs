@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RefLab.Integration.Tests.Presentation;
 
 /// <summary>
@@ -35,6 +37,65 @@ public sealed class ScreenParityContractTests
         Assert.Contains("ReceptionViewModel", registration, StringComparison.Ordinal);
         Assert.Contains("ReceptionView", registration, StringComparison.Ordinal);
         Assert.Contains("CommandParameter=\"Reception\"", window, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Every screen view receives its view model.
+    /// </summary>
+    /// <remarks>
+    /// The reception screen rendered empty for its whole life because its
+    /// view declared only a parameterless constructor and never assigned a
+    /// <c>DataContext</c>. The check below reads the code-behind of every
+    /// registered screen view and asserts the constructor shape, so that the
+    /// defect cannot return.
+    /// </remarks>
+    [Fact]
+    public void Every_screen_view_receives_its_view_model()
+    {
+        var registry = ReadSourceFile(Path.Combine("src", "RefLab.Presentation", "Navigation", "ScreenRegistry.cs"));
+
+        var views = Regex.Matches(registry, @"typeof\(Views\.(?<view>[A-Za-z0-9_]+)\)")
+            .Select(match => match.Groups["view"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(14, views.Length);
+
+        var failures = new List<string>();
+
+        foreach (var view in views)
+        {
+            var source = ReadSourceFile(Path.Combine("src", "RefLab.Presentation", "Views", view + ".xaml.cs"));
+
+            var constructor = Regex.Match(
+                source,
+                @"public\s+" + Regex.Escape(view) + @"\s*\(\s*(?<viewmodel>[A-Za-z0-9_]*ViewModel)\s+(?<parameter>[A-Za-z0-9_]+)\s*\)");
+
+            if (!constructor.Success)
+            {
+                failures.Add(view + ": the view does not declare a constructor that takes its view model.");
+                continue;
+            }
+
+            var expected = view.EndsWith("View", StringComparison.Ordinal)
+                ? view[..^"View".Length] + "ViewModel"
+                : view + "ViewModel";
+
+            if (!string.Equals(constructor.Groups["viewmodel"].Value, expected, StringComparison.Ordinal))
+            {
+                failures.Add(view + ": the constructor takes " + constructor.Groups["viewmodel"].Value + ".");
+                continue;
+            }
+
+            if (!source.Contains("DataContext = " + constructor.Groups["parameter"].Value, StringComparison.Ordinal))
+            {
+                failures.Add(view + ": the view does not assign its DataContext.");
+            }
+        }
+
+        Assert.True(
+            failures.Count == 0,
+            "These screen views do not receive their view model: " + string.Join(" | ", failures));
     }
 
     [Fact]

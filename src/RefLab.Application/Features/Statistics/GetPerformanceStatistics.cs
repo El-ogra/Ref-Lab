@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
 using RefLab.Domain.Rules;
 
@@ -12,7 +14,11 @@ namespace RefLab.Application.Features.Statistics;
 /// <remarks>
 /// Legacy evidence: the statistics module monitors the performance of the laboratory from the transactional tables.
 /// </remarks>
-public sealed record GetPerformanceStatisticsQuery(DateTimeOffset From, DateTimeOffset To) : IRequest<PerformanceStatisticsDto>;
+public sealed record GetPerformanceStatisticsQuery(DateTimeOffset From, DateTimeOffset To) : IRequest<PerformanceStatisticsDto>, IRequirePermission
+{
+    /// <inheritdoc />
+    public Permission Permission => Permission.ViewStatistics;
+}
 
 
 /// <summary>

@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
+             xmlns:views="clr-namespace:RefLab.Presentation.Views"
              d:DataContext="{d:DesignInstance Type=vm:AccountingViewModel}"
              mc:Ignorable="d"
              FlowDirection="LeftToRight"
@@ -18,59 +19,155 @@
                        VerticalAlignment="Center" />
         </Border>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Grid Margin="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        <!--
+            The workspace carries two surfaces: the account of the patient,
+            and the work sheets the bench prints for a period.
+        -->
+        <TabControl Margin="8">
+            <TabItem Header="{DynamicResource Screen.Accounting}" Style="{StaticResource LabTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-                <DockPanel Grid.Column="0" Margin="0,0,8,0">
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                        <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
-                    </StackPanel>
-                    <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Payments}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding PaidDate}" Width="140" />
-                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding LegacyOrderIdentifier}" Width="150" />
-                            <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Amount}" Width="100" />
-                            <DataGridTextColumn Header="{DynamicResource Column.Currency}" Binding="{Binding CurrencyCode}" Width="80" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
+                        <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                                <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                            </StackPanel>
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Payments}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding PaidDate}" Width="140" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding LegacyOrderIdentifier}" Width="150" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Amount}" Width="100" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Currency}" Binding="{Binding CurrencyCode}" Width="80" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
 
-                <DockPanel Grid.Column="1">
-                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Column.Amount}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
-                        <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OrderId, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{DynamicResource Field.Amount}" Style="{StaticResource BaseTextStyle}" />
-                        <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{DynamicResource Field.ReferringPartyCode}" Style="{StaticResource BaseTextStyle}" />
-                        <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ReferringPartyCode, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordPaymentCommand}" />
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.StockTake}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" />
-                        <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeFrom, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" />
-                        <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeTo, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunStockTakeCommand}" />
-                        <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunScopedStockTakeCommand}" />
-                        <!-- The scope the scoped stock-take collects for, in
-                             the words of the reference system. -->
-                        <TextBlock Text="{DynamicResource Panel.StockTakeScope}" Style="{StaticResource BaseTextStyle}" />
-                    </StackPanel>
-                    <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferringParties}" MaxHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="90" />
-                            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding CommissionRate}" Width="90" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </Grid>
-        </ScrollViewer>
+                        <DockPanel Grid.Column="1">
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Column.Amount}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OrderId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.Amount}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.ReferringPartyCode}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ReferringPartyCode, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordPaymentCommand}" />
+                            </StackPanel>
+
+                            <!--
+                                The commission of a referring party.
+
+                                The commission is computed for one referring party over
+                                the orders the operator names, and the result is shown
+                                in the grid of the referring parties.
+                            -->
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.ReferringParties}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                          ItemsSource="{Binding ReferringParties}"
+                                          DisplayMemberPath="Name"
+                                          SelectedValuePath="Id"
+                                          SelectedValue="{Binding CommissionReferringPartyId}" />
+                                <TextBlock Text="{DynamicResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding CommissionOrderIdsInput, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ComputeCommissionCommand}" />
+                            </StackPanel>
+
+                            <!--
+                                The default account type.
+
+                                The setting has its own field. It used to be written
+                                from the comment of the payment, which made it
+                                unwritable in practice.
+                            -->
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Field.DefaultAccountType}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultAccountType, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SetDefaultAccountTypeCommand}" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.StockTake}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeFrom, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeTo, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunStockTakeCommand}" />
+                                <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunScopedStockTakeCommand}" />
+                                <!-- The scope the scoped stock-take collects for, in
+                                     the words of the reference system. -->
+                                <TextBlock Text="{DynamicResource Panel.StockTakeScope}" Style="{StaticResource BaseTextStyle}" />
+                            </StackPanel>
+
+                            <!--
+                                The documents of the patient's account.
+
+                                The invoice and the empty report are produced at the
+                                cash desk. Both are written to the directory the
+                                operator names, and the file that was produced is
+                                reported back to the operator.
+                            -->
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.Reports}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.OrderId}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OrderId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.DestinationDirectory}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DestinationDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Print}" Style="{StaticResource ActionButtonStyle}" Command="{Binding PrintInvoiceCommand}" />
+                            </StackPanel>
+
+                            <!-- The invoice that was printed last. -->
+                            <StackPanel DockPanel.Dock="Top">
+                                <DataGrid Style="{StaticResource LabDataGridStyle}"
+                                          ItemsSource="{Binding Invoice.Lines}"
+                                          MaxHeight="140"
+                                          AutoGenerateColumns="False">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="{DynamicResource Column.TestName}" Binding="{Binding}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource Column.Total}" Style="{StaticResource BaseTextStyle}" MinWidth="140" />
+                                    <TextBlock Text="{Binding Invoice.TotalPrice}" Style="{StaticResource BaseTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource Column.Discount}" Style="{StaticResource BaseTextStyle}" MinWidth="140" />
+                                    <TextBlock Text="{Binding Invoice.Discount}" Style="{StaticResource BaseTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource Column.Paid}" Style="{StaticResource BaseTextStyle}" MinWidth="140" />
+                                    <TextBlock Text="{Binding Invoice.AmountPaid}" Style="{StaticResource BaseTextStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- The blank laboratory report form. -->
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.ReportTitle}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding EmptyReportTitle, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Column.Name}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding EmptyReportColumnNames, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Open}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ProduceEmptyReportCommand}" />
+                            </StackPanel>
+
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferringParties}" MaxHeight="180">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding Code}" Width="90" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding CommissionRate}" Width="90" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- The work sheets the bench prints for a period. -->
+            <TabItem Header="{DynamicResource Panel.WorkSheets}" Style="{StaticResource LabTabItemStyle}">
+                <views:WorkSheetView DataContext="{Binding WorkSheet}" />
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </UserControl>

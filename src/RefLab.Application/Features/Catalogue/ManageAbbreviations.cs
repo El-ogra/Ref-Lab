@@ -49,6 +49,15 @@ public sealed class ManageAbbreviationsHandler : IRequestHandler<ManageAbbreviat
         }
         else
         {
+            // The abbreviated text and its expansion are two separate facts.
+            // The text is amended through its own mutator, and only when it
+            // really changed, so that an amendment of the meaning alone does
+            // not rewrite the text of the entry.
+            if (!string.Equals(abbreviation.Text, request.Text.Trim(), StringComparison.Ordinal))
+            {
+                abbreviation.UpdateText(request.Text);
+            }
+
             abbreviation.UpdateMeaning(request.Meaning);
             _unitOfWork.Update(abbreviation);
         }

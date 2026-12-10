@@ -54,6 +54,16 @@
                         <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DispatchCommand}" />
                         <Button Content="{DynamicResource Command.Clear}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SettleCommand}" />
                     </StackPanel>
+
+                    <!--
+                        The disposition of the sample: the split or the
+                        withdrawal that is recorded against the test.
+                    -->
+                    <TextBlock Text="{DynamicResource Column.Status}" Style="{StaticResource BaseTextStyle}" />
+                    <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                              ItemsSource="{x:Static vm:EnumSource.SampleDispositionActionValues}"
+                              SelectedItem="{Binding DispositionAction}" />
+                    <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordDispositionCommand}" />
                     <TextBlock Text="{DynamicResource Column.Sequence}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
                     <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Dispositions}" MaxHeight="160">
                         <DataGrid.Columns>

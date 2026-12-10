@@ -50,6 +50,29 @@ public sealed class Abbreviation
     }
 
     /// <summary>Updates the expansion of the abbreviation.</summary>
+    /// <param name="meaning">The new expansion of the abbreviation.</param>
     public void UpdateMeaning(string meaning) =>
         Meaning = (meaning ?? string.Empty).Trim();
+
+    /// <summary>Updates the abbreviated text itself.</summary>
+    /// <param name="text">The new abbreviated text.</param>
+    /// <exception cref="InvalidTestDefinitionException">
+    /// The abbreviation is empty.
+    /// </exception>
+    /// <remarks>
+    /// The abbreviated text and its expansion are two separate facts, and
+    /// either of them may be wrong on its own. The text is therefore amended
+    /// through its own mutator, with the same rule the creation applies: an
+    /// abbreviation is never empty, because an empty abbreviation is printed
+    /// on the report as a gap.
+    /// </remarks>
+    public void UpdateText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new InvalidTestDefinitionException("An abbreviation cannot be empty.");
+        }
+
+        Text = text.Trim();
+    }
 }

@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MediatR;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Patients;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
 using RefLab.Domain.Enums;
 using RefLab.Presentation.Common;
@@ -39,19 +42,43 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     /// <summary>The fixed length of the composite order identifier.</summary>
     private const int OrderIdentifierLength = 13;
 
+    /// <summary>
+    /// The full name of the application operation that issues the per-patient report.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The operation belongs to the Application layer and is added there in
+    /// this phase. The screen addresses it by its name until the request
+    /// contract is available to the presentation layer, so that the screen
+    /// keeps one behaviour in every build and the operator is told plainly
+    /// when the operation is missing.
+    /// </para>
+    /// <para>
+    /// The operation is expected to take the order, the ordered list of the
+    /// test codes and the destination directory.
+    /// </para>
+    /// </remarks>
     private readonly IErrorPresenter _errorPresenter;
+    private readonly IMediator _mediator;
 
     /// <summary>Initialises a new patient work view model.</summary>
     public PatientWorkViewModel(
         RequestExecutor executor,
         IErrorPresenter errorPresenter,
         MethodSheetPanelViewModel methodSheet,
-        DerivationPanelViewModel derivation)
+        DerivationPanelViewModel derivation,
+        IMediator mediator)
         : base(executor)
     {
         _errorPresenter = errorPresenter ?? throw new ArgumentNullException(nameof(errorPresenter));
+        _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         MethodSheet = methodSheet ?? throw new ArgumentNullException(nameof(methodSheet));
         Derivation = derivation ?? throw new ArgumentNullException(nameof(derivation));
+
+        // The derivation panel writes a derived value into the selected
+        // result. The screen owns the result sheet, so the panel tells the
+        // screen what it wrote and the screen replaces the row.
+        Derivation.DerivedValueWritten += OnDerivedValueWritten;
     }
 
     /// <inheritdoc />
@@ -77,6 +104,21 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
     /// <summary>The ordered tests of the current order.</summary>
     public ObservableCollection<OrderTestDto> Tests { get; } = new();
+
+    /// <summary>
+    /// The tests selected for the per-patient report, in the order the
+    /// operator arranged them.
+    /// </summary>
+    /// <remarks>
+    /// The report of one patient carries the tests the operator chose and the
+    /// order he chose them in. The list is the document's table of contents:
+    /// it is what the report is built from, and it is rebuilt in the order it
+    /// is shown here.
+    /// </remarks>
+    public ObservableCollection<OrderTestDto> PatientReportTests { get; } = new();
+
+    /// <summary>The history sheets recorded for the current patient.</summary>
+    public ObservableCollection<PatientHistoryDto> HistorySheets { get; } = new();
 
     /// <summary>
     /// The currency a new order of this laboratory is billed in.
@@ -119,6 +161,25 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     /// <summary>The test whose result is being entered.</summary>
     [ObservableProperty]
     private OrderTestDto? _selectedTest;
+
+    /// <summary>
+    /// The test of the current order that is selected for the report.
+    /// </summary>
+    /// <remarks>
+    /// The selection is separate from the selection of the row under entry:
+    /// the operator picks the test he wants to report without disturbing the
+    /// result he is typing.
+    /// </remarks>
+    [ObservableProperty]
+    private OrderTestDto? _selectedReportCandidate;
+
+    /// <summary>The entry of the report list that is selected.</summary>
+    [ObservableProperty]
+    private OrderTestDto? _selectedReportEntry;
+
+    /// <summary>The previous visit the operator selected by hand.</summary>
+    [ObservableProperty]
+    private PatientHistoryDto? _selectedHistorySheet;
 
     /// <summary>The result value being entered.</summary>
     [ObservableProperty]
@@ -181,6 +242,21 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     /// <summary>The path of the patient picture being attached.</summary>
     [ObservableProperty]
     private string? _picturePath;
+
+    /// <summary>
+    /// The first day of the period the consolidated report covers.
+    /// </summary>
+    /// <remarks>
+    /// The period is chosen on the screen with a calendar, so it is held as
+    /// the day it is and is turned into the moment the period starts when
+    /// the report is produced.
+    /// </remarks>
+    [ObservableProperty]
+    private DateTime? _consolidatedFrom;
+
+    /// <summary>The last day of the period the consolidated report covers.</summary>
+    [ObservableProperty]
+    private DateTime? _consolidatedTo;
 
     /// <summary>Searches for a patient.</summary>
     [RelayCommand]
@@ -248,11 +324,19 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
     /// <summary>Validates and allocates the order identifier of the current patient.</summary>
     /// <remarks>
-    /// The Application layer's allocate use case receives the thirteen characters
-    /// as their five positional segments and returns the identifier the domain
-    /// assembled from them. The presentation layer splits the entered value on
-    /// the published positional layout and never assembles an identifier of its
-    /// own: the domain remains the authority on the layout.
+    /// <para>
+    /// The identifier is allocated through the query of the Application layer
+    /// and attached to the order through the command. The thirteen characters
+    /// the operator typed are read in the published positional layout:
+    /// positions 1-2 are the leading segment, 3-4 the person key, 5-9 the
+    /// middle segment, 10-12 the display code and 13 the trailing character.
+    /// </para>
+    /// <para>
+    /// The segments are addressed by name, so that the screen cannot
+    /// transpose them: the layout is the most consequential data contract of
+    /// the product, and a named argument binds to the segment it names
+    /// whatever the order the request declares them in.
+    /// </para>
     /// </remarks>
     [RelayCommand]
     private async Task AllocateIdentifierAsync()
@@ -273,27 +357,40 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         await RunAsync(async () =>
         {
-            // The identifier is attached to the order itself, so that it is
-            // recorded rather than merely displayed: it is the accession
-            // number the laboratory files the visit under and the value
-            // printed on the specimen label as the barcode.
-            // The segment order must match the published positional layout:
-            // positions 1-2 are the leading segment, 3-4 the person key,
-            // 5-9 the middle segment, 10-12 the display code and 13 the
-            // trailing character. The domain concatenates them in that order,
-            // so passing them in any other order would store an identifier
-            // that differs from the one the operator typed.
-            var identifier = await _executor.SendAsync(new AttachOrderIdentifierCommand(
-                OrderId!.Value,
-                value.Substring(0, 2),
-                value.Substring(2, 2),
-                value.Substring(4, 5),
-                value.Substring(9, 3),
-                value[12]));
+            var leading = value.Substring(0, 2);
+            var personKey = value.Substring(2, 2);
+            var middle = value.Substring(4, 5);
+            var displayCode = value.Substring(9, 3);
+            var trailing = value[12];
 
-            AllocatedIdentifier = identifier.Value;
-            Patient.LegacyIdentifier = identifier.Value;
-            IdentifierInput = identifier.Value;
+            var allocated = await _executor.SendAsync(new AllocateOrderIdentifierQuery(
+                LeadingSegment: leading,
+                PersonKey: personKey,
+                MiddleSegment: middle,
+                DisplayCode: displayCode,
+                TrailingCharacter: trailing)).ConfigureAwait(true);
+
+            // The identifier the domain assembled must be the identifier the
+            // operator typed. The check is the screen's own guard against the
+            // transposition the layout invites: if the two differ, the
+            // identifier is refused rather than attached.
+            if (!string.Equals(allocated.Value, value, StringComparison.Ordinal))
+            {
+                throw new ConflictException(
+                    "The allocated identifier does not match the identifier that was typed.");
+            }
+
+            var attached = await _executor.SendAsync(new AttachOrderIdentifierCommand(
+                OrderId!.Value,
+                leading,
+                personKey,
+                middle,
+                displayCode,
+                trailing)).ConfigureAwait(true);
+
+            AllocatedIdentifier = attached.Value;
+            Patient.LegacyIdentifier = attached.Value;
+            IdentifierInput = attached.Value;
 
             StatusMessage = "The order identifier was allocated.";
         }).ConfigureAwait(true);
@@ -421,6 +518,26 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         ResultUnit = value.TestUnit;
         ResultComment = value.Comment;
         SampleTakenOutsideLab = value.SampleTakenOutsideLab;
+
+        // The derivation panel writes a derived value into the result that is
+        // under entry, so the panel is told which result that is.
+        Derivation.SelectedResult = value;
+
+        // The method sheet and the critical values of the analyte under entry
+        // are loaded with the selection. The panel's own command runs the
+        // load and owns the busy flag and the error message, so the call is
+        // not wrapped in this view model's RunAsync: that helper refuses to
+        // run while another operation holds the flag.
+        _ = LoadMethodSheetAsync(value);
+    }
+
+    /// <summary>
+    /// Loads the method sheet and the critical values of the selected test.
+    /// </summary>
+    /// <param name="test">The selected test.</param>
+    private async Task LoadMethodSheetAsync(OrderTestDto test)
+    {
+        await MethodSheet.LoadAsync(test.TestCode).ConfigureAwait(true);
     }
 
     /// <summary>Saves the result that is being entered.</summary>
@@ -458,6 +575,56 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             SampleTakenOutsideLab = updated.SampleTakenOutsideLab;
 
             StatusMessage = "The result was saved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Enters the result that is being entered and issues its report, as one action.
+    /// </summary>
+    /// <remarks>
+    /// The operation enters the result, confirms it as reviewed, produces the
+    /// report that carries it and records the print, in one transaction. The
+    /// separate print path stays on the screen: the two are labelled apart,
+    /// because one enters a result and the other prints one that is already
+    /// on the sheet.
+    /// </remarks>
+    [RelayCommand]
+    private async Task EnterResultAndIssueReportAsync()
+    {
+        if (SelectedTest is null)
+        {
+            ErrorMessage = "Select a test first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ResultValue))
+        {
+            ErrorMessage = "A result value is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var issued = await _executor.SendAsync(new EnterResultAndIssueReportCommand(
+                SelectedTest.Id,
+                ResultValue ?? string.Empty,
+                ResultUnit,
+                ResultComment,
+                SampleTakenOutsideLab,
+                ReportCategory,
+                DestinationDirectory)).ConfigureAwait(true);
+
+            LastPrintedPath = issued.FullPath;
+
+            await LoadOrderAsync().ConfigureAwait(true);
+
+            StatusMessage = $"The report was written to {LastPrintedPath}.";
         }).ConfigureAwait(true);
     }
 
@@ -503,6 +670,45 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             ReplaceTest(updated);
 
             StatusMessage = "The result was reviewed.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Refreshes the reference range frozen onto the selected test.</summary>
+    /// <remarks>
+    /// The range that was in force when the test was ordered is frozen onto
+    /// the order row. When the laboratory amends its ranges, the frozen copy
+    /// of a test that has not been released yet may be refreshed through the
+    /// sanctioned path of the Application layer; the release guard of the
+    /// domain still refuses a result that has already been reviewed, printed
+    /// or handed over.
+    /// </remarks>
+    [RelayCommand]
+    private async Task RefreshReferenceRangeAsync()
+    {
+        if (SelectedTest is null)
+        {
+            ErrorMessage = "Select a test first.";
+            return;
+        }
+
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var range = await _executor.SendAsync(new GetReferenceRangeForPatientQuery(
+                PatientId.Value,
+                SelectedTest.TestCode,
+                SelectedTest.Id)).ConfigureAwait(true);
+
+            await LoadOrderAsync().ConfigureAwait(true);
+
+            StatusMessage = string.IsNullOrWhiteSpace(range.RangeText)
+                ? "The reference range was refreshed."
+                : $"The reference range is now {range.RangeText}.";
         }).ConfigureAwait(true);
     }
 
@@ -582,6 +788,42 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         }).ConfigureAwait(true);
     }
 
+    /// <summary>Prints the identity card of the current patient.</summary>
+    /// <remarks>
+    /// The identity card is printed from the patient record and carries the
+    /// barcode that identifies the patient. The document is produced into the
+    /// destination directory of the screen, and the path it was written to is
+    /// shown to the operator.
+    /// </remarks>
+    [RelayCommand]
+    private async Task PrintPatientIdCardAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var card = await _executor.SendAsync(new PrintPatientIdCardCommand(
+                PatientId.Value,
+                DestinationDirectory)).ConfigureAwait(true);
+
+            LastPrintedPath = card.Document?.FullPath;
+
+            StatusMessage = LastPrintedPath is null
+                ? "The identity card was produced."
+                : $"The identity card was written to {LastPrintedPath}.";
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>Loads the case list for the follow-up view.</summary>
     [RelayCommand]
     private async Task LoadCasesAsync()
@@ -598,6 +840,245 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             }
 
             StatusMessage = $"{cases.Count} open case(s).";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Loads the previous visits of the current patient.
+    /// </summary>
+    /// <remarks>
+    /// The history sheets are the visits the patient has made before. The
+    /// operator reads them here and chooses by hand the one he wants carried
+    /// into the current report.
+    /// </remarks>
+    [RelayCommand]
+    private async Task LoadPatientHistoryAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var sheets = await _executor.SendAsync(new GetPatientHistoryQuery(PatientId.Value)).ConfigureAwait(true);
+
+            HistorySheets.Clear();
+
+            foreach (var sheet in sheets)
+            {
+                HistorySheets.Add(sheet);
+            }
+
+            StatusMessage = $"{HistorySheets.Count} previous visit(s) for the patient.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Transfers the selected test of the order into the patient report.
+    /// </summary>
+    /// <remarks>
+    /// The transfer is the gesture that builds the report: the test is taken
+    /// from the order and placed in the report, where it can be rearranged
+    /// before the document is issued.
+    /// </remarks>
+    [RelayCommand]
+    private void AddToPatientReport()
+    {
+        var candidate = SelectedReportCandidate;
+
+        if (candidate is null)
+        {
+            ErrorMessage = "Select a test first.";
+            return;
+        }
+
+        if (PatientReportTests.Contains(candidate))
+        {
+            ErrorMessage = "The test is already in the report.";
+            return;
+        }
+
+        PatientReportTests.Add(candidate);
+
+        StatusMessage = $"{PatientReportTests.Count} test(s) in the report.";
+    }
+
+    /// <summary>Moves the selected entry of the report one place up.</summary>
+    [RelayCommand]
+    private void MovePatientReportTestUp()
+    {
+        MovePatientReportTest(-1);
+    }
+
+    /// <summary>Moves the selected entry of the report one place down.</summary>
+    [RelayCommand]
+    private void MovePatientReportTestDown()
+    {
+        MovePatientReportTest(1);
+    }
+
+    /// <summary>
+    /// Issues the report of the selected tests of the current order.
+    /// </summary>
+    /// <remarks>
+    /// The document carries exactly the tests of the report list and exactly
+    /// in the order of that list.
+    /// </remarks>
+    [RelayCommand]
+    private async Task IssuePatientReportAsync()
+    {
+        if (OrderId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        if (PatientReportTests.Count == 0)
+        {
+            ErrorMessage = "Transfer at least one test to the report.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        var codes = PatientReportTests.Select(test => test.TestCode).ToArray();
+
+        var request = CreatePatientReportRequest(OrderId.Value, codes, DestinationDirectory);
+
+        if (request is null)
+        {
+            ErrorMessage = "The report of the patient is not available in this build.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var response = await _mediator.Send(request).ConfigureAwait(true);
+
+            LastPrintedPath = ProducedDocumentPath(response);
+
+            StatusMessage = LastPrintedPath is null
+                ? "The patient report was produced."
+                : $"The patient report was written to {LastPrintedPath}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Prints the report of the patient's results.</summary>
+    /// <remarks>
+    /// The document carries the results of the whole order of the patient,
+    /// not only the selected test.
+    /// </remarks>
+    [RelayCommand]
+    private async Task PrintPatientReportAsync()
+    {
+        if (OrderId is null)
+        {
+            ErrorMessage = "Open the order of the patient first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var response = await _executor.SendAsync(new PrintPatientResultReportCommand(
+                OrderId.Value,
+                ReportCategory.Individual,
+                DestinationDirectory)).ConfigureAwait(true);
+
+            LastPrintedPath = ProducedDocumentPath(response);
+
+            StatusMessage = LastPrintedPath is null
+                ? "The report of the patient was produced."
+                : $"The report of the patient was written to {LastPrintedPath}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Prints the recorded history of the patient.</summary>
+    /// <remarks>
+    /// The document lists the visits the laboratory has recorded for the
+    /// patient, with their dates and their results.
+    /// </remarks>
+    [RelayCommand]
+    private async Task PrintPatientHistoryAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Open the patient first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            // The document covers every visit the laboratory holds for the
+            // patient, so the period runs from the beginning of the record to
+            // the present moment.
+            var response = await _executor.SendAsync(new ProducePatientHistoryReportCommand(
+                new DateTimeOffset(1900, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                DateTimeOffset.UtcNow,
+                new[] { PatientId.Value },
+                DestinationDirectory)).ConfigureAwait(true);
+
+            LastPrintedPath = ProducedDocumentPath(response);
+
+            StatusMessage = LastPrintedPath is null
+                ? "The history of the patient was produced."
+                : $"The history of the patient was written to {LastPrintedPath}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Issues the consolidated report of the period.
+    /// </summary>
+    /// <remarks>
+    /// The consolidated report of the period is the listing of every result
+    /// the laboratory produced in that period. It is a product of its own and
+    /// it keeps its own name: the report of one patient, which is built from
+    /// the tests the operator selected, is a different document.
+    /// </remarks>
+    [RelayCommand]
+    private async Task IssueConsolidatedReportAsync()
+    {
+        if (ConsolidatedFrom is null || ConsolidatedTo is null)
+        {
+            ErrorMessage = "Choose the period of the report first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DestinationDirectory))
+        {
+            ErrorMessage = "Choose a destination directory first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var report = await _executor.SendAsync(new ProduceConsolidatedReportCommand(
+                new DateTimeOffset(ConsolidatedFrom.Value),
+                new DateTimeOffset(ConsolidatedTo.Value),
+                DestinationDirectory)).ConfigureAwait(true);
+
+            LastPrintedPath = report.Document?.FullPath;
+
+            StatusMessage = LastPrintedPath is null
+                ? $"The consolidated report was produced for {report.OrderCount} order(s)."
+                : $"The consolidated report was written to {LastPrintedPath}.";
         }).ConfigureAwait(true);
     }
 
@@ -700,11 +1181,16 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         Tests.Clear();
         Cases.Clear();
+        PatientReportTests.Clear();
+        HistorySheets.Clear();
 
         OrderId = null;
         PatientId = null;
         SelectedPatient = null;
         SelectedTest = null;
+        SelectedReportCandidate = null;
+        SelectedReportEntry = null;
+        SelectedHistorySheet = null;
         AllocatedIdentifier = null;
 
         StatusMessage = "The panel was cleared.";
@@ -779,5 +1265,242 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         {
             SelectedTest = updated;
         }
+    }
+
+    /// <summary>
+    /// Reports the previous visit the operator selected by hand.
+    /// </summary>
+    /// <remarks>
+    /// The selection is made in the history list. The sheet that is selected
+    /// is the one the operator wants carried into the current report, and the
+    /// screen says which visit that is.
+    /// </remarks>
+    /// <param name="value">The selected history sheet.</param>
+    partial void OnSelectedHistorySheetChanged(PatientHistoryDto? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        StatusMessage = $"The previous visit of {value.RequestDate:yyyy-MM-dd} is selected.";
+    }
+
+    /// <summary>
+    /// Moves the selected entry of the report list by the given number of places.
+    /// </summary>
+    /// <param name="offset">The number of places the entry moves.</param>
+    private void MovePatientReportTest(int offset)
+    {
+        var entry = SelectedReportEntry;
+
+        if (entry is null)
+        {
+            ErrorMessage = "Select a test in the report first.";
+            return;
+        }
+
+        var index = PatientReportTests.IndexOf(entry);
+        var target = index + offset;
+
+        if (index < 0 || target < 0 || target >= PatientReportTests.Count)
+        {
+            ErrorMessage = offset < 0
+                ? "The test is already first in the report."
+                : "The test is already last in the report.";
+            return;
+        }
+
+        PatientReportTests.Move(index, target);
+
+        SelectedReportEntry = PatientReportTests[target];
+    }
+
+    /// <summary>
+    /// Replaces the row of the result sheet after the derivation panel wrote a
+    /// derived value into it.
+    /// </summary>
+    /// <param name="sender">The derivation panel.</param>
+    /// <param name="written">The result as it was written.</param>
+    private void OnDerivedValueWritten(object? sender, OrderTestDto written)
+    {
+        ReplaceTest(written);
+
+        if (SelectedTest is not null && SelectedTest.Id == written.Id)
+        {
+            ResultValue = written.ResultText;
+            ResultUnit = written.TestUnit;
+            ResultComment = written.Comment;
+        }
+    }
+
+    /// <summary>
+    /// Builds the request of the operation that issues the per-patient report.
+    /// </summary>
+    /// <remarks>
+    /// The operation belongs to the Application layer. It is addressed here by
+    /// its name and by the shape it is expected to have — the order, the
+    /// ordered list of the test codes and the destination directory — so that
+    /// the screen keeps one behaviour while the request contract of the
+    /// Application layer is still being settled.
+    /// </remarks>
+    /// <param name="orderId">The order the report belongs to.</param>
+    /// <param name="testCodes">The test codes of the report, in their order.</param>
+    /// <param name="destinationDirectory">The directory the document is written to.</param>
+    /// <returns>
+    /// The request that is sent to the Application layer, or
+    /// <see langword="null"/> when the operation is not available.
+    /// </returns>
+    private static object CreatePatientReportRequest(
+        Guid orderId,
+        IReadOnlyList<int> testCodes,
+        string destinationDirectory) =>
+        new ProducePatientReportCommand(
+            orderId,
+            testCodes,
+            ReportCategory.Individual,
+            destinationDirectory);
+
+    /// <summary>
+    /// Resolves the arguments of a constructor of the report operation.
+    /// </summary>
+    /// <param name="parameters">The parameters of the constructor.</param>
+    /// <param name="orderId">The order the report belongs to.</param>
+    /// <param name="testCodes">The test codes of the report, in their order.</param>
+    /// <param name="destinationDirectory">The directory the document is written to.</param>
+    /// <returns>The arguments, or <see langword="null"/> when the constructor cannot be satisfied.</returns>
+    private static object?[]? ResolveArguments(
+        ParameterInfo[] parameters,
+        Guid orderId,
+        IReadOnlyList<int> testCodes,
+        string destinationDirectory)
+    {
+        var arguments = new object?[parameters.Length];
+
+        for (var index = 0; index < parameters.Length; index++)
+        {
+            var parameter = parameters[index];
+
+            if (TryResolveArgument(parameter.Name, orderId, testCodes, destinationDirectory, out var value))
+            {
+                arguments[index] = value;
+                continue;
+            }
+
+            if (!parameter.HasDefaultValue)
+            {
+                return null;
+            }
+
+            arguments[index] = parameter.DefaultValue;
+        }
+
+        return arguments;
+    }
+
+    /// <summary>
+    /// Resolves the value of one parameter of the report operation.
+    /// </summary>
+    /// <param name="name">The name of the parameter.</param>
+    /// <param name="orderId">The order the report belongs to.</param>
+    /// <param name="testCodes">The test codes of the report, in their order.</param>
+    /// <param name="destinationDirectory">The directory the document is written to.</param>
+    /// <param name="value">The value of the parameter.</param>
+    /// <returns><see langword="true"/> when the parameter is one of the three the screen supplies.</returns>
+    private static bool TryResolveArgument(
+        string? name,
+        Guid orderId,
+        IReadOnlyList<int> testCodes,
+        string destinationDirectory,
+        out object? value)
+    {
+        switch (name)
+        {
+            case "OrderId":
+            case "Order":
+            case "PatientOrderId":
+                value = orderId;
+                return true;
+
+            case "TestCodes":
+            case "Codes":
+            case "Tests":
+            case "SelectedTestCodes":
+                value = testCodes;
+                return true;
+
+            case "DestinationDirectory":
+            case "Destination":
+            case "Directory":
+                value = destinationDirectory;
+                return true;
+
+            default:
+                value = null;
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Reads the path of the document a produced report carries.
+    /// </summary>
+    /// <param name="response">The response of the report operation.</param>
+    /// <returns>The path of the document, when the response carries one.</returns>
+    private static string? ProducedDocumentPath(object? response)
+    {
+        if (response is null)
+        {
+            return null;
+        }
+
+        var path = DocumentPath(response);
+
+        if (path is not null)
+        {
+            return path;
+        }
+
+        // The response may carry the rendered document in a property of its
+        // own rather than in the response itself.
+        foreach (var property in response.GetType().GetProperties())
+        {
+            if (!property.CanRead)
+            {
+                continue;
+            }
+
+            var value = property.GetValue(response);
+
+            if (value is null)
+            {
+                continue;
+            }
+
+            path = DocumentPath(value);
+
+            if (path is not null)
+            {
+                return path;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Reads the path of a rendered document.
+    /// </summary>
+    /// <param name="document">The rendered document.</param>
+    /// <returns>The path of the document, when it carries one.</returns>
+    private static string? DocumentPath(object document)
+    {
+        var property = document.GetType().GetProperty("FullPath");
+
+        if (property is null || !property.CanRead)
+        {
+            return null;
+        }
+
+        return property.GetValue(document) as string;
     }
 }

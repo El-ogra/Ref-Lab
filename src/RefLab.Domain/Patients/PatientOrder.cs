@@ -21,6 +21,19 @@ namespace RefLab.Domain.Patients;
 /// domain is <em>not established</em>, so this entity carries it as free text
 /// rather than as an invented enumeration.
 /// </para>
+/// <para>
+/// <b>Phase 3 schema note (P3-04) - the operator identifier is added in
+/// Phase 3, not in this phase.</b> The Phase 3 migration adds one nullable
+/// <c>int</c> column, <c>CreatedByOperatorId</c>, to the <c>PatientOrders</c>
+/// table. It carries the stable reference of the operator who registered the
+/// order. The order rows that already exist carry no operator identifier; the
+/// migration backfills them as unknown - a null identifier - and records that
+/// it did so.
+/// </para>
+/// <para>
+/// Until Phase 3 adds the column, the property is excluded from the Entity
+/// Framework Core model, so that this phase makes no schema change.
+/// </para>
 /// </remarks>
 public sealed class PatientOrder
 {
@@ -102,6 +115,17 @@ public sealed class PatientOrder
     /// <summary>The operator who registered the order.</summary>
     public string? CreatedBy { get; private set; }
 
+    /// <summary>
+    /// The identifier of the operator who registered the order.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the registering operator, stored beside the
+    /// readable name so that a rename cannot break the historical chain. The
+    /// column is added in Phase 3 (P3-04); the property is excluded from the
+    /// Entity Framework Core model until then.
+    /// </remarks>
+    public int? CreatedByOperatorId { get; private set; }
+
     /// <summary>The tests requested on this order.</summary>
     public IReadOnlyCollection<OrderTest> Tests => _tests;
 
@@ -120,7 +144,8 @@ public sealed class PatientOrder
         DateTimeOffset requestDate,
         string currencyCode,
         string createdBy,
-        OrderIdentifier? legacyIdentifier = null)
+        OrderIdentifier? legacyIdentifier = null,
+        int? createdByOperatorId = null)
     {
         if (string.IsNullOrWhiteSpace(currencyCode))
         {
@@ -139,6 +164,7 @@ public sealed class PatientOrder
             RequestDate = requestDate,
             CurrencyCode = currencyCode.Trim().ToUpperInvariant(),
             CreatedBy = createdBy.Trim(),
+            CreatedByOperatorId = createdByOperatorId,
             LegacyIdentifier = legacyIdentifier,
         };
     }

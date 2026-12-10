@@ -52,8 +52,9 @@ public sealed class EnterAdditionalResultHandler : IRequestHandler<EnterAddition
 
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
+        var operatorId = _currentUser.OperatorId;
 
-        orderTest.SetAdditionalResult(request.SlotIndex, request.Value, now, operatorName);
+        orderTest.SetAdditionalResult(request.SlotIndex, request.Value, now, operatorName, operatorId);
 
         _unitOfWork.Update(orderTest);
 

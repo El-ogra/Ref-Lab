@@ -24,6 +24,23 @@ namespace RefLab.Domain.Patients;
 /// Every one of those flags is preserved verbatim. The additional lifecycle
 /// state exposed by <see cref="State"/> is a projection, never a replacement.
 /// </para>
+/// <para>
+/// <b>Phase 3 schema note (P3-04) - the operator identifiers are added in
+/// Phase 3, not in this phase.</b> The Phase 3 migration adds five nullable
+/// <c>int</c> columns to the <c>OrderTests</c> table:
+/// <c>CreatedByOperatorId</c>, <c>EditedByOperatorId</c>,
+/// <c>PreviousUserOperatorId</c>, <c>PrintedByOperatorId</c> and
+/// <c>HandedOverByOperatorId</c>. They carry the stable reference of the
+/// operator of the matching audit name, so that a rename of the operator
+/// cannot break the historical chain. The order rows that already exist carry
+/// no operator identifier; the migration backfills them as unknown - a null
+/// identifier - and records that it did so, so that a backfilled row is never
+/// mistaken for an attribution that was actually made.
+/// </para>
+/// <para>
+/// Until Phase 3 adds the columns, the five properties are excluded from the
+/// Entity Framework Core model, so that this phase makes no schema change.
+/// </para>
 /// </remarks>
 public sealed class OrderTest
 {
@@ -156,11 +173,32 @@ public sealed class OrderTest
     /// <summary>The operator who created the order row.</summary>
     public string? CreatedBy { get; private set; }
 
+    /// <summary>
+    /// The identifier of the operator who created the order row.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the operator who created the row, stored
+    /// beside the readable name so that a rename cannot break the historical
+    /// chain. The column is added in Phase 3 (P3-04); the property is
+    /// excluded from the Entity Framework Core model until then.
+    /// </remarks>
+    public int? CreatedByOperatorId { get; private set; }
+
     /// <summary>The moment the order row was created.</summary>
     public DateTimeOffset? CreatedAt { get; private set; }
 
     /// <summary>The operator who last amended the order row.</summary>
     public string? EditedBy { get; private set; }
+
+    /// <summary>
+    /// The identifier of the operator who last amended the order row.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the amending operator. The column is added in
+    /// Phase 3 (P3-04); the property is excluded from the Entity Framework
+    /// Core model until then.
+    /// </remarks>
+    public int? EditedByOperatorId { get; private set; }
 
     /// <summary>The moment the order row was last amended.</summary>
     public DateTimeOffset? EditedAt { get; private set; }
@@ -168,11 +206,31 @@ public sealed class OrderTest
     /// <summary>Legacy <c>prevuser</c> — the operator before the last amendment.</summary>
     public string? PreviousUser { get; private set; }
 
+    /// <summary>
+    /// The identifier of the operator before the last amendment.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the previous operator. The column is added in
+    /// Phase 3 (P3-04); the property is excluded from the Entity Framework
+    /// Core model until then.
+    /// </remarks>
+    public int? PreviousUserOperatorId { get; private set; }
+
     /// <summary>Legacy <c>prevdate</c> — the moment before the last amendment.</summary>
     public DateTimeOffset? PreviousAt { get; private set; }
 
     /// <summary>Legacy <c>printuser</c> — the operator who printed the result.</summary>
     public string? PrintedBy { get; private set; }
+
+    /// <summary>
+    /// The identifier of the operator who printed the result.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the printing operator. The column is added in
+    /// Phase 3 (P3-04); the property is excluded from the Entity Framework
+    /// Core model until then.
+    /// </remarks>
+    public int? PrintedByOperatorId { get; private set; }
 
     /// <summary>Legacy <c>printdate</c> — the moment the result was printed.</summary>
     public DateTimeOffset? PrintedAt { get; private set; }
@@ -182,6 +240,16 @@ public sealed class OrderTest
 
     /// <summary>Legacy <c>taslimuser</c> — the operator who handed the result over.</summary>
     public string? HandedOverBy { get; private set; }
+
+    /// <summary>
+    /// The identifier of the operator who handed the result over.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the handing-over operator. The column is added
+    /// in Phase 3 (P3-04); the property is excluded from the Entity Framework
+    /// Core model until then.
+    /// </remarks>
+    public int? HandedOverByOperatorId { get; private set; }
 
     /// <summary>Legacy <c>taslimdate</c> — the moment the result was handed over.</summary>
     public DateTimeOffset? HandedOverAt { get; private set; }
@@ -259,7 +327,8 @@ public sealed class OrderTest
         DateTimeOffset requestDate,
         string createdBy,
         int arrangementNumber = 0,
-        int? mainTestCode = null)
+        int? mainTestCode = null,
+        int? createdByOperatorId = null)
     {
         if (orderId == Guid.Empty)
         {
@@ -292,6 +361,7 @@ public sealed class OrderTest
             ArrangementNumber = arrangementNumber,
             RequestDate = requestDate,
             CreatedBy = createdBy.Trim(),
+            CreatedByOperatorId = createdByOperatorId,
             CreatedAt = requestDate,
             AdditionalResults = new string?[4],
         };
@@ -304,7 +374,7 @@ public sealed class OrderTest
     /// The result has already been confirmed as reviewed.
     /// </exception>
     public void EnterResult(ResultValue result, DateTimeOffset at, string editedBy) =>
-        EnterResult(result, at, editedBy, null);
+        EnterResult(result, at, editedBy, null, null);
 
     /// <summary>
     /// Enters the result value, with the interpretation of a textual result.
@@ -323,7 +393,8 @@ public sealed class OrderTest
         ResultValue result,
         DateTimeOffset at,
         string editedBy,
-        ResultClassification? qualitativeClassification)
+        ResultClassification? qualitativeClassification,
+        int? editedByOperatorId = null)
     {
         ArgumentNullException.ThrowIfNull(result);
 
@@ -336,13 +407,26 @@ public sealed class OrderTest
         Result = result;
         QualitativeClassification = qualitativeClassification;
         IsResultFinished = true;
-        RecordAmendment(editedBy, at);
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
     /// <summary>
     /// Writes one of the additional result slots.
     /// </summary>
-    public void SetAdditionalResult(int slotIndex, string? value, DateTimeOffset at, string editedBy)
+    /// <param name="slotIndex">The slot to write, between 0 and 3.</param>
+    /// <param name="value">The value to write.</param>
+    /// <param name="at">When the value was written.</param>
+    /// <param name="editedBy">Who wrote it.</param>
+    /// <param name="editedByOperatorId">The identifier of the operator who wrote it.</param>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The slot is outside the range, or the result has already been released.
+    /// </exception>
+    public void SetAdditionalResult(
+        int slotIndex,
+        string? value,
+        DateTimeOffset at,
+        string editedBy,
+        int? editedByOperatorId = null)
     {
         if (slotIndex is < 0 or > 3)
         {
@@ -350,25 +434,89 @@ public sealed class OrderTest
                 "An additional result slot must be between 0 and 3.");
         }
 
+        RequireNotReleased();
+
         var slots = AdditionalResults.ToArray();
         slots[slotIndex] = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         AdditionalResults = slots;
 
-        RecordAmendment(editedBy, at);
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
     /// <summary>Attaches the frozen reference range to the order row.</summary>
+    /// <param name="snapshot">The reference range that was captured.</param>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released.
+    /// </exception>
+    /// <remarks>
+    /// The snapshot is frozen onto the row when the test is ordered, and it is
+    /// the range the printed report is classified against. A result that has
+    /// already been reviewed, printed or handed over may no longer be
+    /// reclassified against another range in place: the sanctioned refresh
+    /// path of Phase 2 (P2-08) must go through this mutator, so that it
+    /// satisfies this guard rather than bypassing it.
+    /// </remarks>
     public void AttachReferenceSnapshot(ReferenceSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+
+        RequireNotReleased();
+
         ReferenceSnapshot = snapshot;
+    }
+
+    /// <summary>
+    /// Attaches a freshly resolved reference range to the row through the
+    /// sanctioned refresh path.
+    /// </summary>
+    /// <param name="snapshot">The range that was resolved for the patient.</param>
+    /// <param name="at">When the refresh was performed.</param>
+    /// <param name="refreshedBy">Who performed the refresh.</param>
+    /// <param name="overrideReleasedResult">
+    /// Whether the operator explicitly accepts the reclassification of a
+    /// result that has already been released.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// The refresh <b>satisfies the release guard rather than stepping around
+    /// it</b>: a result that has been reviewed, printed or handed over keeps
+    /// the range it was reported against, and the guard refuses the refresh.
+    /// Only an explicit override, given by the operator and recorded in the
+    /// audit trail of the row, sets the refusal aside.
+    /// </para>
+    /// <para>
+    /// The guard itself is unchanged and still guards every other mutator of
+    /// the row. The refresh is not a way around it; it is the one path on
+    /// which the laboratory may, deliberately and on the record, move a
+    /// released result onto the range that applies now.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released and no override was given.
+    /// </exception>
+    public void AttachRefreshedReferenceSnapshot(
+        ReferenceSnapshot snapshot,
+        DateTimeOffset at,
+        string refreshedBy,
+        bool overrideReleasedResult)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        if (!overrideReleasedResult)
+        {
+            RequireNotReleased();
+        }
+
+        ReferenceSnapshot = snapshot;
+
+        RecordAmendment(refreshedBy, at);
     }
 
     /// <summary>
     /// Confirms the result as reviewed.
     /// </summary>
     /// <exception cref="InvalidPatientOrderException">No result has been entered yet.</exception>
-    public void ConfirmReviewed(DateTimeOffset at, string reviewedBy)
+    public void ConfirmReviewed(DateTimeOffset at, string reviewedBy, int? reviewedByOperatorId = null)
     {
         if (!IsResultFinished || Result is null)
         {
@@ -376,7 +524,7 @@ public sealed class OrderTest
         }
 
         IsResultReviewed = true;
-        RecordAmendment(reviewedBy, at);
+        RecordAmendment(reviewedBy, at, reviewedByOperatorId);
     }
 
     /// <summary>
@@ -385,12 +533,17 @@ public sealed class OrderTest
     /// <exception cref="ResultNotReviewedException">
     /// The result has not been confirmed as reviewed.
     /// </exception>
-    public void MarkPrinted(string printedBy, DateTimeOffset at, long printNumber)
+    public void MarkPrinted(
+        string printedBy,
+        DateTimeOffset at,
+        long printNumber,
+        int? printedByOperatorId = null)
     {
         RequireReviewed();
 
         IsResultPrinted = true;
         PrintedBy = printedBy.Trim();
+        PrintedByOperatorId = printedByOperatorId;
         PrintedAt = at;
         PrintNumber = printNumber;
     }
@@ -401,12 +554,13 @@ public sealed class OrderTest
     /// <exception cref="ResultNotReviewedException">
     /// The result has not been confirmed as reviewed.
     /// </exception>
-    public void MarkGiven(string handedOverBy, DateTimeOffset at)
+    public void MarkGiven(string handedOverBy, DateTimeOffset at, int? handedOverByOperatorId = null)
     {
         RequireReviewed();
 
         IsGiven = true;
         HandedOverBy = handedOverBy.Trim();
+        HandedOverByOperatorId = handedOverByOperatorId;
         HandedOverAt = at;
     }
 
@@ -423,34 +577,56 @@ public sealed class OrderTest
     }
 
     /// <summary>Sets the send-out destination and the send-out prices.</summary>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released.
+    /// </exception>
     public void ConfigureSendOut(string? otherLabName, decimal? outPrice, decimal? outPriceBeforeDiscount)
     {
+        RequireNotReleased();
+
         OtherLabName = string.IsNullOrWhiteSpace(otherLabName) ? null : otherLabName.Trim();
         OutPrice = outPrice;
         OutPriceBeforeDiscount = outPriceBeforeDiscount;
     }
 
     /// <summary>Sets the price charged for the test.</summary>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released.
+    /// </exception>
     public void SetPrice(Money price)
     {
         ArgumentNullException.ThrowIfNull(price);
+
+        RequireNotReleased();
+
         Price = price;
     }
 
     /// <summary>Sets the free-text result comment.</summary>
-    public void SetComment(string? comment, DateTimeOffset at, string editedBy)
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released.
+    /// </exception>
+    public void SetComment(string? comment, DateTimeOffset at, string editedBy, int? editedByOperatorId = null)
     {
+        RequireNotReleased();
+
         Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
-        RecordAmendment(editedBy, at);
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
     /// <summary>
     /// Records whether the specimen was taken outside the laboratory.
     /// </summary>
-    public void SetSampleTakenOutsideLab(bool takenOutsideLab, DateTimeOffset at, string editedBy)
+    public void SetSampleTakenOutsideLab(
+        bool takenOutsideLab,
+        DateTimeOffset at,
+        string editedBy,
+        int? editedByOperatorId = null)
     {
+        RequireNotReleased();
+
         SampleTakenOutsideLab = takenOutsideLab;
-        RecordAmendment(editedBy, at);
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
     /// <summary>Sets the denormalised reporting snapshots.</summary>
@@ -461,6 +637,8 @@ public sealed class OrderTest
         string? testUnit = null,
         string? logGroup = null)
     {
+        RequireNotReleased();
+
         TestName = Normalize(testName);
         TestAbbreviation = Normalize(testAbbreviation);
         HistoryName = Normalize(historyName);
@@ -469,8 +647,13 @@ public sealed class OrderTest
     }
 
     /// <summary>Sets the operational timing fields.</summary>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been released.
+    /// </exception>
     public void SetTiming(int? testTime, string? timeout, int? takeTime)
     {
+        RequireNotReleased();
+
         TestTime = testTime;
         Timeout = Normalize(timeout);
         TakeTime = takeTime;
@@ -488,11 +671,42 @@ public sealed class OrderTest
         }
     }
 
-    private void RecordAmendment(string editedBy, DateTimeOffset at)
+    /// <summary>
+    /// Throws when the result has already been released.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A result that has been reviewed, printed or handed over has been
+    /// reported to the patient. The read side of the lifecycle was protected
+    /// by <see cref="RequireReviewed"/>; this guard protects the write side,
+    /// so that a released result may no longer have its value, its unit, its
+    /// price, its state or its reference snapshot changed in place.
+    /// </para>
+    /// <para>
+    /// Every mutator of the row calls this guard, so that the rule cannot be
+    /// forgotten on one of them. The sanctioned amendment path of Phase 2
+    /// (P2-08) must satisfy this guard rather than bypass it.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The result has already been reviewed, printed or handed over.
+    /// </exception>
+    public void RequireNotReleased()
+    {
+        if (IsResultReviewed || IsResultPrinted || IsGiven)
+        {
+            throw new InvalidPatientOrderException(
+                $"Test {TestCode} has already been released and cannot be amended.");
+        }
+    }
+
+    private void RecordAmendment(string editedBy, DateTimeOffset at, int? editedByOperatorId = null)
     {
         PreviousUser = EditedBy;
+        PreviousUserOperatorId = EditedByOperatorId;
         PreviousAt = EditedAt;
         EditedBy = editedBy.Trim();
+        EditedByOperatorId = editedByOperatorId;
         EditedAt = at;
     }
 

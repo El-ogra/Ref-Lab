@@ -86,6 +86,39 @@ public sealed partial class ReceptionViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Loads the print audit trail of the case that is selected.
+    /// </summary>
+    /// <remarks>
+    /// The trail of a case is the trail of the documents issued for the
+    /// tests of that case, so it is loaded with the selection of the case.
+    /// </remarks>
+    partial void OnSelectedCaseChanged(CaseFollowUpDto? value)
+    {
+        if (value is null)
+        {
+            AuditTrail.Clear();
+
+            return;
+        }
+
+        _ = LoadAuditForCaseAsync(value);
+    }
+
+    private async Task LoadAuditForCaseAsync(CaseFollowUpDto followUp)
+    {
+        try
+        {
+            await LoadAuditAsync(followUp).ConfigureAwait(true);
+        }
+        catch (Exception exception)
+        {
+            // The load runs with the selection, outside a command, so its
+            // failure is reported rather than left unobserved.
+            ErrorMessage = RequestExecutor.Describe(exception);
+        }
+    }
+
+    /// <summary>
     /// Loads the print audit trail of the selected case.
     /// </summary>
     [RelayCommand]
@@ -103,19 +136,26 @@ public sealed partial class ReceptionViewModel : ViewModelBase
     {
         // The print audit trail is recorded against a test, so the trail of a
         // case is the trail of the tests the case carries.
+        //
+        // The trail is requested for the tests of the case one by one, and
+        // not as the laboratory-wide listing. Phase 1 gave the laboratory-wide
+        // read a permission, because it exposes the audit of every document
+        // the laboratory has issued; the reception desk reads the audit of
+        // the case in front of it, which is the clerk's own work.
         var order = await _executor.SendAsync(new GetPatientOrderQuery(followUp.OrderId));
-
-        var testIds = order.Tests.Select(test => test.Id).ToHashSet();
-
-        var audit = await _executor.SendAsync(new GetPrintAuditTrailQuery(
-            null,
-            PageRequest.First(200)));
 
         AuditTrail.Clear();
 
-        foreach (var record in audit.Items.Where(record => testIds.Contains(record.OrderTestId)))
+        foreach (var test in order.Tests)
         {
-            AuditTrail.Add(record);
+            var audit = await _executor.SendAsync(new GetPrintAuditTrailQuery(
+                test.Id,
+                PageRequest.First(50)));
+
+            foreach (var record in audit.Items)
+            {
+                AuditTrail.Add(record);
+            }
         }
     }
 }

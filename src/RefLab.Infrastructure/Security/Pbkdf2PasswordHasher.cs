@@ -27,6 +27,27 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
     private const int Iterations = 210_000;
     private const string Prefix = "pbkdf2$sha256";
 
+    /// <summary>
+    /// The salt of the dummy value that <see cref="VerifyDummy"/> verifies
+    /// against.
+    /// </summary>
+    /// <remarks>
+    /// The salt is drawn from the cryptographic random source when the type is
+    /// initialised. It is not a credential and it is not a password.
+    /// </remarks>
+    private static readonly byte[] DummySalt = RandomNumberGenerator.GetBytes(SaltSize);
+
+    /// <summary>
+    /// The dummy hash that <see cref="VerifyDummy"/> verifies against.
+    /// </summary>
+    /// <remarks>
+    /// It is derived from random bytes rather than from a password, so that no
+    /// credential of any kind is embedded in the source, and so that no
+    /// password can ever match it.
+    /// </remarks>
+    private static readonly byte[] DummyHash =
+        Derive(new byte[HashSize], DummySalt, Iterations, HashSize);
+
     /// <inheritdoc />
     public string Hash(string password)
     {
@@ -34,12 +55,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
 
-        var hash = Rfc2898DeriveBytes.Pbkdf2(
-            password,
-            salt,
-            Iterations,
-            HashAlgorithmName.SHA256,
-            HashSize);
+        var hash = Derive(password, salt, Iterations, HashSize);
 
         return $"{Prefix}${Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
     }
@@ -81,13 +97,33 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
             return false;
         }
 
-        var actual = Rfc2898DeriveBytes.Pbkdf2(
-            password,
-            salt,
-            iterations,
-            HashAlgorithmName.SHA256,
-            expected.Length);
+        var actual = Derive(password, salt, iterations, expected.Length);
 
         return CryptographicOperations.FixedTimeEquals(actual, expected);
     }
+
+    /// <inheritdoc />
+    public bool VerifyDummy(string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+
+        // The key derivation is performed with the same salt size, the same
+        // iteration count and the same output length as a real verification,
+        // so that the call costs what a real verification costs. The
+        // comparison is then made in constant time, exactly as it is in a
+        // real verification, and the result is discarded: the dummy hash was
+        // derived from random bytes, so no password can match it and the
+        // outcome of this call is always false.
+        var derived = Derive(password, DummySalt, Iterations, DummyHash.Length);
+
+        CryptographicOperations.FixedTimeEquals(derived, DummyHash);
+
+        return false;
+    }
+
+    private static byte[] Derive(string password, byte[] salt, int iterations, int length) =>
+        Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, length);
+
+    private static byte[] Derive(byte[] password, byte[] salt, int iterations, int length) =>
+        Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, length);
 }

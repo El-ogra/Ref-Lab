@@ -2,7 +2,9 @@ using System.Reflection;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
+using RefLab.Application.Security;
 
 namespace RefLab.Application;
 
@@ -31,6 +33,15 @@ public static class ApplicationServiceCollectionExtensions
         });
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+
+        // The sign-in throttle is held in the process: the laboratory is a
+        // single-workstation desktop application, and a persisted counter
+        // would belong to the Phase 3 schema set.
+        services.AddSingleton<ISignInThrottle>(provider => new InMemorySignInThrottle(
+            provider.GetRequiredService<IClock>(),
+            InMemorySignInThrottle.DefaultMaxFailedAttempts,
+            InMemorySignInThrottle.DefaultLockoutInterval,
+            Environment.MachineName));
 
         return services;
     }

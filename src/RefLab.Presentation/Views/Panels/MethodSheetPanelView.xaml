@@ -18,6 +18,15 @@
     <DockPanel Margin="6">
         <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.MethodSheet}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
 
+        <!-- The panel loads the method sheet of the test that is under entry
+             when the operator selects it, and can be reloaded from here. -->
+        <Button DockPanel.Dock="Top"
+                Content="{DynamicResource Command.Refresh}"
+                Style="{StaticResource ActionButtonStyle}"
+                Command="{Binding LoadCommand}"
+                CommandParameter="{Binding TestCode}"
+                HorizontalAlignment="Left" />
+
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{Binding MethodSheet.TestName}" Style="{StaticResource BaseTextStyle}" FontWeight="SemiBold" />
             <TextBlock Text="{Binding MethodSheet.Description}" Style="{StaticResource MutedTextStyle}" />

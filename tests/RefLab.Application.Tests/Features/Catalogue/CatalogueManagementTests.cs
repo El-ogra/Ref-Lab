@@ -200,6 +200,26 @@ public class UnitsAndAbbreviationsTests
     }
 
     [Fact]
+    public async Task The_text_of_the_abbreviation_is_amended()
+    {
+        using var host = new ApplicationTestHost();
+
+        await host.Sender.Send(
+            new ManageAbbreviationsCommand(5, "CBC", "Complete Blood Count"),
+            CancellationToken.None);
+
+        var amended = await host.Sender.Send(
+            new ManageAbbreviationsCommand(5, "CBC-DIFF", "Complete Blood Count"),
+            CancellationToken.None);
+
+        Assert.Equal("CBC-DIFF", amended.Text);
+
+        var stored = Assert.Single(host.Db.Items<Abbreviation>());
+
+        Assert.Equal("CBC-DIFF", stored.Text);
+    }
+
+    [Fact]
     public async Task The_clinical_sub_group_is_added_and_then_amended()
     {
         using var host = new ApplicationTestHost();

@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Logging.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
 using RefLab.Domain.Exceptions;
@@ -78,7 +79,9 @@ public class AuthorizationBehaviorTests
     public async Task A_request_without_the_permission_is_rejected()
     {
         var currentUser = new Tests.Fakes.FakeCurrentUser();
-        var behavior = new AuthorizationBehavior<ProtectedRequest, string>(currentUser);
+        var behavior = new AuthorizationBehavior<ProtectedRequest, string>(
+            currentUser,
+            NullLogger<AuthorizationBehavior<ProtectedRequest, string>>.Instance);
 
         var exception = await Assert.ThrowsAsync<ForbiddenException>(() =>
             behavior.Handle(new ProtectedRequest(), (_ => Task.FromResult("ok")), CancellationToken.None));
@@ -92,7 +95,9 @@ public class AuthorizationBehaviorTests
         var currentUser = new Tests.Fakes.FakeCurrentUser();
         currentUser.Permissions.Add(Permission.EnterResults);
 
-        var behavior = new AuthorizationBehavior<ProtectedRequest, string>(currentUser);
+        var behavior = new AuthorizationBehavior<ProtectedRequest, string>(
+            currentUser,
+            NullLogger<AuthorizationBehavior<ProtectedRequest, string>>.Instance);
 
         var response = await behavior.Handle(
             new ProtectedRequest(),
@@ -105,7 +110,9 @@ public class AuthorizationBehaviorTests
     [Fact]
     public async Task A_request_that_requires_no_permission_reaches_the_handler()
     {
-        var behavior = new AuthorizationBehavior<UnprotectedRequest, string>(new Tests.Fakes.FakeCurrentUser());
+        var behavior = new AuthorizationBehavior<UnprotectedRequest, string>(
+            new Tests.Fakes.FakeCurrentUser(),
+            NullLogger<AuthorizationBehavior<UnprotectedRequest, string>>.Instance);
 
         var response = await behavior.Handle(
             new UnprotectedRequest(),

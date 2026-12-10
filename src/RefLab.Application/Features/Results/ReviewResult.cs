@@ -47,7 +47,10 @@ public sealed class ReviewResultHandler : IRequestHandler<ReviewResultCommand, O
             .FirstOrDefault(candidate => candidate.Id == request.OrderTestId)
             ?? throw new NotFoundException(nameof(OrderTest), request.OrderTestId);
 
-        orderTest.ConfirmReviewed(_clock.UtcNow, _currentUser.OperatorName ?? "unknown");
+        orderTest.ConfirmReviewed(
+            _clock.UtcNow,
+            _currentUser.OperatorName ?? "unknown",
+            _currentUser.OperatorId);
 
         _unitOfWork.Update(orderTest);
 

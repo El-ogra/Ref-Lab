@@ -22,6 +22,17 @@ public sealed partial class MethodSheetPanelViewModel : ViewModelBase
     {
     }
 
+    /// <summary>
+    /// The test whose method sheet the panel is showing.
+    /// </summary>
+    /// <remarks>
+    /// The panel's own load command takes the test code as its parameter, and
+    /// the refresh control on the panel passes this value, so that the panel
+    /// can be reloaded without the screen having to drive it.
+    /// </remarks>
+    [ObservableProperty]
+    private int _testCode;
+
     /// <summary>The method sheet of the analyte under entry.</summary>
     [ObservableProperty]
     private MethodSheetDto? _methodSheet;
@@ -40,6 +51,8 @@ public sealed partial class MethodSheetPanelViewModel : ViewModelBase
         await RunAsync(async () =>
         {
             var sheet = await _executor.SendAsync(new GetMethodSheetQuery(testCode));
+
+            TestCode = testCode;
 
             MethodSheet = sheet;
 

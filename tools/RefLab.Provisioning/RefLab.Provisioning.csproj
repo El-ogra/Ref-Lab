@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RefLab.Provisioning</RootNamespace>
+    <AssemblyName>RefLab.Provisioning</AssemblyName>
+    <Description>Ref Lab — the owner-run provisioning of the operator accounts: it establishes the protected administrator account and reduces every other account to a normal user.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RefLab.Infrastructure\RefLab.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

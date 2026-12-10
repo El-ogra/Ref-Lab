@@ -76,11 +76,35 @@ public sealed class FakeCurrentUser : ICurrentUser
 /// </summary>
 public sealed class FakePasswordHasher : IPasswordHasher
 {
+    /// <summary>The number of verifications against a stored hash.</summary>
+    public int VerificationCount { get; private set; }
+
+    /// <summary>The number of dummy verifications performed.</summary>
+    /// <remarks>
+    /// The counter lets a test prove that the sign-in path verifies a hash
+    /// even when the operator does not exist, which is what makes the
+    /// refusals indistinguishable by their timing.
+    /// </remarks>
+    public int DummyVerificationCount { get; private set; }
+
     /// <inheritdoc />
     public string Hash(string password) => "hash:" + password;
 
     /// <inheritdoc />
-    public bool Verify(string password, string hash) => hash == "hash:" + password;
+    public bool Verify(string password, string hash)
+    {
+        VerificationCount++;
+
+        return hash == "hash:" + password;
+    }
+
+    /// <inheritdoc />
+    public bool VerifyDummy(string password)
+    {
+        DummyVerificationCount++;
+
+        return false;
+    }
 }
 
 /// <summary>

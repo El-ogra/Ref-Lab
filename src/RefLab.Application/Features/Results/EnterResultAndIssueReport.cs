@@ -116,21 +116,23 @@ public sealed class EnterResultAndIssueReportHandler
 
         var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
 
-        orderTest.EnterResult(ResultValue.Create(request.Value, request.Unit), now, operatorName);
+        var operatorId = _currentUser.OperatorId;
+
+        orderTest.EnterResult(ResultValue.Create(request.Value, request.Unit), now, operatorName, null, operatorId);
 
         if (!string.IsNullOrWhiteSpace(request.Comment))
         {
-            orderTest.SetComment(request.Comment, now, operatorName);
+            orderTest.SetComment(request.Comment, now, operatorName, operatorId);
         }
 
         if (request.SampleTakenOutsideLab.HasValue)
         {
-            orderTest.SetSampleTakenOutsideLab(request.SampleTakenOutsideLab.Value, now, operatorName);
+            orderTest.SetSampleTakenOutsideLab(request.SampleTakenOutsideLab.Value, now, operatorName, operatorId);
         }
 
         // The report of a result may only be issued once the result has been
         // confirmed as reviewed.
-        orderTest.ConfirmReviewed(now, operatorName);
+        orderTest.ConfirmReviewed(now, operatorName, operatorId);
 
         var document = _reportRenderer.RenderLaboratoryReport(
             LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now));
@@ -142,7 +144,7 @@ public sealed class EnterResultAndIssueReportHandler
             request.DestinationDirectory ?? string.Empty,
             cancellationToken);
 
-        orderTest.MarkPrinted(operatorName, now, sequenceNumber);
+        orderTest.MarkPrinted(operatorName, now, sequenceNumber, operatorId);
 
         var audit = PrintAudit.Create(
             orderTest.Id,

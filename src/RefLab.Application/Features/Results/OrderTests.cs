@@ -85,6 +85,7 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
 
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
+        var operatorId = _currentUser.OperatorId;
         var arrangement = order.Tests.Count;
 
         var created = new List<OrderTest>();
@@ -99,7 +100,8 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 now,
                 operatorName,
                 arrangement++,
-                request.GroupMembers?.TryGetValue(definition.Code, out var mainTestCode) == true ? mainTestCode : null);
+                request.GroupMembers?.TryGetValue(definition.Code, out var mainTestCode) == true ? mainTestCode : null,
+                operatorId);
 
             // The patient's age is passed exactly as it is recorded. A
             // patient whose age is unknown gets no age-scoped range rather

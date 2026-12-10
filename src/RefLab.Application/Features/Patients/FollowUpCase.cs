@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
 
 namespace RefLab.Application.Features.Patients;
@@ -11,7 +13,22 @@ namespace RefLab.Application.Features.Patients;
 /// <remarks>
 /// Legacy evidence: the vendor guide documents the capability of following up the recorded cases, amending them, entering the results and printing the reports.
 /// </remarks>
-public sealed record FollowUpCaseQuery(DateTimeOffset? From = null, DateTimeOffset? To = null, bool OpenOnly = false) : IRequest<IReadOnlyList<CaseFollowUpDto>>;
+public sealed record FollowUpCaseQuery(DateTimeOffset? From = null, DateTimeOffset? To = null, bool OpenOnly = false) : IRequest<IReadOnlyList<CaseFollowUpDto>>, IRequirePermission
+{
+    /// <summary>
+    /// The register is open to the lab operator and to the laboratory
+    /// administrator, so it is not restricted to the administrators.
+    /// </summary>
+    /// <remarks>
+    /// The reference places the follow-up register with the lab operator — it
+    /// is the register the bench works from — so it must not be closed to
+    /// them. It must, however, no longer be open to every signed-in operator:
+    /// <see cref="Permission.SearchPatients"/> is the permission that governs
+    /// the opening of a patient record, and the register reads the patient
+    /// records of the whole laboratory.
+    /// </remarks>
+    public Permission Permission => Permission.SearchPatients;
+}
 
 
 /// <summary>

@@ -97,6 +97,13 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<long>("Number")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("OperatorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OperatorName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -122,6 +129,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
 
                     b.HasIndex("OrderId");
 
@@ -151,7 +161,8 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TestSimpleName", "PriceListName");
+                    b.HasIndex("TestSimpleName", "PriceListName")
+                        .IsUnique();
 
                     b.ToTable("PriceLists", (string)null);
                 });
@@ -566,6 +577,26 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("ReferenceRanges", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.TestComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TestCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestCode");
+
+                    b.ToTable("TestComments", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.TestDefinition", b =>
                 {
                     b.Property<int>("Code")
@@ -773,6 +804,23 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("TestUnits", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.Configuration.LaboratorySequence", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<long>("LastValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("int");
+
+                    b.HasKey("Kind");
+
+                    b.ToTable("LaboratorySequences", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.Configuration.LaboratorySettings", b =>
                 {
                     b.Property<int>("Id")
@@ -811,6 +859,13 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
+                    b.Property<int>("FlagRenderingMode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FooterColour")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<string>("GlobalHeaderSecondaryText")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
@@ -818,6 +873,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<string>("GlobalHeaderText")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("HeaderColour")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<int>("HeadingMode")
                         .HasColumnType("int");
@@ -834,6 +893,22 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<string>("LabLogoPath")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("LaboratoryContact")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("LaboratoryName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("LaboratoryNameArabic")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("LaboratoryStrapline")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("LayoutText")
                         .HasMaxLength(2048)
@@ -1135,12 +1210,19 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("CreatedByOperatorId")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("EditedAt")
                         .HasColumnType("datetimeoffset");
@@ -1149,12 +1231,18 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int?>("EditedByOperatorId")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset?>("HandedOverAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("HandedOverBy")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("HandedOverByOperatorId")
+                        .HasColumnType("int");
 
                     b.Property<string>("HistoryName")
                         .HasMaxLength(128)
@@ -1210,6 +1298,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int?>("PreviousUserOperatorId")
+                        .HasColumnType("int");
+
                     b.Property<long?>("PrintNumber")
                         .HasColumnType("bigint");
 
@@ -1222,6 +1313,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<string>("PrintedBy")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("PrintedByOperatorId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("QualitativeClassification")
                         .HasColumnType("int");
@@ -1306,6 +1400,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("BirthDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConditionCode")
                         .HasMaxLength(16)
@@ -1394,9 +1492,16 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("CreatedByOperatorId")
+                        .HasColumnType("int");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()

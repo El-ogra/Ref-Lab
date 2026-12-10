@@ -95,6 +95,7 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
 
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
+        var operatorId = _currentUser.OperatorId;
 
         // The laboratory settings carry the branding of the printed document.
         var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
@@ -111,7 +112,7 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
             request.DestinationDirectory,
             cancellationToken);
 
-        orderTest.MarkPrinted(operatorName, now, sequenceNumber);
+        orderTest.MarkPrinted(operatorName, now, sequenceNumber, operatorId);
 
         var audit = PrintAudit.Create(
             orderTest.Id,

@@ -74,6 +74,16 @@ internal static class IdentityConfigurations
             builder.Property(settings => settings.ConnectionReceiptHeader).HasMaxLength(ColumnWidths.Note);
             builder.Property(settings => settings.ConnectionReceiptFooter).HasMaxLength(ColumnWidths.Note);
 
+            // The identity of the laboratory, and the appearance of the
+            // documents it prints. Phase 3 maps them; Phase 5 consumes them.
+            builder.Property(settings => settings.LaboratoryName).HasMaxLength(ColumnWidths.Name);
+            builder.Property(settings => settings.LaboratoryStrapline).HasMaxLength(ColumnWidths.Name);
+            builder.Property(settings => settings.LaboratoryNameArabic).HasMaxLength(ColumnWidths.Name);
+            builder.Property(settings => settings.LaboratoryContact).HasMaxLength(ColumnWidths.Description);
+            builder.Property(settings => settings.HeaderColour).HasMaxLength(ColumnWidths.Short);
+            builder.Property(settings => settings.FooterColour).HasMaxLength(ColumnWidths.Short);
+            builder.Property(settings => settings.FlagRenderingMode).IsRequired();
+
             builder.Property(settings => settings.LeftMargin).HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
             builder.Property(settings => settings.RightMargin).HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
             builder.Property(settings => settings.TopMargin).HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
@@ -86,6 +96,29 @@ internal static class IdentityConfigurations
                 .IsRequired();
 
             printers.Metadata.SetValueComparer(PersistenceComparers.PrinterRoleMap);
+        });
+    }
+
+    /// <summary>Maps the series the laboratory hands out its numbers from.</summary>
+    /// <remarks>
+    /// <para>
+    /// One row per series: the report numbers and the receipt numbers. The row
+    /// carries the last value the series handed out and the origin it started
+    /// from, so that the counter survives the restart of a workstation and two
+    /// workstations of the same laboratory share one series.
+    /// </para>
+    /// </remarks>
+    public static void ConfigureLaboratorySequence(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<LaboratorySequence>(builder =>
+        {
+            builder.ToTable("LaboratorySequences");
+            builder.HasKey(sequence => sequence.Kind);
+
+            builder.Property(sequence => sequence.Kind).HasMaxLength(ColumnWidths.Short).IsRequired();
+            builder.Property(sequence => sequence.Origin).IsRequired();
         });
     }
 }

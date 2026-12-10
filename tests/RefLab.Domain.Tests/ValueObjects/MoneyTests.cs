@@ -93,6 +93,12 @@ public class MoneyTests
     }
 
     [Fact]
+    public void Create_rejects_a_negative_amount()
+    {
+        Assert.Throws<InvalidPaymentException>(() => Money.Create(-0.01m, "EGP"));
+    }
+
+    [Fact]
     public void Zero_keeps_the_currency()
     {
         var zero = Money.Zero("EGP");

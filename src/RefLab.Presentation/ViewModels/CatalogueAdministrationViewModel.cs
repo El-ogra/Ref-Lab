@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
+using RefLab.Application.Features.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Presentation.Common;
 
@@ -12,10 +13,19 @@ namespace RefLab.Presentation.ViewModels;
 /// The view model of the catalogue administration workspace.
 /// </summary>
 /// <remarks>
-/// The workspace carries the five editors of the clinical knowledge that the
-/// reference product spread over five separate windows: the test definitions,
-/// the reference ranges, the units and the conversion factors, the
-/// abbreviations and the clinical sub-groups.
+/// <para>
+/// The workspace carries the editors of the clinical knowledge that the
+/// reference product spread over separate windows: the test definitions, the
+/// reference ranges, the units and the conversion factors, the abbreviations
+/// and the clinical sub-groups.
+/// </para>
+/// <para>
+/// It carries five further editors of the clinical knowledge the laboratory
+/// maintains for itself: the outcome vocabulary of its qualitative tests, the
+/// coagulation calibration of its own reagents, the way it obtains a
+/// haematocrit, the clinical rules the laboratory system knows about and the
+/// physiological conditions that qualify its reference ranges.
+/// </para>
 /// </remarks>
 public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 {
@@ -188,6 +198,164 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     /// <summary>The number of decimals of the unit the conversion ends at.</summary>
     [ObservableProperty]
     private int _newConversionToDecimals;
+
+    /// <summary>
+    /// The outcome vocabulary of the test whose outcomes are being maintained.
+    /// </summary>
+    public ObservableCollection<TestOutcomeDto> TestOutcomes { get; } = new();
+
+    /// <summary>The outcome highlighted in the vocabulary.</summary>
+    [ObservableProperty]
+    private TestOutcomeDto? _selectedOutcome;
+
+    /// <summary>The code of the test whose vocabulary is being maintained.</summary>
+    [ObservableProperty]
+    private int _outcomeTestCode;
+
+    /// <summary>The wording of the outcome being maintained.</summary>
+    [ObservableProperty]
+    private string _outcomeText = string.Empty;
+
+    /// <summary>The interpretation the laboratory assigns to the outcome.</summary>
+    [ObservableProperty]
+    private OutcomeClassification _outcomeClassification = OutcomeClassification.Unclassified;
+
+    /// <summary>The order the outcome is offered in.</summary>
+    [ObservableProperty]
+    private int _outcomeDisplayOrder;
+
+    /// <summary>The name of the person who approves the outcome.</summary>
+    [ObservableProperty]
+    private string? _outcomeApprovedBy;
+
+    /// <summary>
+    /// The interpretations the laboratory can assign to an outcome.
+    /// </summary>
+    /// <remarks>
+    /// The product never decides what a wording means, and it never limits the
+    /// laboratory to a fixed set of meanings either: the list is the domain's
+    /// own enumeration, and the laboratory chooses from it.
+    /// </remarks>
+    public IReadOnlyList<OutcomeClassification> OutcomeClassifications { get; } =
+        Enum.GetValues<OutcomeClassification>();
+
+    /// <summary>The coagulation configurations of the laboratory.</summary>
+    public ObservableCollection<CoagulationProfileDto> CoagulationProfiles { get; } = new();
+
+    /// <summary>The coagulation configuration highlighted in the listing.</summary>
+    [ObservableProperty]
+    private CoagulationProfileDto? _selectedCoagulationProfile;
+
+    /// <summary>The name of the coagulation configuration being composed.</summary>
+    [ObservableProperty]
+    private string _coagulationName = string.Empty;
+
+    /// <summary>The manufacturer of the measuring instrument.</summary>
+    [ObservableProperty]
+    private string? _coagulationInstrumentManufacturer;
+
+    /// <summary>The model of the measuring instrument.</summary>
+    [ObservableProperty]
+    private string? _coagulationInstrumentModel;
+
+    /// <summary>The manufacturer of the reagent.</summary>
+    [ObservableProperty]
+    private string? _coagulationReagentManufacturer;
+
+    /// <summary>The product name of the reagent.</summary>
+    [ObservableProperty]
+    private string? _coagulationReagentProduct;
+
+    /// <summary>The lot number of the reagent.</summary>
+    [ObservableProperty]
+    private string? _coagulationReagentLotNumber;
+
+    /// <summary>The sensitivity index of the reagent.</summary>
+    [ObservableProperty]
+    private decimal? _coagulationSensitivityIndex;
+
+    /// <summary>The mean normal prothrombin time.</summary>
+    [ObservableProperty]
+    private decimal? _coagulationMeanNormalProthrombinTime;
+
+    /// <summary>The unit the mean normal prothrombin time is expressed in.</summary>
+    [ObservableProperty]
+    private string? _coagulationMeanNormalProthrombinTimeUnit;
+
+    /// <summary>The measurement method the laboratory recorded.</summary>
+    [ObservableProperty]
+    private string? _coagulationMeasurementMethod;
+
+    /// <summary>The document the parameters were taken from.</summary>
+    [ObservableProperty]
+    private string? _coagulationSourceDocument;
+
+    /// <summary>The name of the person who approves the configuration.</summary>
+    [ObservableProperty]
+    private string? _coagulationApprovedBy;
+
+    /// <summary>The haematocrit configurations of the laboratory.</summary>
+    public ObservableCollection<HaematocritProfileDto> HaematocritProfiles { get; } = new();
+
+    /// <summary>The haematocrit configuration highlighted in the listing.</summary>
+    [ObservableProperty]
+    private HaematocritProfileDto? _selectedHaematocritProfile;
+
+    /// <summary>The name of the haematocrit configuration being composed.</summary>
+    [ObservableProperty]
+    private string _haematocritName = string.Empty;
+
+    /// <summary>The way the laboratory obtains the haematocrit.</summary>
+    [ObservableProperty]
+    private HaematocritMethodKind _haematocritMethod = HaematocritMethodKind.AnalyserReported;
+
+    /// <summary>The multiplier of the haemoglobin.</summary>
+    [ObservableProperty]
+    private decimal? _haematocritMultiplier;
+
+    /// <summary>The unit the multiplier is expressed in.</summary>
+    [ObservableProperty]
+    private string? _haematocritMultiplierUnit;
+
+    /// <summary>The document the configuration was taken from.</summary>
+    [ObservableProperty]
+    private string? _haematocritSourceDocument;
+
+    /// <summary>The name of the person who approves the configuration.</summary>
+    [ObservableProperty]
+    private string? _haematocritApprovedBy;
+
+    /// <summary>
+    /// The ways the laboratory can obtain a haematocrit.
+    /// </summary>
+    public IReadOnlyList<HaematocritMethodKind> HaematocritMethods { get; } =
+        Enum.GetValues<HaematocritMethodKind>();
+
+    /// <summary>The clinical rules the laboratory system knows about.</summary>
+    public ObservableCollection<ClinicalRuleDefinitionDto> ClinicalRuleDefinitions { get; } = new();
+
+    /// <summary>The physiological conditions of the laboratory's catalogue.</summary>
+    public ObservableCollection<PhysiologicalConditionDto> PhysiologicalConditions { get; } = new();
+
+    /// <summary>The physiological condition highlighted in the listing.</summary>
+    [ObservableProperty]
+    private PhysiologicalConditionDto? _selectedPhysiologicalCondition;
+
+    /// <summary>The code of the physiological condition being composed.</summary>
+    [ObservableProperty]
+    private string _newConditionCode = string.Empty;
+
+    /// <summary>The name of the physiological condition being composed.</summary>
+    [ObservableProperty]
+    private string _newConditionName = string.Empty;
+
+    /// <summary>Whether the composed condition may still be assigned.</summary>
+    [ObservableProperty]
+    private bool _newConditionIsActive = true;
+
+    /// <summary>The position of the composed condition in the laboratory's list.</summary>
+    [ObservableProperty]
+    private int _newConditionSortOrder;
 
     /// <summary>Reloads every listing of the workspace.</summary>
     [RelayCommand]
@@ -505,6 +673,543 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             StatusMessage = "The units were saved.";
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Adds an outcome to the vocabulary of the test.
+    /// </summary>
+    /// <remarks>
+    /// The operation adds the outcome the laboratory configured, and it amends
+    /// the outcome when the laboratory already uses that wording for that test:
+    /// the vocabulary of a test is keyed by its wording. The wording itself
+    /// never decides anything; the laboratory assigns the interpretation.
+    /// </remarks>
+    [RelayCommand]
+    private async Task AddOutcomeAsync()
+    {
+        if (OutcomeTestCode <= 0)
+        {
+            ErrorMessage = "A test code is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(OutcomeText))
+        {
+            ErrorMessage = "The wording of the outcome is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var vocabulary = await _executor.SendAsync(new ManageTestOutcomesCommand(
+                OutcomeTestCode,
+                OutcomeText,
+                OutcomeClassification,
+                OutcomeDisplayOrder));
+
+            ApplyOutcomeVocabulary(vocabulary);
+
+            StatusMessage = $"The outcome '{OutcomeText}' was saved for test {OutcomeTestCode}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Amends the highlighted outcome of the vocabulary.
+    /// </summary>
+    [RelayCommand]
+    private async Task AmendOutcomeAsync()
+    {
+        if (SelectedOutcome is null)
+        {
+            ErrorMessage = "Select an outcome first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var vocabulary = await _executor.SendAsync(new ManageTestOutcomesCommand(
+                OutcomeTestCode,
+                OutcomeText,
+                OutcomeClassification,
+                OutcomeDisplayOrder,
+                SelectedOutcome.Id));
+
+            ApplyOutcomeVocabulary(vocabulary);
+
+            StatusMessage = $"The outcome '{OutcomeText}' was amended.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Records the laboratory's approval of the highlighted outcome.
+    /// </summary>
+    /// <remarks>
+    /// An outcome that the laboratory has not approved is an outcome the
+    /// laboratory has not yet accepted, and the approval is what the laboratory
+    /// records when it accepts it. The name of the person who approves is the
+    /// laboratory's own.
+    /// </remarks>
+    [RelayCommand]
+    private async Task ApproveOutcomeAsync()
+    {
+        if (SelectedOutcome is null)
+        {
+            ErrorMessage = "Select an outcome first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(OutcomeApprovedBy))
+        {
+            ErrorMessage = "The name of the person who approves the outcome is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var vocabulary = await _executor.SendAsync(new ManageTestOutcomesCommand(
+                OutcomeTestCode,
+                null,
+                null,
+                null,
+                SelectedOutcome.Id,
+                true,
+                OutcomeApprovedBy));
+
+            ApplyOutcomeVocabulary(vocabulary);
+
+            StatusMessage = $"The outcome '{SelectedOutcome.OutcomeText}' was approved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Re-reads the outcome vocabulary of the test.
+    /// </summary>
+    /// <remarks>
+    /// The operation that maintains the vocabulary answers with the whole
+    /// vocabulary of the test, so the panel re-reads it through the operation
+    /// itself, addressed to the outcome the operator has highlighted.
+    /// </remarks>
+    [RelayCommand]
+    private async Task RefreshOutcomesAsync()
+    {
+        if (SelectedOutcome is null)
+        {
+            ErrorMessage = "Select an outcome first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var vocabulary = await _executor.SendAsync(new ManageTestOutcomesCommand(
+                OutcomeTestCode,
+                null,
+                null,
+                null,
+                SelectedOutcome.Id));
+
+            ApplyOutcomeVocabulary(vocabulary);
+
+            StatusMessage = $"The outcome vocabulary of test {OutcomeTestCode} was read.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Creates the coagulation configuration the laboratory composed.
+    /// </summary>
+    [RelayCommand]
+    private async Task AddCoagulationProfileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CoagulationName))
+        {
+            ErrorMessage = "The name of the coagulation configuration is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageCoagulationProfilesCommand(
+                CoagulationName,
+                CoagulationInstrumentManufacturer,
+                CoagulationInstrumentModel,
+                CoagulationReagentManufacturer,
+                CoagulationReagentProduct,
+                CoagulationReagentLotNumber,
+                CoagulationSensitivityIndex,
+                CoagulationMeanNormalProthrombinTime,
+                CoagulationMeanNormalProthrombinTimeUnit,
+                CoagulationMeasurementMethod,
+                CoagulationSourceDocument));
+
+            ApplyCoagulationProfiles(profiles.Profiles);
+
+            StatusMessage = $"The coagulation configuration '{CoagulationName}' was created.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Records the laboratory's approval of the highlighted coagulation
+    /// configuration.
+    /// </summary>
+    [RelayCommand]
+    private async Task ApproveCoagulationProfileAsync()
+    {
+        if (SelectedCoagulationProfile is null)
+        {
+            ErrorMessage = "Select a coagulation configuration first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(CoagulationApprovedBy))
+        {
+            ErrorMessage = "The name of the person who approves the configuration is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageCoagulationProfilesCommand(
+                ProfileId: SelectedCoagulationProfile.Id,
+                Approve: true,
+                ApprovedBy: CoagulationApprovedBy));
+
+            ApplyCoagulationProfiles(profiles.Profiles);
+
+            StatusMessage = $"The coagulation configuration '{SelectedCoagulationProfile.Name}' was approved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Re-reads the coagulation configurations of the laboratory.
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshCoagulationProfilesAsync()
+    {
+        if (SelectedCoagulationProfile is null)
+        {
+            ErrorMessage = "Select a coagulation configuration first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageCoagulationProfilesCommand(
+                ProfileId: SelectedCoagulationProfile.Id));
+
+            ApplyCoagulationProfiles(profiles.Profiles);
+
+            StatusMessage = $"{profiles.Profiles.Count} coagulation configuration(s).";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Creates the haematocrit configuration the laboratory composed.
+    /// </summary>
+    [RelayCommand]
+    private async Task AddHaematocritProfileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(HaematocritName))
+        {
+            ErrorMessage = "The name of the haematocrit configuration is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageHaematocritProfilesCommand(
+                HaematocritName,
+                HaematocritMethod,
+                HaematocritMultiplier,
+                HaematocritMultiplierUnit,
+                HaematocritSourceDocument));
+
+            ApplyHaematocritProfiles(profiles.Profiles);
+
+            StatusMessage = $"The haematocrit configuration '{HaematocritName}' was created.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Records the laboratory's approval of the highlighted haematocrit
+    /// configuration.
+    /// </summary>
+    [RelayCommand]
+    private async Task ApproveHaematocritProfileAsync()
+    {
+        if (SelectedHaematocritProfile is null)
+        {
+            ErrorMessage = "Select a haematocrit configuration first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(HaematocritApprovedBy))
+        {
+            ErrorMessage = "The name of the person who approves the configuration is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageHaematocritProfilesCommand(
+                ProfileId: SelectedHaematocritProfile.Id,
+                Approve: true,
+                ApprovedBy: HaematocritApprovedBy));
+
+            ApplyHaematocritProfiles(profiles.Profiles);
+
+            StatusMessage = $"The haematocrit configuration '{SelectedHaematocritProfile.Name}' was approved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Re-reads the haematocrit configurations of the laboratory.
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshHaematocritProfilesAsync()
+    {
+        if (SelectedHaematocritProfile is null)
+        {
+            ErrorMessage = "Select a haematocrit configuration first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var profiles = await _executor.SendAsync(new ManageHaematocritProfilesCommand(
+                ProfileId: SelectedHaematocritProfile.Id));
+
+            ApplyHaematocritProfiles(profiles.Profiles);
+
+            StatusMessage = $"{profiles.Profiles.Count} haematocrit configuration(s).";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Lists the clinical rules the laboratory system knows about.
+    /// </summary>
+    /// <remarks>
+    /// The catalogue of the clinical rules is a read-only registry: it states
+    /// which rules are defined and which the system applies, and it evaluates
+    /// nothing.
+    /// </remarks>
+    [RelayCommand]
+    private async Task LoadClinicalRuleDefinitionsAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var definitions = await _executor.SendAsync(new GetClinicalRuleDefinitionsQuery());
+
+            ClinicalRuleDefinitions.Clear();
+
+            foreach (var definition in definitions)
+            {
+                ClinicalRuleDefinitions.Add(definition);
+            }
+
+            StatusMessage = $"{definitions.Count} clinical rule(s).";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Lists the physiological conditions of the laboratory's catalogue.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadPhysiologicalConditionsAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var conditions = await _executor.SendAsync(new GetPhysiologicalConditionsQuery(true));
+
+            ApplyPhysiologicalConditions(conditions);
+
+            StatusMessage = $"{conditions.Count} physiological condition(s).";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Adds a physiological condition to the laboratory's catalogue.
+    /// </summary>
+    [RelayCommand]
+    private async Task CreatePhysiologicalConditionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewConditionCode))
+        {
+            ErrorMessage = "The code of the physiological condition is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewConditionName))
+        {
+            ErrorMessage = "The name of the physiological condition is required.";
+            return;
+        }
+
+        var code = NewConditionCode;
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new CreatePhysiologicalConditionCommand(
+                code,
+                NewConditionName,
+                NewConditionIsActive,
+                NewConditionSortOrder));
+
+            var conditions = await _executor.SendAsync(new GetPhysiologicalConditionsQuery(true));
+
+            ApplyPhysiologicalConditions(conditions);
+
+            NewConditionCode = string.Empty;
+            NewConditionName = string.Empty;
+            NewConditionSortOrder = 0;
+
+            StatusMessage = $"The physiological condition '{code}' was created.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Amends the highlighted physiological condition.
+    /// </summary>
+    /// <remarks>
+    /// The code of a condition is not amendable: reference ranges and patients
+    /// refer to a condition by its code, so changing the code would silently
+    /// detach them from it. A condition is retired by clearing its active flag.
+    /// </remarks>
+    [RelayCommand]
+    private async Task UpdatePhysiologicalConditionAsync()
+    {
+        if (SelectedPhysiologicalCondition is null)
+        {
+            ErrorMessage = "Select a physiological condition first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewConditionName))
+        {
+            ErrorMessage = "The name of the physiological condition is required.";
+            return;
+        }
+
+        var code = SelectedPhysiologicalCondition.Code;
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new UpdatePhysiologicalConditionCommand(
+                SelectedPhysiologicalCondition.Id,
+                NewConditionName,
+                NewConditionIsActive,
+                NewConditionSortOrder));
+
+            var conditions = await _executor.SendAsync(new GetPhysiologicalConditionsQuery(true));
+
+            ApplyPhysiologicalConditions(conditions);
+
+            StatusMessage = $"The physiological condition '{code}' was amended.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Replaces the listing of the outcome vocabulary with what the operation
+    /// returned.
+    /// </summary>
+    /// <param name="vocabulary">The vocabulary of the test.</param>
+    private void ApplyOutcomeVocabulary(TestOutcomeVocabularyDto vocabulary)
+    {
+        var selectedId = SelectedOutcome?.Id;
+
+        TestOutcomes.Clear();
+
+        foreach (var outcome in vocabulary.Outcomes)
+        {
+            TestOutcomes.Add(outcome);
+        }
+
+        // The outcome the operator had highlighted stays highlighted, so that a
+        // second amendment is made to the outcome the operator chose and not
+        // to the row that happens to take its place.
+        SelectedOutcome = selectedId.HasValue
+            ? TestOutcomes.FirstOrDefault(outcome => outcome.Id == selectedId.Value)
+            : null;
+    }
+
+    /// <summary>
+    /// Replaces the listing of the coagulation configurations.
+    /// </summary>
+    /// <param name="profiles">The configurations of the laboratory.</param>
+    private void ApplyCoagulationProfiles(IReadOnlyList<CoagulationProfileDto> profiles)
+    {
+        var selectedId = SelectedCoagulationProfile?.Id;
+
+        CoagulationProfiles.Clear();
+
+        foreach (var profile in profiles)
+        {
+            CoagulationProfiles.Add(profile);
+        }
+
+        SelectedCoagulationProfile = selectedId.HasValue
+            ? CoagulationProfiles.FirstOrDefault(profile => profile.Id == selectedId.Value)
+            : null;
+    }
+
+    /// <summary>
+    /// Replaces the listing of the haematocrit configurations.
+    /// </summary>
+    /// <param name="profiles">The configurations of the laboratory.</param>
+    private void ApplyHaematocritProfiles(IReadOnlyList<HaematocritProfileDto> profiles)
+    {
+        var selectedId = SelectedHaematocritProfile?.Id;
+
+        HaematocritProfiles.Clear();
+
+        foreach (var profile in profiles)
+        {
+            HaematocritProfiles.Add(profile);
+        }
+
+        SelectedHaematocritProfile = selectedId.HasValue
+            ? HaematocritProfiles.FirstOrDefault(profile => profile.Id == selectedId.Value)
+            : null;
+    }
+
+    /// <summary>
+    /// Replaces the listing of the physiological conditions.
+    /// </summary>
+    /// <param name="conditions">The conditions of the laboratory's catalogue.</param>
+    private void ApplyPhysiologicalConditions(IReadOnlyList<PhysiologicalConditionDto> conditions)
+    {
+        PhysiologicalConditions.Clear();
+
+        foreach (var condition in conditions)
+        {
+            PhysiologicalConditions.Add(condition);
+        }
+    }
+
+    /// <summary>
+    /// Carries the highlighted condition into the editor when the operator
+    /// chooses it.
+    /// </summary>
+    /// <param name="value">The highlighted condition.</param>
+    partial void OnSelectedPhysiologicalConditionChanged(PhysiologicalConditionDto? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        NewConditionName = value.DisplayName;
+        NewConditionIsActive = value.IsActive;
+        NewConditionSortOrder = value.SortOrder;
+    }
+
+    /// <summary>
+    /// Clears the vocabulary when the operator points the panel at another
+    /// test.
+    /// </summary>
+    /// <param name="value">The code of the test.</param>
+    partial void OnOutcomeTestCodeChanged(int value)
+    {
+        TestOutcomes.Clear();
+        SelectedOutcome = null;
     }
 
     private static void Replace<T>(ObservableCollection<T> collection, T value, Func<T, bool> predicate)

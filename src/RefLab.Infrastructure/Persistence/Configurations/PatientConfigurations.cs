@@ -55,6 +55,9 @@ internal static class PatientConfigurations
             builder.Property(patient => patient.Age)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
+            builder.Property<Guid>("ConcurrencyToken")
+                .IsConcurrencyToken();
+
             builder.HasIndex(patient => patient.Name);
         });
     }
@@ -85,6 +88,14 @@ internal static class PatientConfigurations
             builder.Property(order => order.AdditionalInfo2).HasMaxLength(ColumnWidths.Note);
             builder.Property(order => order.CreatedBy).HasMaxLength(ColumnWidths.Name);
 
+            // Phase 3 maps the identifier of the operator who registered the
+            // order. It is the stable reference of the audit trail, beside the
+            // readable name the order already carries.
+            builder.Property(order => order.CreatedByOperatorId);
+            builder.Property<Guid>("ConcurrencyToken")
+                .IsConcurrencyToken();
+
+
             builder.Property(order => order.Discount100)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
@@ -103,6 +114,13 @@ internal static class PatientConfigurations
 
             builder.HasIndex(order => order.PatientId);
             builder.HasIndex(order => order.RequestDate);
+
+            // The accession number identifies one visit and the barcode one
+            // specimen. Both are nullable, and SQL Server allows only one
+            // absent value in a unique index, so the unique indexes over
+            // them are created by the migration of Phase 3 over the rows that
+            // carry a value. The reconciliation report R04 and R05 show the
+            // owner which rows carry one, and which rows do not.
 
             builder.OwnsOne(order => order.LegacyIdentifier, identifier =>
                 identifier.ConfigureOrderIdentifier("LegacyIdentifier"));
@@ -151,6 +169,18 @@ internal static class PatientConfigurations
             builder.Property(test => test.PreviousUser).HasMaxLength(ColumnWidths.Name);
             builder.Property(test => test.PrintedBy).HasMaxLength(ColumnWidths.Name);
             builder.Property(test => test.HandedOverBy).HasMaxLength(ColumnWidths.Name);
+
+            // Phase 3 maps the identifiers of the operators of the audit
+            // trail. Each is the stable reference of the event, beside the
+            // readable name the entity already carries.
+            builder.Property(test => test.CreatedByOperatorId);
+            builder.Property(test => test.EditedByOperatorId);
+            builder.Property(test => test.PreviousUserOperatorId);
+            builder.Property(test => test.PrintedByOperatorId);
+            builder.Property(test => test.HandedOverByOperatorId);
+            builder.Property<Guid>("ConcurrencyToken")
+                .IsConcurrencyToken();
+
 
             builder.Property(test => test.OutPrice)
                 .HasPrecision(ColumnWidths.MoneyPrecision, ColumnWidths.MoneyScale);

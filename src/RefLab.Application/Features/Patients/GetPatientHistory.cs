@@ -2,6 +2,7 @@ using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Patients;
+using RefLab.Domain.ValueObjects;
 
 namespace RefLab.Application.Features.Patients;
 
@@ -29,8 +30,14 @@ public sealed class GetPatientHistoryHandler
         GetPatientHistoryQuery request,
         CancellationToken cancellationToken)
     {
+        // The patient is compared as the value object it is. The
+        // identifier of the patient is stored as a plain GUID, and the
+        // persistence engine compares the two converted values; comparing
+        // the unwrapped GUID is a form the provider cannot always translate.
+        var patientId = PatientId.From(request.PatientId);
+
         var sheets = _db.Set<PatientHistory>()
-            .Where(sheet => sheet.PatientId.Value == request.PatientId)
+            .Where(sheet => sheet.PatientId == patientId)
             .OrderBy(sheet => sheet.Selector)
             .Select(sheet => PatientHistoryDto.FromDomain(sheet))
             .ToArray();

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Features.Identity;
+using RefLab.Domain.Identity;
 using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation.ViewModels;
@@ -130,6 +131,37 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     public bool IsChangingOwnPassword =>
         SelectedOperator is not null && _session.CurrentOperatorId == SelectedOperator.Id;
 
+    /// <summary>
+    /// Whether the selected operator is a protected account.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory has one protected administrator account. No operator
+    /// action may rename it, deactivate it, demote it, replace its
+    /// permissions or reset its password, and the screen says so rather than
+    /// letting the administrator press a button that will be refused.
+    /// </remarks>
+    public bool IsSelectedOperatorProtected =>
+        SelectedOperator is not null && ProtectedAccountPolicy.IsProtectedName(SelectedOperator.Name);
+
+    /// <summary>
+    /// Whether the selected operator carries the administrator flag.
+    /// </summary>
+    /// <remarks>
+    /// An administrator holds every permission through that flag, so the
+    /// permission list on this screen is a display of the authority and not
+    /// the source of it.
+    /// </remarks>
+    public bool IsSelectedOperatorAdministrator =>
+        SelectedOperator?.IsAdministrator ?? false;
+
+    /// <summary>
+    /// Whether the permission list of the selected operator may be changed.
+    /// </summary>
+    public bool CanAssignPermissions =>
+        SelectedOperator is not null &&
+        !IsSelectedOperatorProtected &&
+        !IsSelectedOperatorAdministrator;
+
     /// <summary>Reloads the operators.</summary>
     [RelayCommand]
     private async Task LoadAsync()
@@ -206,6 +238,13 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
             return;
         }
 
+        if (IsSelectedOperatorProtected)
+        {
+            ErrorMessage =
+                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+            return;
+        }
+
         var operatorId = SelectedOperator.Id;
 
         await RunAsync(async () =>
@@ -214,7 +253,8 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 operatorId,
                 Name.Length == 0 ? SelectedOperator.Name : Name,
                 RoleCaption,
-                IsActive));
+                IsActive,
+                IsAdministrator));
 
             Replace(updated);
 
@@ -247,6 +287,20 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
         {
             ErrorMessage =
                 "No permission is selected. Use the clear-all operation to remove every permission.";
+            return;
+        }
+
+        if (IsSelectedOperatorProtected)
+        {
+            ErrorMessage =
+                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+            return;
+        }
+
+        if (IsSelectedOperatorAdministrator)
+        {
+            ErrorMessage =
+                "An administrator holds every permission through the administrator flag. Clear the flag instead of assigning permissions.";
             return;
         }
 
@@ -290,6 +344,20 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
             return;
         }
 
+        if (IsSelectedOperatorProtected)
+        {
+            ErrorMessage =
+                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+            return;
+        }
+
+        if (IsSelectedOperatorAdministrator)
+        {
+            ErrorMessage =
+                "An administrator holds every permission through the administrator flag. Clear the flag instead of removing permissions.";
+            return;
+        }
+
         var operatorId = SelectedOperator.Id;
         var operatorName = SelectedOperator.Name;
 
@@ -330,6 +398,13 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(NewPassword))
         {
             ErrorMessage = "The new password is required.";
+            return;
+        }
+
+        if (IsSelectedOperatorProtected)
+        {
+            ErrorMessage =
+                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
             return;
         }
 
@@ -381,17 +456,33 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     {
         LoadPermissionsFrom(value);
 
+        // The form shows the selected account, so that the administrator sees
+        // the state the laboratory actually holds and edits that state.
+        // The name of the account is loaded as well: pressing "add" with the
+        // name of an existing account is refused by the application layer,
+        // which reports that the name is taken.
+        Name = value?.Name ?? string.Empty;
+        RoleCaption = value?.RoleCaption;
+        IsActive = value?.IsActive ?? true;
+        IsAdministrator = value?.IsAdministrator ?? false;
+
         CurrentPassword = string.Empty;
         NewPassword = string.Empty;
         IsClearAllConfirmed = false;
 
         OnPropertyChanged(nameof(IsChangingOwnPassword));
+        OnPropertyChanged(nameof(IsSelectedOperatorProtected));
+        OnPropertyChanged(nameof(IsSelectedOperatorAdministrator));
+        OnPropertyChanged(nameof(CanAssignPermissions));
     }
 
     private void LoadPermissionsFrom(OperatorDto? @operator)
     {
+        // The screen shows the authority the product enforces, not only the
+        // grants the account carries explicitly: an administrator holds every
+        // permission through the administrator flag.
         var granted = new HashSet<string>(
-            @operator?.Permissions ?? Array.Empty<string>(),
+            @operator?.EffectivePermissions ?? Array.Empty<string>(),
             StringComparer.Ordinal);
 
         foreach (var choice in PermissionChoices)

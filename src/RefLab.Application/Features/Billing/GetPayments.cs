@@ -1,7 +1,9 @@
 using MediatR;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
 using RefLab.Domain.Billing;
+using RefLab.Domain.Identity;
 
 namespace RefLab.Application.Features.Billing;
 
@@ -9,10 +11,23 @@ namespace RefLab.Application.Features.Billing;
 /// Lists the payments received, optionally for one order or for one period.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Legacy evidence: the payment table records the order, the payment date, the type, the referring party, the analyte, the amount, the treating physician and the receipt number.
+/// </para>
+/// <para>
+/// The payments ledger is the laboratory's financial read. It belongs with the
+/// cash desk and the laboratory administrator, so the request carries the
+/// accounting permission and is refused to an operator who does not hold it.
+/// </para>
 /// </remarks>
-public sealed record GetPaymentsQuery(Guid? OrderId = null, DateTimeOffset? From = null, DateTimeOffset? To = null) : IRequest<IReadOnlyList<PaymentDto>>;
-
+public sealed record GetPaymentsQuery(
+    Guid? OrderId = null,
+    DateTimeOffset? From = null,
+    DateTimeOffset? To = null) : IRequest<IReadOnlyList<PaymentDto>>, IRequirePermission
+{
+    /// <inheritdoc />
+    public Permission Permission => Permission.ManageAccounting;
+}
 
 /// <summary>
 /// Handles the GetPayments use case.

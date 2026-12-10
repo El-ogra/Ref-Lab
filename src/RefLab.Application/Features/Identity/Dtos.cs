@@ -13,6 +13,24 @@ public sealed record OperatorDto(
     bool IsActive,
     IReadOnlyList<string> Permissions)
 {
+    /// <summary>
+    /// The permissions the operator actually holds once the session is
+    /// established.
+    /// </summary>
+    /// <remarks>
+    /// The owner approved OPT-A on 2026-12-10: an account flagged as an
+    /// administrator receives every permission when its session is established.
+    /// The grants the account carries explicitly are therefore not the whole
+    /// of its authority, and the screen that shows the authority of an
+    /// operator has to show this set rather than the explicit one.
+    /// </remarks>
+    public IReadOnlyList<string> EffectivePermissions =>
+        IsAdministrator
+            ? Enum.GetNames<Permission>()
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray()
+            : Permissions;
+
     /// <summary>Projects an operator onto its DTO.</summary>
     public static OperatorDto FromDomain(Operator @operator) =>
         new(

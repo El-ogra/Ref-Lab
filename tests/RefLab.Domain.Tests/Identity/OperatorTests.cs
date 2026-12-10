@@ -45,7 +45,7 @@ public class OperatorTests
 
         @operator.Grant(Permission.EnterResults);
 
-        Assert.True(@operator.Has(Permission.EnterResults));
+        Assert.Contains(Permission.EnterResults, @operator.Permissions);
         Assert.Contains(Permission.EnterResults, @operator.Permissions);
     }
 
@@ -57,17 +57,39 @@ public class OperatorTests
 
         @operator.Revoke(Permission.EnterResults);
 
-        Assert.False(@operator.Has(Permission.EnterResults));
+        Assert.DoesNotContain(Permission.EnterResults, @operator.Permissions);
     }
 
     [Fact]
-    public void An_administrator_holds_every_permission()
+    public void An_administrator_holds_administrative_authority_without_an_explicit_grant()
     {
         var @operator = CreateOperator();
         @operator.SetAdministrator(true);
 
-        Assert.True(@operator.Has(Permission.ManageOperators));
-        Assert.True(@operator.Has(Permission.ManageAccounting));
+        // The bypass is materialised in the session and not on the entity:
+        // the account carries no explicit grant and still administers the
+        // laboratory. The single administrator model of the product is the
+        // session's, and the entity states only the flag and the grants.
+        Assert.True(@operator.HoldsAdministrativeAuthority);
+        Assert.Empty(@operator.Permissions);
+    }
+
+    [Fact]
+    public void The_permission_that_administers_the_operators_is_administrative_authority()
+    {
+        var @operator = CreateOperator();
+        @operator.Grant(Permission.ManageOperators);
+
+        Assert.True(@operator.HoldsAdministrativeAuthority);
+    }
+
+    [Fact]
+    public void An_operator_without_the_administrator_flag_holds_no_administrative_authority()
+    {
+        var @operator = CreateOperator();
+        @operator.Grant(Permission.EnterResults);
+
+        Assert.False(@operator.HoldsAdministrativeAuthority);
     }
 
     [Fact]
@@ -75,7 +97,7 @@ public class OperatorTests
     {
         var @operator = CreateOperator();
 
-        Assert.False(@operator.Has(Permission.EnterResults));
+        Assert.DoesNotContain(Permission.EnterResults, @operator.Permissions);
         Assert.Empty(@operator.Permissions);
     }
 

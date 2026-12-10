@@ -34,6 +34,10 @@
                             <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding RoleCaption}" Width="140" />
                             <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding IsActive}" Width="70" />
+                            <!-- The administrator flag is shown in the register,
+                                 because it is the flag that grants the
+                                 authority and not the permission list. -->
+                            <DataGridTextColumn Header="{DynamicResource Field.IsAdministrator}" Binding="{Binding IsAdministrator}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -57,7 +61,11 @@
                     <!-- The ticks the administrator sees are exactly the
                          permissions that are sent: the command reads the
                          state of these items. -->
-                    <ItemsControl ItemsSource="{Binding PermissionChoices}">
+                    <!-- The authority of an administrator comes from the administrator
+                         flag, so the list is shown and not edited. The
+                         application refuses the assignment with a message
+                         that says so. -->
+                    <ItemsControl ItemsSource="{Binding PermissionChoices}" IsEnabled="{Binding CanAssignPermissions}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <CheckBox Style="{StaticResource LabCheckBoxStyle}"

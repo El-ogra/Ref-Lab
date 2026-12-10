@@ -51,6 +51,8 @@
     <sys:String x:Key="Panel.MethodSheet">Method sheet</sys:String>
     <sys:String x:Key="Panel.Derivation">Derivation</sys:String>
     <sys:String x:Key="Panel.EnterResult">Enter result</sys:String>
+    <sys:String x:Key="Panel.LaboratoryReport">Laboratory report</sys:String>
+    <sys:String x:Key="Panel.PatientHistory">Patient history</sys:String>
     <sys:String x:Key="Panel.Statistics.ByMonth">By month</sys:String>
     <sys:String x:Key="Panel.Statistics.BySex">By sex</sys:String>
     <sys:String x:Key="Panel.Statistics.BySubGroup">By sub-group</sys:String>
@@ -101,12 +103,19 @@
     <sys:String x:Key="Command.History">Patient history</sys:String>
     <sys:String x:Key="Command.FollowUpCase">Follow up cases</sys:String>
     <sys:String x:Key="Command.SendOut">Send-out</sys:String>
+    <sys:String x:Key="Command.EnterAndIssue">Enter result and issue report</sys:String>
+    <sys:String x:Key="Command.PrintIdCard">Print identity card</sys:String>
+    <sys:String x:Key="Command.RefreshReferenceRange">Refresh reference range</sys:String>
+    <sys:String x:Key="Command.IssuePatientReport">Issue patient report</sys:String>
+    <sys:String x:Key="Command.ConsolidatedReport">Consolidated report</sys:String>
+    <sys:String x:Key="Command.PrintWorkSheet">Print work sheet</sys:String>
 
     <!-- Column headers -->
     <sys:String x:Key="Column.TestName">Test Name</sys:String>
     <sys:String x:Key="Column.TestAbbreviation">Test Abbreviation</sys:String>
     <sys:String x:Key="Column.Result">Result</sys:String>
     <sys:String x:Key="Column.Status">Status</sys:String>
+    <sys:String x:Key="Column.Classification">Classification</sys:String>
     <sys:String x:Key="Column.Unit">Unit</sys:String>
     <sys:String x:Key="Column.LowOrHigh">L or H</sys:String>
     <sys:String x:Key="Column.NormalRange">Normal Ranges</sys:String>
@@ -129,6 +138,7 @@
     <sys:String x:Key="Column.Name">Name</sys:String>
     <sys:String x:Key="Column.Total">Total</sys:String>
     <sys:String x:Key="Column.Paid">Paid</sys:String>
+    <sys:String x:Key="Column.Discount">Discount</sys:String>
     <sys:String x:Key="Column.Currency">Currency</sys:String>
     <sys:String x:Key="Column.Operator">Operator</sys:String>
     <sys:String x:Key="Column.SequenceNumber">Sequence number</sys:String>
@@ -291,12 +301,17 @@
     <sys:String x:Key="Field.NormalProthrombinTime">Normal prothrombin time</sys:String>
     <sys:String x:Key="Field.ControlIndex">Control index</sys:String>
     <sys:String x:Key="Field.ControlTime">Control time</sys:String>
+    <sys:String x:Key="Field.NumeratorTestCode">Numerator test code</sys:String>
+    <sys:String x:Key="Field.DenominatorTestCode">Denominator test code</sys:String>
     <sys:String x:Key="Field.PicturePath">Picture file</sys:String>
     <sys:String x:Key="Field.PageNumber">Page</sys:String>
     <sys:String x:Key="Field.PageSize">Page size</sys:String>
+    <sys:String x:Key="Field.ReportTitle">Report title</sys:String>
 
     <sys:String x:Key="Panel.StockTake">Stock take</sys:String>
     <sys:String x:Key="Panel.StockTakeScope">Are the collections from the patients of the period only?</sys:String>
+    <sys:String x:Key="Panel.WorkSheets">Work sheets</sys:String>
+    <sys:String x:Key="Panel.Reports">Reports</sys:String>
 
     <!--
         The patient panel.
@@ -328,5 +343,31 @@
     <sys:String x:Key="PatientPanel.RequestedTests">Requested tests</sys:String>
     <sys:String x:Key="PatientPanel.ReferringParty">Referring party</sys:String>
     <sys:String x:Key="PatientPanel.Barcode">Barcode</sys:String>
+
+    <!--
+        The clinical-knowledge panels of the catalogue administration workspace.
+
+        The workspace carries the clinical knowledge the laboratory maintains
+        for itself: the outcome vocabulary of its qualitative tests, the
+        coagulation calibration of its own reagents, the way it obtains a
+        haematocrit, the clinical rules the laboratory system knows about and
+        the physiological conditions that qualify its reference ranges.
+
+        The wording of these labels is the wording the verified label source
+        records. Where it records no wording of its own for one of them, the
+        wording it does record for the same idea is carried instead: the
+        outcome vocabulary is the vocabulary of the results of a test, the
+        method is the way of working, the manufacturer is named and the
+        designation of a model or a product is a symbol.
+    -->
+    <sys:String x:Key="Panel.TestOutcomes">Test outcomes</sys:String>
+    <sys:String x:Key="Panel.PhysiologicalConditions">Physiological conditions</sys:String>
+    <sys:String x:Key="Field.Classification">Classification</sys:String>
+    <sys:String x:Key="Field.DisplayOrder">Display order</sys:String>
+    <sys:String x:Key="Field.Method">Method</sys:String>
+    <sys:String x:Key="Field.InstrumentManufacturer">Instrument manufacturer</sys:String>
+    <sys:String x:Key="Field.InstrumentModel">Instrument model</sys:String>
+    <sys:String x:Key="Field.ReagentManufacturer">Reagent manufacturer</sys:String>
+    <sys:String x:Key="Field.ReagentProduct">Reagent product</sys:String>
 
 </ResourceDictionary>

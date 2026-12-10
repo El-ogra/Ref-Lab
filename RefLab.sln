@@ -25,6 +25,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Integration.Tests", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Presentation.Tests", "tests\RefLab.Presentation.Tests\RefLab.Presentation.Tests.csproj", "{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Provisioning", "tools\RefLab.Provisioning\RefLab.Provisioning.csproj", "{49E9E44A-16E8-4ABE-A830-AC162A671641}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -143,6 +147,18 @@ Global
 		{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A}.Release|x64.Build.0 = Release|Any CPU
 		{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A}.Release|x86.ActiveCfg = Release|Any CPU
 		{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A}.Release|x86.Build.0 = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|x64.Build.0 = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Debug|x86.Build.0 = Debug|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|Any CPU.Build.0 = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|x64.ActiveCfg = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|x64.Build.0 = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|x86.ActiveCfg = Release|Any CPU
+		{49E9E44A-16E8-4ABE-A830-AC162A671641}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -157,11 +173,12 @@ Global
 		{D76DA085-E825-4BAD-8F90-18BA56C1B15A} = {9C1D5E80-7A43-4B2C-8E6D-3A9F7C5B2E02}
 		{167E3B02-2847-46E3-9B6A-E57634B1EF6B} = {9C1D5E80-7A43-4B2C-8E6D-3A9F7C5B2E02}
 		{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A} = {9C1D5E80-7A43-4B2C-8E6D-3A9F7C5B2E02}
-	EndGlobalSection
-	GlobalSection(StartupProject) = preSolution
-		{2A8C4F71-3B65-4D8E-9F10-5C2B7E4A1D05} = {2A8C4F71-3B65-4D8E-9F10-5C2B7E4A1D05}
+		{49E9E44A-16E8-4ABE-A830-AC162A671641} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6F3C1A20-9E4D-4C11-B7A2-1D9F5E3C8A01}
+	EndGlobalSection
+	GlobalSection(StartupProject) = preSolution
+		{2A8C4F71-3B65-4D8E-9F10-5C2B7E4A1D05} = {2A8C4F71-3B65-4D8E-9F10-5C2B7E4A1D05}
 	EndGlobalSection
 EndGlobal

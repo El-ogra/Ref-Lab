@@ -12,14 +12,9 @@ public sealed class AllocateOrderIdentifierValidator : AbstractValidator<Allocat
     /// <summary>Initialises a new validator.</summary>
     public AllocateOrderIdentifierValidator()
     {
-        RuleFor(request => request.PersonKey)
-            .NotEmpty()
-            .WithMessage("The person key is required.");
-
-        RuleFor(request => request.PersonKey)
-            .Length(2)
-            .WithMessage("The person key must be exactly 2 characters long.");
-
+        // The rules follow the positional order of the identifier: the
+        // leading segment occupies positions 1-2 and the person key positions
+        // 3-4, and the requests declare them in that order.
         RuleFor(request => request.LeadingSegment)
             .NotEmpty()
             .WithMessage("The leading segment is required.");
@@ -27,6 +22,14 @@ public sealed class AllocateOrderIdentifierValidator : AbstractValidator<Allocat
         RuleFor(request => request.LeadingSegment)
             .Length(2)
             .WithMessage("The leading segment must be exactly 2 characters long.");
+
+        RuleFor(request => request.PersonKey)
+            .NotEmpty()
+            .WithMessage("The person key is required.");
+
+        RuleFor(request => request.PersonKey)
+            .Length(2)
+            .WithMessage("The person key must be exactly 2 characters long.");
 
         RuleFor(request => request.MiddleSegment)
             .NotEmpty()
@@ -215,14 +218,9 @@ public sealed class AttachOrderIdentifierValidator : AbstractValidator<AttachOrd
             .NotEmpty()
             .WithMessage("The order identifier is required.");
 
-        RuleFor(request => request.PersonKey)
-            .NotEmpty()
-            .WithMessage("The person key is required.");
-
-        RuleFor(request => request.PersonKey)
-            .Length(2)
-            .WithMessage("The person key must be exactly 2 characters long.");
-
+        // The rules follow the positional order of the identifier: the
+        // leading segment occupies positions 1-2 and the person key positions
+        // 3-4, and the requests declare them in that order.
         RuleFor(request => request.LeadingSegment)
             .NotEmpty()
             .WithMessage("The leading segment is required.");
@@ -230,6 +228,14 @@ public sealed class AttachOrderIdentifierValidator : AbstractValidator<AttachOrd
         RuleFor(request => request.LeadingSegment)
             .Length(2)
             .WithMessage("The leading segment must be exactly 2 characters long.");
+
+        RuleFor(request => request.PersonKey)
+            .NotEmpty()
+            .WithMessage("The person key is required.");
+
+        RuleFor(request => request.PersonKey)
+            .Length(2)
+            .WithMessage("The person key must be exactly 2 characters long.");
 
         RuleFor(request => request.MiddleSegment)
             .NotEmpty()

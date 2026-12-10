@@ -50,10 +50,13 @@ public sealed class ManageUnitsAndConversionsHandler : IRequestHandler<ManageUni
 
             if (existingUnit is null)
             {
-                var nextUnitId = _db.Set<TestUnit>()
-                    .Select(unit => unit.Id)
-                    .DefaultIfEmpty(0)
-                    .Max() + 1;
+                // The allocation is expressed in a form every provider can
+                // translate: the maximum of a nullable projection is null for an
+                // empty table, and the default-if-empty form of LINQ is not
+                // translatable by Entity Framework Core.
+                var nextUnitId = (_db.Set<TestUnit>()
+                    .Select(unit => (int?)unit.Id)
+                    .Max() ?? 0) + 1;
 
                 _unitOfWork.Add(TestUnit.Create(nextUnitId, request.UnitName));
             }

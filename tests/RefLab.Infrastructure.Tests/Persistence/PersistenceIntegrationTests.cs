@@ -47,9 +47,9 @@ public class PersistenceIntegrationTests
         Assert.Equal("lab.tech", stored.Name);
         Assert.Equal("Technician", stored.RoleCaption);
         Assert.Equal("hash:Password2026!", stored.PasswordHash);
-        Assert.True(stored.Has(Permission.EnterResults));
-        Assert.True(stored.Has(Permission.ReviewResults));
-        Assert.False(stored.Has(Permission.PrintReports));
+        Assert.Contains(Permission.EnterResults, stored.Permissions);
+        Assert.Contains(Permission.ReviewResults, stored.Permissions);
+        Assert.DoesNotContain(Permission.PrintReports, stored.Permissions);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class PersistenceIntegrationTests
 
         var reloaded = await context.Operators.SingleAsync(candidate => candidate.Id == 1);
 
-        Assert.True(reloaded.Has(Permission.PrintReports));
+        Assert.Contains(Permission.PrintReports, reloaded.Permissions);
     }
 
     [Fact]

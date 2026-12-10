@@ -1,0 +1,93 @@
+<UserControl x:Class="RefLab.Presentation.Views.WorkSheetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:WorkSheetViewModel}"
+             mc:Ignorable="d"
+             FlowDirection="LeftToRight"
+             Background="{StaticResource SurfaceBrush}">
+
+    <!--
+        The work-sheet surface.
+
+        The surface is a tab of the accounting workspace and not a screen of
+        its own. It names the period the sheet covers, the scope of the sheet
+        — the patients to include, or the test to list — and the directory the
+        sheet is written to.
+    -->
+    <DockPanel Margin="6">
+        <TextBlock DockPanel.Dock="Top"
+                   Text="{DynamicResource Panel.WorkSheets}"
+                   Style="{StaticResource HeadingTextStyle}"
+                   HorizontalAlignment="Left" />
+
+        <!-- The period the sheet covers. -->
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" />
+                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                         Text="{Binding From, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" />
+                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                         Text="{Binding To, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The scope of the sheet. -->
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="{DynamicResource Field.PatientId}" Style="{StaticResource BaseTextStyle}" />
+            <TextBox Style="{StaticResource LabTextBoxStyle}"
+                     Text="{Binding PatientIdsInput, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="{DynamicResource Field.TestCode}" Style="{StaticResource BaseTextStyle}" />
+            <TextBox Style="{StaticResource LabTextBoxStyle}"
+                     Text="{Binding TestCodeInput, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="{DynamicResource Field.SubGroupCode}" Style="{StaticResource BaseTextStyle}" />
+            <TextBox Style="{StaticResource LabTextBoxStyle}"
+                     Text="{Binding SubGroupCodeInput, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="{DynamicResource Field.DestinationDirectory}" Style="{StaticResource BaseTextStyle}" />
+            <TextBox Style="{StaticResource LabTextBoxStyle}"
+                     Text="{Binding DestinationDirectory, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+
+        <!--
+            The laboratory's own work-sheet printing setting. It is read, not
+            written, and it is shown so that an operator who is refused a
+            work sheet can see why.
+        -->
+        <CheckBox DockPanel.Dock="Top"
+                  Style="{StaticResource LabCheckBoxStyle}"
+                  Content="{DynamicResource Field.IsWorkSheetPrinted}"
+                  IsChecked="{Binding IsWorkSheetPrinted}"
+                  IsEnabled="False" />
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+            <Button Content="{DynamicResource Command.PrintWorkSheet}"
+                    Style="{StaticResource ActionButtonStyle}"
+                    Command="{Binding PrintWorkSheetCommand}" />
+            <Button Content="{DynamicResource Column.Count}"
+                    Style="{StaticResource ActionButtonStyle}"
+                    Command="{Binding PrintPeriodCensusCommand}" />
+            <Button Content="{DynamicResource Command.Refresh}"
+                    Style="{StaticResource ActionButtonStyle}"
+                    Command="{Binding LoadCommand}" />
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Text="{DynamicResource Column.Count}" Style="{StaticResource BaseTextStyle}" />
+            <TextBlock Text="{Binding LastRowCount}" Style="{StaticResource BaseTextStyle}" />
+        </StackPanel>
+    </DockPanel>
+</UserControl>

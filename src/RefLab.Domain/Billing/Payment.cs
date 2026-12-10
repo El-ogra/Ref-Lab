@@ -7,11 +7,44 @@ namespace RefLab.Domain.Billing;
 /// A payment received against a patient order.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Legacy evidence: <c>payment</c> carries 10 columns — <c>patientid</c>,
 /// <c>paiddate</c>, <c>type</c>, <c>gehah</c>, <c>testsimp</c>, <c>money</c>,
 /// <c>mowzaf</c>, <c>editdate</c>, <c>comment</c> and <c>paymentnum</c>.
 /// The value domain of <c>type</c> is not established, so it is carried as the
 /// legacy integer code.
+/// </para>
+/// <para>
+/// <b>Phase 3 schema note (P3-04) — the operator columns are added in Phase 3,
+/// not in this phase.</b> The Phase 3 migration adds two nullable columns to
+/// the <c>Payments</c> table:
+/// </para>
+/// <list type="bullet">
+/// <item>
+/// <description>
+/// <c>Payments.OperatorId</c> — <c>int NULL</c>. The identifier of the
+/// operator who took the payment. It is the stable reference: a rename of the
+/// operator does not break the historical chain.
+/// </description>
+/// </item>
+/// <item>
+/// <description>
+/// <c>Payments.OperatorName</c> — <c>nvarchar(128) NULL</c>. The readable
+/// snapshot of the operator's name at the moment the payment was taken.
+/// </description>
+/// </item>
+/// </list>
+/// <para>
+/// The payments that already exist carry no operator. The migration backfills
+/// every existing row as an unknown operator — a null identifier and the name
+/// <c>unknown</c> — and it records in the migration that it did so, so that a
+/// backfilled row is never mistaken for an attribution that was actually made.
+/// </para>
+/// <para>
+/// Until Phase 3 adds the columns, both properties are excluded from the
+/// Entity Framework Core model, so that this phase makes no schema change and
+/// the model snapshot stays in step with the migration.
+/// </para>
 /// </remarks>
 public sealed class Payment
 {
@@ -55,9 +88,48 @@ public sealed class Payment
     /// <summary>Legacy <c>paymentnum</c> — the receipt sequence number.</summary>
     public long Number { get; private set; }
 
+    /// <summary>
+    /// The identifier of the operator who took the payment.
+    /// </summary>
+    /// <remarks>
+    /// The stable reference of the operator. It is stored beside the readable
+    /// name so that a later rename of the operator cannot break the historical
+    /// chain of the cash desk, and so that the <c>unknown</c> fallback of the
+    /// backfilled rows is never ambiguous.
+    /// <para>
+    /// The column is added in Phase 3 (P3-04); see the note on the type.
+    /// </para>
+    /// </remarks>
+    public int? OperatorId { get; private set; }
+
+    /// <summary>
+    /// The name of the operator who took the payment, as it was at the moment
+    /// the payment was taken.
+    /// </summary>
+    /// <remarks>
+    /// The readable snapshot of the operator, so that the payments ledger can
+    /// be read without joining the operator table.
+    /// <para>
+    /// The column is added in Phase 3 (P3-04); see the note on the type.
+    /// </para>
+    /// </remarks>
+    public string? OperatorName { get; private set; }
+
     /// <summary>Creates a payment.</summary>
+    /// <param name="orderId">The order the payment settles.</param>
+    /// <param name="paidDate">The moment the money was taken.</param>
+    /// <param name="amount">The amount received.</param>
+    /// <param name="number">The receipt sequence number.</param>
+    /// <param name="type">The legacy payment type code.</param>
+    /// <param name="referringPartyCode">The legacy referring party code.</param>
+    /// <param name="testSimpleName">The analyte the payment relates to.</param>
+    /// <param name="treatingPhysicianCode">The legacy treating physician code.</param>
+    /// <param name="legacyOrderIdentifier">The legacy composite order identifier.</param>
+    /// <param name="operatorId">The identifier of the operator who took the payment.</param>
+    /// <param name="operatorName">The name of the operator who took the payment.</param>
     /// <exception cref="InvalidPaymentException">
-    /// The order identity is empty or the amount is missing.
+    /// The order identity is empty, the amount is missing or the amount is
+    /// negative.
     /// </exception>
     public static Payment Create(
         Guid orderId,
@@ -68,7 +140,9 @@ public sealed class Payment
         string? referringPartyCode = null,
         string? testSimpleName = null,
         string? treatingPhysicianCode = null,
-        string? legacyOrderIdentifier = null)
+        string? legacyOrderIdentifier = null,
+        int? operatorId = null,
+        string? operatorName = null)
     {
         if (orderId == Guid.Empty)
         {
@@ -76,6 +150,15 @@ public sealed class Payment
         }
 
         ArgumentNullException.ThrowIfNull(amount);
+
+        // The value object already refuses a negative amount. The factory
+        // refuses it again, so that no payment can be created with a negative
+        // amount however the amount was built.
+        if (amount.Amount < 0m)
+        {
+            throw new InvalidPaymentException(
+                $"A payment cannot be negative. Received {amount.Amount}.");
+        }
 
         return new Payment
         {
@@ -90,12 +173,30 @@ public sealed class Payment
             TreatingPhysicianCode = Normalize(treatingPhysicianCode),
             RecordedAt = paidDate,
             Number = number,
+            OperatorId = operatorId,
+            OperatorName = Normalize(operatorName),
         };
     }
 
     /// <summary>Records the receipt comment.</summary>
     public void SetComment(string? comment) =>
         Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+
+    /// <summary>
+    /// Records the operator who took the payment.
+    /// </summary>
+    /// <remarks>
+    /// The identifier is the stable reference and the name is the readable
+    /// snapshot of the same operator, exactly as the rest of the laboratory
+    /// records an audit identity.
+    /// </remarks>
+    /// <param name="operatorId">The identifier of the operator.</param>
+    /// <param name="operatorName">The name of the operator.</param>
+    public void SetOperator(int? operatorId, string? operatorName)
+    {
+        OperatorId = operatorId;
+        OperatorName = Normalize(operatorName);
+    }
 
     private static string? Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

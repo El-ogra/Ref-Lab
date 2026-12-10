@@ -42,8 +42,14 @@ public class SignInHandlerTests
     {
         using var host = new ApplicationTestHost();
 
-        await Assert.ThrowsAsync<NotFoundException>(() =>
+        // The refusal of the sign-in is deliberately indistinguishable from
+        // every other refusal: the same exception and the same message, so
+        // that the screen cannot be used to discover which operator names
+        // exist.
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(() =>
             host.Sender.Send(new SignInCommand("nobody", "Password2026!"), CancellationToken.None));
+
+        Assert.Equal(SignInCommand.FailureMessage, exception.Message);
     }
 
     [Fact]
@@ -52,8 +58,10 @@ public class SignInHandlerTests
         using var host = new ApplicationTestHost();
         host.Db.Seed(TestData.CreateOperator());
 
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(() =>
             host.Sender.Send(new SignInCommand("lab.tech", "wrong-password"), CancellationToken.None));
+
+        Assert.Equal(SignInCommand.FailureMessage, exception.Message);
     }
 
     [Fact]
@@ -64,8 +72,10 @@ public class SignInHandlerTests
         @operator.SetActive(false);
         host.Db.Seed(@operator);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(() =>
             host.Sender.Send(new SignInCommand("lab.tech", "Password2026!"), CancellationToken.None));
+
+        Assert.Equal(SignInCommand.FailureMessage, exception.Message);
     }
 
     [Fact]

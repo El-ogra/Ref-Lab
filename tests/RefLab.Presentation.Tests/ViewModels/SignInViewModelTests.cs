@@ -95,6 +95,26 @@ public sealed class SignInViewModelTests
     }
 
     [Fact]
+    public async Task Every_refused_sign_in_shows_the_same_message()
+    {
+        var mediator = StubMediator.Immediate(_ =>
+            throw new Application.Common.ForbiddenException("an unknown operator"));
+
+        using var host = new PresentationTestHost(mediator);
+
+        var viewModel = host.SignIn;
+
+        viewModel.OperatorName = "p6.operator";
+        viewModel.Password = "wrong";
+
+        await viewModel.SignInCommand.ExecuteAsync(null);
+
+        // The screen shows one message for every failure, so that it cannot be
+        // used to discover which operator names exist.
+        Assert.Equal(SignInCommand.FailureMessage, viewModel.ErrorMessage);
+    }
+
+    [Fact]
     public async Task The_password_is_cleared_after_a_successful_sign_in()
     {
         var mediator = PresentationTestHost.SignInMediator();

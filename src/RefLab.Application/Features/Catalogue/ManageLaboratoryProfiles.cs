@@ -160,19 +160,28 @@ public sealed class ManageHaematocritProfilesHandler
                 throw new ConflictException(exception.Message);
             }
 
+            // A new configuration is added and never marked as modified:
+            // marking an added entity as modified turns the insert into an
+            // update against a row that was never written, and the save then
+            // fails with a concurrency error.
             _unitOfWork.Add(profile);
         }
-        else if (request.Approve == true)
+        else
         {
-            profile.Approve(
-                _clock.UtcNow,
-                request.ApprovedBy ?? throw new RequestValidationException(new[]
-                {
-                    "The name of the person who approves the configuration is required.",
-                }));
-        }
+            if (request.Approve == true)
+            {
+                profile.Approve(
+                    _clock.UtcNow,
+                    request.ApprovedBy ?? throw new RequestValidationException(new[]
+                    {
+                        "The name of the person who approves the configuration is required.",
+                    }));
+            }
 
-        _unitOfWork.Update(profile);
+            // An existing configuration is marked as modified and is never
+            // added, so that the two paths can never be taken together.
+            _unitOfWork.Update(profile);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -281,26 +290,35 @@ public sealed class ManageCoagulationProfilesHandler
                 throw new ConflictException(exception.Message);
             }
 
+            // A new configuration is added and never marked as modified:
+            // marking an added entity as modified turns the insert into an
+            // update against a row that was never written, and the save then
+            // fails with a concurrency error.
             _unitOfWork.Add(profile);
         }
-        else if (request.Approve == true)
+        else
         {
-            try
+            if (request.Approve == true)
             {
-                profile.Approve(
-                    _clock.UtcNow,
-                    request.ApprovedBy ?? throw new RequestValidationException(new[]
-                    {
-                        "The name of the person who approves the configuration is required.",
-                    }));
+                try
+                {
+                    profile.Approve(
+                        _clock.UtcNow,
+                        request.ApprovedBy ?? throw new RequestValidationException(new[]
+                        {
+                            "The name of the person who approves the configuration is required.",
+                        }));
+                }
+                catch (Domain.Exceptions.InvalidTestDefinitionException exception)
+                {
+                    throw new ConflictException(exception.Message);
+                }
             }
-            catch (Domain.Exceptions.InvalidTestDefinitionException exception)
-            {
-                throw new ConflictException(exception.Message);
-            }
-        }
 
-        _unitOfWork.Update(profile);
+            // An existing configuration is marked as modified and is never
+            // added, so that the two paths can never be taken together.
+            _unitOfWork.Update(profile);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

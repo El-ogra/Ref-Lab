@@ -18,7 +18,9 @@ public sealed record PaymentDto(
     string CurrencyCode,
     string? TreatingPhysicianCode,
     string? Comment,
-    long Number)
+    long Number,
+    int? OperatorId = null,
+    string? OperatorName = null)
 {
     /// <summary>Projects a payment onto its DTO.</summary>
     public static PaymentDto FromDomain(Payment payment) =>
@@ -34,7 +36,9 @@ public sealed record PaymentDto(
             payment.Amount.CurrencyCode,
             payment.TreatingPhysicianCode,
             payment.Comment,
-            payment.Number);
+            payment.Number,
+            payment.OperatorId,
+            payment.OperatorName);
 }
 
 /// <summary>

@@ -1,4 +1,5 @@
 using RefLab.Application.Common;
+using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Results;
 using RefLab.Application.Tests.Fakes;
@@ -400,6 +401,11 @@ public class HandOverResultsHandlerTests
         orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
         orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
 
+        // The account is settled at the hand-over. The order therefore
+        // carries the price of the visit, and the amount the command carries
+        // settles it exactly.
+        order.SetAmounts(Money.Create(150m, "EGP"), Money.Create(150m, "EGP"));
+
         host.Db.Seed(patient, order, orderTest);
 
         var result = await host.Sender.Send(
@@ -434,5 +440,128 @@ public class HandOverResultsHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             host.Sender.Send(new HandOverResultsCommand(order.Id), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_account_that_is_not_settled_cannot_be_handed_over()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(Money.Create(300m, "EGP"), Money.Create(300m, "EGP"));
+
+        host.Db.Seed(patient, order, orderTest);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() =>
+            host.Sender.Send(new HandOverResultsCommand(order.Id), CancellationToken.None));
+
+        // The operator is told what is still outstanding.
+        Assert.Contains("300", exception.Message, StringComparison.Ordinal);
+
+        Assert.Empty(host.Db.Items<Payment>());
+        Assert.False(order.IsComplete);
+        Assert.False(orderTest.IsGiven);
+    }
+
+    [Fact]
+    public async Task The_hand_over_with_the_exact_amount_settles_the_account()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(Money.Create(300m, "EGP"), Money.Create(300m, "EGP"));
+
+        host.Db.Seed(patient, order, orderTest);
+
+        var result = await host.Sender.Send(
+            new HandOverResultsCommand(order.Id, 300m),
+            CancellationToken.None);
+
+        Assert.True(result[0].IsGiven);
+        Assert.True(order.IsComplete);
+
+        var payment = Assert.Single(host.Db.Items<Payment>());
+
+        Assert.Equal(300m, payment.Amount.Amount);
+    }
+
+    [Fact]
+    public async Task The_hand_over_with_more_than_the_balance_is_refused()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(Money.Create(300m, "EGP"), Money.Create(300m, "EGP"));
+
+        host.Db.Seed(patient, order, orderTest);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            host.Sender.Send(new HandOverResultsCommand(order.Id, 350m), CancellationToken.None));
+
+        Assert.Empty(host.Db.Items<Payment>());
+        Assert.False(order.IsComplete);
+        Assert.False(orderTest.IsGiven);
+    }
+
+    [Fact]
+    public async Task An_order_that_is_already_paid_is_handed_over_without_an_amount()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(Money.Create(300m, "EGP"), Money.Create(300m, "EGP"));
+
+        host.Db.Seed(patient, order, orderTest);
+
+        await host.Sender.Send(new RecordPaymentCommand(order.Id, 300m), CancellationToken.None);
+
+        var result = await host.Sender.Send(
+            new HandOverResultsCommand(order.Id),
+            CancellationToken.None);
+
+        Assert.True(result[0].IsGiven);
+        Assert.True(order.IsComplete);
+        Assert.Single(host.Db.Items<Payment>());
+    }
+
+    [Fact]
+    public async Task The_hand_over_payment_records_the_operator_who_took_it()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var orderTest = TestData.CreateOrderTest(order);
+        orderTest.EnterResult(ResultValue.FromNumber(13.4m), DateTimeOffset.UtcNow, "lab.tech");
+        orderTest.ConfirmReviewed(DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(Money.Create(300m, "EGP"), Money.Create(300m, "EGP"));
+
+        host.Db.Seed(patient, order, orderTest);
+
+        host.User.OperatorId = 42;
+        host.User.OperatorName = "reception.desk";
+
+        await host.Sender.Send(new HandOverResultsCommand(order.Id, 300m), CancellationToken.None);
+
+        var payment = Assert.Single(host.Db.Items<Payment>());
+
+        Assert.Equal(42, payment.OperatorId);
+        Assert.Equal("reception.desk", payment.OperatorName);
     }
 }

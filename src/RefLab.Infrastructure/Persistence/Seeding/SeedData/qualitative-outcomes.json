@@ -1,0 +1,1331 @@
+{
+  "schemaVersion": 1,
+  "source": "Qualitative outcome vocabulary supplied by the project owner for decision DEC-21.10 (option OPT-B).",
+  "note": "Clinical content supplied by the project owner and carried forward verbatim. No outcome wording and no classification is invented, inferred or changed. The entries the owner marked as requiring laboratory or medical validation, and the entries the owner excluded as ambiguous, are not carried here; they are recorded as outstanding prerequisites in the phase completion record.",
+  "decision": "DEC-21.10 / OPT-B, approved by the project owner on 2026-12-10.",
+  "outcomes": [
+    {
+      "testCode": 28,
+      "testName": "Bence jones protein (Urine)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 69,
+      "testName": "Bilharzias Antigen (serum)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 78,
+      "testName": "(Rheumatoid Factor)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 81,
+      "testName": "Bilharzias Antigen (urine)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 82,
+      "testName": "Fasciola antibody",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 85,
+      "testName": "Monospot",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 86,
+      "testName": "(Venereal Diagnosis Research Laboratory)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 87,
+      "testName": "(Rapid Plasma Reagin)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 88,
+      "testName": "(Treponema Pallidum Hemaaglutination)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 89,
+      "testName": "Hydatid antibody",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 141,
+      "testName": "Chlamydia lgG",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 142,
+      "testName": "Chlamydia antigen",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 143,
+      "testName": "Paul Bunnel",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 147,
+      "testName": "H pylori Ag (Stool)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 200,
+      "testName": "HAV IgM antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 201,
+      "testName": "HAV IgG antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 202,
+      "testName": "(Hepatitis B Surface Antigen)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 203,
+      "testName": "HBs antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 204,
+      "testName": "HBe antigen",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 205,
+      "testName": "HBe antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 206,
+      "testName": "HBc IgM antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 207,
+      "testName": "HBc IgG antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 208,
+      "testName": "(Hepatitis C Virus Ab 3rd Generation Elisa)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 209,
+      "testName": "HCV lgM",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 210,
+      "testName": "HDV antibody  (total)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 211,
+      "testName": "HDV IgM",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 212,
+      "testName": "HDV IgG",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 213,
+      "testName": "HEV antibody IgG",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 214,
+      "testName": "HEV antibodies IgM",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 215,
+      "testName": "HCV IgG antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 216,
+      "testName": "HIV Antibody",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 217,
+      "testName": "Rota virus antigen detection",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 230,
+      "testName": "Occult Blood In Stool",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 280,
+      "testName": "(Pregnancy Qualitative in urine)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 281,
+      "testName": "(Pregnancy Qualitative in serum)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 376,
+      "testName": "Cannabinoids (Hashish, Banjo)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 377,
+      "testName": "Opitates (Heroin)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 378,
+      "testName": "Cocaine",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 379,
+      "testName": "Barbtiurates",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 380,
+      "testName": "(Valium)",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 381,
+      "testName": "Amphetamine",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 382,
+      "testName": "Tramadol",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 383,
+      "testName": "Ecstasy",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "NeedsReview",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 423,
+      "testName": "Sickle cell smear",
+      "outcomes": [
+        {
+          "text": "Negative",
+          "classification": "Normal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Positive",
+          "classification": "Abnormal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 450,
+      "testName": "(Hepatitis B Viral DNA by PCR Qualitative)",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 452,
+      "testName": "(Hepatitis C Viral by PCR Qualitative)",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 455,
+      "testName": "HCV in liver biopsy by (ISH)",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 456,
+      "testName": "(Cytomegalo Viral DNA by PCR)",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 457,
+      "testName": "HSV (I) DNA by PCR",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 458,
+      "testName": "HSV (II) DNA by PCR",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 459,
+      "testName": "HGV-RNA by PCR",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 460,
+      "testName": "HIV (Human Immunodeficiency Virus by PCR)",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 461,
+      "testName": "HIV by Western Blott",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "NeedsReview",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 462,
+      "testName": "TB - DNA by PCR",
+      "outcomes": [
+        {
+          "text": "Detected",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Not Detected",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 519,
+      "testName": "Anti SSB (La)",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 520,
+      "testName": "Anti Smith",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 521,
+      "testName": "Anti Centromere Antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 523,
+      "testName": "Anti-RNP",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 527,
+      "testName": "Anti Keratin Antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 528,
+      "testName": "Anti reticulin",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 529,
+      "testName": "Anti Sperm Antibodies",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 530,
+      "testName": "Anti Jo1",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    },
+    {
+      "testCode": 531,
+      "testName": "Islet cell anti body",
+      "outcomes": [
+        {
+          "text": "Reactive",
+          "classification": "Abnormal",
+          "displayOrder": 0
+        },
+        {
+          "text": "Non-Reactive",
+          "classification": "Normal",
+          "displayOrder": 1
+        },
+        {
+          "text": "Invalid",
+          "classification": "Invalid",
+          "displayOrder": 2
+        }
+      ]
+    }
+  ]
+}

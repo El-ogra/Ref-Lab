@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Features.Billing;
+using RefLab.Infrastructure.Billing;
 using RefLab.Infrastructure.Persistence;
 using RefLab.Infrastructure.Reports;
 using RefLab.Infrastructure.Security;
@@ -42,7 +44,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ICurrentUser>(provider => provider.GetRequiredService<SessionCurrentUser>());
         services.AddSingleton<IReportRenderer, QuestPdfReportRenderer>();
         services.AddSingleton<IPdfExporter, QuestPdfExporter>();
-        services.AddSingleton<IPrintSequenceGenerator, PrintSequenceGenerator>();
+        // The report sequence is allocated from the database, so the generator
+        // and the allocator are scoped with the context they write through.
+        services.AddScoped<DatabaseSequenceAllocator>();
+        services.AddScoped<IPrintSequenceGenerator, PrintSequenceGenerator>();
+        services.AddScoped<IPaymentNumberAllocator, DatabasePaymentNumberAllocator>();
 
         return services;
     }

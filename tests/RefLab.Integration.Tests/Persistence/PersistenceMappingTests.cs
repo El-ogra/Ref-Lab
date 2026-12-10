@@ -89,6 +89,8 @@ public sealed class PersistenceMappingTests : IClassFixture<IntegrationTestHostF
             typeof(AttendanceEntry),
             typeof(Farm),
             typeof(FarmTransaction),
+            typeof(LaboratorySequence),
+            typeof(TestComment),
         };
 
         var mapped = Host.Context.Model.GetEntityTypes()

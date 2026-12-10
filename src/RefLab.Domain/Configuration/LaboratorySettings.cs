@@ -95,7 +95,74 @@ public sealed class LaboratorySettings
     public bool IsWorkSheetPrinted { get; private set; } = true;
 
     /// <summary>The medical-history display mode.</summary>
+    /// <remarks>
+    /// <para>
+    /// The mode is the laboratory's own switch for the history of a patient:
+    /// the mode that shows the previous result of a repeated analyte, and any
+    /// other mode, which switches it off.
+    /// </para>
+    /// <para>
+    /// The legacy setting <c>SETTING.ini [setup] historytype</c> carried the
+    /// same switch, and its meaning was never established. The product
+    /// therefore defines it: the default mode shows the history, because the
+    /// reference system prints the previous result of a repeated test
+    /// automatically, and any other mode switches it off.
+    /// </para>
+    /// </remarks>
     public int HistoryDisplayMode { get; private set; }
+
+    /// <summary>The history display mode that shows the previous result.</summary>
+    public const int HistoryDisplayModeEnabled = 0;
+
+    /// <summary>
+    /// Whether the previous result of a repeated analyte is shown on the
+    /// printed report.
+    /// </summary>
+    public bool IsPreviousResultDisplayed => HistoryDisplayMode == HistoryDisplayModeEnabled;
+
+    /// <summary>The name the laboratory prints on its own documents.</summary>
+    /// <remarks>
+    /// <para>
+    /// The identity of the laboratory is its own: the reference system printed a
+    /// product identity on every document, and every laboratory that installs the
+    /// product must print its own name instead.
+    /// </para>
+    /// </remarks>
+    public string? LaboratoryName { get; private set; }
+
+    /// <summary>The strapline printed under the laboratory's name.</summary>
+    public string? LaboratoryStrapline { get; private set; }
+
+    /// <summary>The Arabic name of the laboratory.</summary>
+    public string? LaboratoryNameArabic { get; private set; }
+
+    /// <summary>The contact line of the laboratory, printed on the documents.</summary>
+    public string? LaboratoryContact { get; private set; }
+
+    /// <summary>The colour of the header band of the printed documents.</summary>
+    public string? HeaderColour { get; private set; }
+
+    /// <summary>The colour of the footer band of the printed documents.</summary>
+    public string? FooterColour { get; private set; }
+
+    /// <summary>How an abnormal result is marked on the printed report.</summary>
+    /// <remarks>
+    /// <para>
+    /// The reference system offered the marker as a letter, as a word or as a
+    /// symbol set, and the choice was the laboratory's. The product defines the
+    /// three modes; the setting chooses between them.
+    /// </para>
+    /// </remarks>
+    public int FlagRenderingMode { get; private set; }
+
+    /// <summary>The mode that prints the abnormality as a word.</summary>
+    public const int FlagRenderingWord = 0;
+
+    /// <summary>The mode that prints the abnormality as a letter.</summary>
+    public const int FlagRenderingLetter = 1;
+
+    /// <summary>The mode that prints the abnormality as a symbol.</summary>
+    public const int FlagRenderingSymbol = 2;
 
     /// <summary>The first global report header text.</summary>
     public string? GlobalHeaderText { get; private set; }
@@ -270,6 +337,41 @@ public sealed class LaboratorySettings
     /// <summary>Sets the footer text printed at the foot of every laboratory report.</summary>
     public void SetReportFooterText(string? reportFooterText) =>
         ReportFooterText = Normalize(reportFooterText);
+
+    /// <summary>Sets the identity the laboratory prints on its documents.</summary>
+    /// <param name="name">The name of the laboratory.</param>
+    /// <param name="strapline">The strapline under the name.</param>
+    /// <param name="nameArabic">The Arabic name of the laboratory.</param>
+    /// <param name="contact">The contact line.</param>
+    public void SetLaboratoryIdentity(
+        string? name,
+        string? strapline,
+        string? nameArabic,
+        string? contact)
+    {
+        LaboratoryName = Normalize(name);
+        LaboratoryStrapline = Normalize(strapline);
+        LaboratoryNameArabic = Normalize(nameArabic);
+        LaboratoryContact = Normalize(contact);
+    }
+
+    /// <summary>Sets the colour of the header band of the printed documents.</summary>
+    public void SetHeaderColour(string? colour) => HeaderColour = Normalize(colour);
+
+    /// <summary>Sets the colour of the footer band of the printed documents.</summary>
+    public void SetFooterColour(string? colour) => FooterColour = Normalize(colour);
+
+    /// <summary>Sets how an abnormal result is marked on the printed report.</summary>
+    /// <param name="mode">The rendering mode.</param>
+    public void SetFlagRenderingMode(int mode)
+    {
+        if (mode < FlagRenderingWord || mode > FlagRenderingSymbol)
+        {
+            throw new InvalidPatientOrderException("The flag rendering mode is not one the product knows.");
+        }
+
+        FlagRenderingMode = mode;
+    }
 
     /// <summary>Sets the layout text that accompanies the report body.</summary>
     public void SetLayoutText(string? layoutText) =>

@@ -41,6 +41,17 @@ public sealed record EnterDerivedRatioCommand(
     int RatioTestCode,
     string? Comment = null) : IRequest<OrderTestDto>, IRequirePermission
 {
+    /// <summary>
+    /// The comment that records an entry as a derived one.
+    /// </summary>
+    /// <remarks>
+    /// A derived value was computed from the two results already on the
+    /// order; it was never measured on the row it is filed on. The comment
+    /// says so, and it is printed with the result, so that the report cannot
+    /// be read as though the ratio had been measured.
+    /// </remarks>
+    public const string DerivedEntryComment = "Derived value";
+
     /// <inheritdoc />
     public Permission Permission => Permission.EnterResults;
 }
@@ -100,12 +111,18 @@ public sealed class EnterDerivedRatioHandler : IRequestHandler<EnterDerivedRatio
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
 
-        ratio.EnterResult(derived.ToResultValue(), now, operatorName);
+        var operatorId = _currentUser.OperatorId;
 
-        if (!string.IsNullOrWhiteSpace(request.Comment))
-        {
-            ratio.SetComment(request.Comment, now, operatorName);
-        }
+        ratio.EnterResult(derived.ToResultValue(), now, operatorName, null, operatorId);
+
+        // The entry is filed as a derived one. The value was computed from
+        // the two results already on the order and was never measured on this
+        // row, and the comment that says so is printed with the result.
+        var comment = string.IsNullOrWhiteSpace(request.Comment)
+            ? EnterDerivedRatioCommand.DerivedEntryComment
+            : $"{EnterDerivedRatioCommand.DerivedEntryComment} {request.Comment}";
+
+        ratio.SetComment(comment, now, operatorName, operatorId);
 
         _unitOfWork.Update(ratio);
 

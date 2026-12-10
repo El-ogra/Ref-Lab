@@ -40,9 +40,33 @@ public sealed class Money : IEquatable<Money>, IComparable<Money>
     /// <exception cref="InvalidMoneyException">
     /// The currency code is not three upper-case letters.
     /// </exception>
+    /// <exception cref="InvalidPaymentException">
+    /// The amount is negative.
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// A negative amount is refused at the point of creation: the laboratory
+    /// takes money, it never gives it back through the same value object, and a
+    /// negative amount would make every balance that is computed from it
+    /// meaningless.
+    /// </para>
+    /// <para>
+    /// The refusal is raised as <see cref="InvalidPaymentException"/> because
+    /// that is the existing free-message billing exception of the domain. The
+    /// money value object serves the billing path, and a dedicated exception
+    /// type would belong in the domain exception folder, which this change
+    /// does not touch.
+    /// </para>
+    /// </remarks>
     public static Money Create(decimal amount, string currencyCode)
     {
         ArgumentNullException.ThrowIfNull(currencyCode);
+
+        if (amount < 0m)
+        {
+            throw new InvalidPaymentException(
+                $"A monetary amount cannot be negative. Received {amount}.");
+        }
 
         var normalized = currencyCode.Trim().ToUpperInvariant();
 

@@ -244,6 +244,189 @@ public sealed class GetReferenceRangeForPatientValidator : AbstractValidator<Get
 }
 
 /// <summary>
+/// Validates the maintenance of the haematocrit configurations of the laboratory.
+/// </summary>
+/// <remarks>
+/// The rules cover what the request itself carries: the name and the method
+/// are required when a configuration is created, and the numeric parameters
+/// must be positive. The rule that ties the multiplier to the method belongs
+/// to the domain, and a laboratory that breaks it is told so by a conflict
+/// rather than by a validation failure.
+/// </remarks>
+public sealed class ManageHaematocritProfilesValidator
+    : AbstractValidator<ManageHaematocritProfilesCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public ManageHaematocritProfilesValidator()
+    {
+        RuleFor(request => request.Name)
+            .NotEmpty()
+            .When(request => !request.ProfileId.HasValue)
+            .WithMessage("The name of the haematocrit configuration is required.");
+
+        RuleFor(request => request.Name)
+            .MaximumLength(128)
+            .When(request => request.Name is not null)
+            .WithMessage("The name of the haematocrit configuration cannot be longer than 128 characters.");
+
+        RuleFor(request => request.Method)
+            .NotNull()
+            .When(request => !request.ProfileId.HasValue)
+            .WithMessage("The method of the haematocrit configuration is required.");
+
+        RuleFor(request => request.HaemoglobinMultiplier)
+            .GreaterThan(0m)
+            .When(request => request.HaemoglobinMultiplier.HasValue)
+            .WithMessage("The multiplier of the haemoglobin must be a positive number.");
+
+        RuleFor(request => request.MultiplierUnit)
+            .MaximumLength(16)
+            .When(request => request.MultiplierUnit is not null)
+            .WithMessage("The unit of the multiplier cannot be longer than 16 characters.");
+
+        RuleFor(request => request.SourceDocument)
+            .MaximumLength(512)
+            .When(request => request.SourceDocument is not null)
+            .WithMessage("The source document cannot be longer than 512 characters.");
+
+        RuleFor(request => request.ProfileId)
+            .GreaterThan(0)
+            .When(request => request.ProfileId.HasValue)
+            .WithMessage("The configuration identifier must be a positive integer.");
+
+        RuleFor(request => request.ApprovedBy)
+            .NotEmpty()
+            .When(request => request.Approve == true)
+            .WithMessage("The name of the person who approves the configuration is required.");
+    }
+}
+
+/// <summary>
+/// Validates the maintenance of the coagulation configurations of the laboratory.
+/// </summary>
+public sealed class ManageCoagulationProfilesValidator
+    : AbstractValidator<ManageCoagulationProfilesCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public ManageCoagulationProfilesValidator()
+    {
+        RuleFor(request => request.Name)
+            .NotEmpty()
+            .When(request => !request.ProfileId.HasValue)
+            .WithMessage("The name of the coagulation configuration is required.");
+
+        RuleFor(request => request.Name)
+            .MaximumLength(128)
+            .When(request => request.Name is not null)
+            .WithMessage("The name of the coagulation configuration cannot be longer than 128 characters.");
+
+        RuleFor(request => request.InstrumentManufacturer)
+            .MaximumLength(128)
+            .When(request => request.InstrumentManufacturer is not null)
+            .WithMessage("The manufacturer of the instrument cannot be longer than 128 characters.");
+
+        RuleFor(request => request.InstrumentModel)
+            .MaximumLength(128)
+            .When(request => request.InstrumentModel is not null)
+            .WithMessage("The model of the instrument cannot be longer than 128 characters.");
+
+        RuleFor(request => request.ReagentManufacturer)
+            .MaximumLength(128)
+            .When(request => request.ReagentManufacturer is not null)
+            .WithMessage("The manufacturer of the reagent cannot be longer than 128 characters.");
+
+        RuleFor(request => request.ReagentProduct)
+            .MaximumLength(128)
+            .When(request => request.ReagentProduct is not null)
+            .WithMessage("The product name of the reagent cannot be longer than 128 characters.");
+
+        RuleFor(request => request.ReagentLotNumber)
+            .MaximumLength(16)
+            .When(request => request.ReagentLotNumber is not null)
+            .WithMessage("The lot number of the reagent cannot be longer than 16 characters.");
+
+        RuleFor(request => request.InternationalSensitivityIndex)
+            .GreaterThan(0m)
+            .When(request => request.InternationalSensitivityIndex.HasValue)
+            .WithMessage("The sensitivity index must be a positive number.");
+
+        RuleFor(request => request.MeanNormalProthrombinTime)
+            .GreaterThan(0m)
+            .When(request => request.MeanNormalProthrombinTime.HasValue)
+            .WithMessage("The mean normal prothrombin time must be a positive number.");
+
+        RuleFor(request => request.MeanNormalProthrombinTimeUnit)
+            .MaximumLength(16)
+            .When(request => request.MeanNormalProthrombinTimeUnit is not null)
+            .WithMessage("The unit of the mean normal prothrombin time cannot be longer than 16 characters.");
+
+        RuleFor(request => request.MeasurementMethod)
+            .MaximumLength(128)
+            .When(request => request.MeasurementMethod is not null)
+            .WithMessage("The measurement method cannot be longer than 128 characters.");
+
+        RuleFor(request => request.SourceDocument)
+            .MaximumLength(512)
+            .When(request => request.SourceDocument is not null)
+            .WithMessage("The source document cannot be longer than 512 characters.");
+
+        RuleFor(request => request.ProfileId)
+            .GreaterThan(0)
+            .When(request => request.ProfileId.HasValue)
+            .WithMessage("The configuration identifier must be a positive integer.");
+
+        RuleFor(request => request.ApprovedBy)
+            .NotEmpty()
+            .When(request => request.Approve == true)
+            .WithMessage("The name of the person who approves the configuration is required.");
+    }
+}
+
+/// <summary>
+/// Validates the maintenance of the outcome vocabulary of a qualitative test.
+/// </summary>
+public sealed class ManageTestOutcomesValidator : AbstractValidator<ManageTestOutcomesCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public ManageTestOutcomesValidator()
+    {
+        RuleFor(request => request.TestCode)
+            .GreaterThan(0)
+            .WithMessage("The test code must be a positive integer.");
+
+        RuleFor(request => request.OutcomeText)
+            .NotEmpty()
+            .When(request => !request.OutcomeId.HasValue)
+            .WithMessage("The wording of the outcome is required.");
+
+        RuleFor(request => request.OutcomeText)
+            .MaximumLength(128)
+            .When(request => request.OutcomeText is not null)
+            .WithMessage("The wording of the outcome cannot be longer than 128 characters.");
+
+        RuleFor(request => request.Classification)
+            .IsInEnum()
+            .When(request => request.Classification.HasValue)
+            .WithMessage("The interpretation of the outcome is not known.");
+
+        RuleFor(request => request.DisplayOrder)
+            .GreaterThanOrEqualTo(0)
+            .When(request => request.DisplayOrder.HasValue)
+            .WithMessage("The position of the outcome cannot be negative.");
+
+        RuleFor(request => request.OutcomeId)
+            .GreaterThan(0)
+            .When(request => request.OutcomeId.HasValue)
+            .WithMessage("The outcome identifier must be a positive integer.");
+
+        RuleFor(request => request.ApprovedBy)
+            .NotEmpty()
+            .When(request => request.Approve == true)
+            .WithMessage("The name of the person who approves the outcome is required.");
+    }
+}
+
+/// <summary>
 /// Validates the creation of a clinical test group.
 /// </summary>
 public sealed class CreateTestGroupValidator : AbstractValidator<CreateTestGroupCommand>

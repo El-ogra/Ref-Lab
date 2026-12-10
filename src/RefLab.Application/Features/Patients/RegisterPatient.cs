@@ -102,7 +102,8 @@ public sealed class RegisterPatientHandler : IRequestHandler<RegisterPatientComm
             patient.Id,
             now,
             request.CurrencyCode,
-            _currentUser.OperatorName ?? "unknown");
+            _currentUser.OperatorName ?? "unknown",
+            createdByOperatorId: _currentUser.OperatorId);
 
         // The legacy accession number. It is issued once and never changes, so
         // it is attached to the order as it is captured. It is also the

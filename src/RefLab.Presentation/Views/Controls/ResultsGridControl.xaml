@@ -35,8 +35,11 @@
                                 ElementStyle="{StaticResource LabFlagCellStyle}" />
             <DataGridTextColumn Header="{DynamicResource Column.NormalRange}" Binding="{Binding NormalRangeText}" Width="150"
                                 ElementStyle="{StaticResource LabRangeCellStyle}" />
-            <DataGridTextColumn Header="{DynamicResource Column.Status}" Binding="{Binding ClassificationText}" Width="110" />
-            <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding State}" Width="90" />
+            <!-- The classification of the result, and the state of
+                 its lifecycle. The two were headed "Status" and "Name",
+                 which named neither of them. -->
+            <DataGridTextColumn Header="{DynamicResource Column.Classification}" Binding="{Binding ClassificationText}" Width="110" />
+            <DataGridTextColumn Header="{DynamicResource Column.State}" Binding="{Binding State}" Width="90" />
             <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Price}" Width="90" />
         </DataGrid.Columns>
     </DataGrid>

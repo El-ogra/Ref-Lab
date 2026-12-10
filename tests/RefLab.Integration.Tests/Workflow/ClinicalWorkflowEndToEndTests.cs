@@ -191,12 +191,15 @@ public sealed class ClinicalWorkflowEndToEndTests : IClassFixture<IntegrationTes
     [Fact]
     public async Task An_unknown_operator_is_refused_by_the_sign_in_use_case()
     {
-        var exception = await Assert.ThrowsAsync<NotFoundException>(
+        // The refusal of the sign-in is deliberately indistinguishable from
+        // every other refusal, so that the screen cannot be used to discover
+        // which operator names exist.
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(
             () => Host.Mediator.Send(new SignInCommand(
                 $"p6.absent.{SyntheticData.Unique()}",
                 SyntheticData.OperatorPassword)));
 
-        Assert.Equal("Operator", exception.EntityName);
+        Assert.Equal(SignInCommand.FailureMessage, exception.Message);
     }
 
     [Fact]
@@ -232,7 +235,9 @@ public sealed class ClinicalWorkflowEndToEndTests : IClassFixture<IntegrationTes
         var exception = await Assert.ThrowsAsync<ForbiddenException>(
             () => Host.Mediator.Send(new SignInCommand(name, SyntheticData.OperatorPassword)));
 
-        Assert.Contains("not active", exception.Message, StringComparison.OrdinalIgnoreCase);
+        // The inactive account is refused in the same way as an unknown
+        // operator and as a wrong password.
+        Assert.Equal(SignInCommand.FailureMessage, exception.Message);
     }
 
     [Fact]

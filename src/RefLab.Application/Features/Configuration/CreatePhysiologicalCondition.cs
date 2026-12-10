@@ -67,10 +67,13 @@ public sealed class CreatePhysiologicalConditionHandler
                 $"A physiological condition with the code '{code}' already exists.");
         }
 
-        var nextId = _db.Set<PhysiologicalCondition>()
-            .Select(condition => condition.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
+        // The allocation is expressed in a form every provider can
+        // translate: the maximum of a nullable projection is null for an
+        // empty table, and the default-if-empty form of LINQ is not
+        // translatable by Entity Framework Core.
+        var nextId = (_db.Set<PhysiologicalCondition>()
+            .Select(condition => (int?)condition.Id)
+            .Max() ?? 0) + 1;
 
         var condition = PhysiologicalCondition.Create(
             nextId,

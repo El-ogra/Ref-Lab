@@ -15,6 +15,11 @@ public class RecordPaymentHandlerTests
         using var host = new ApplicationTestHost();
         var patient = TestData.CreatePatient();
         var order = TestData.CreateOrder(patient);
+
+        // The order carries the price of the visit. A payment may not exceed
+        // what is due, so the order has to be priced before it is paid.
+        order.SetAmounts(Money.Create(150m, "EGP"), Money.Create(150m, "EGP"));
+
         host.Db.Seed(patient, order);
 
         var result = await host.Sender.Send(
@@ -34,6 +39,10 @@ public class RecordPaymentHandlerTests
         var patient = TestData.CreatePatient();
         var first = TestData.CreateOrder(patient);
         var second = TestData.CreateOrder(patient);
+
+        first.SetAmounts(Money.Create(150m, "EGP"), Money.Create(150m, "EGP"));
+        second.SetAmounts(Money.Create(200m, "EGP"), Money.Create(200m, "EGP"));
+
         host.Db.Seed(patient, first, second);
 
         var firstReceipt = await host.Sender.Send(
