@@ -28,7 +28,7 @@ namespace RefLab.Application.Features.Identity;
 /// <param name="NewPassword">The new password.</param>
 public sealed record ResetOperatorPasswordCommand(
     int OperatorId,
-    string NewPassword) : IRequest<NoResult>, IRequirePermission
+    string NewPassword) : IRequest<NoResult>, IRequirePermission, IRequireInternalAccess
 {
     /// <inheritdoc />
     public Permission Permission => Permission.ManageOperators;

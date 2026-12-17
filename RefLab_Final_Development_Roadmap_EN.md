@@ -1,31 +1,55 @@
 # RefLab — Final Development Roadmap
 
 **Document type:** The single authoritative development plan for all subsequent implementation work on RefLab.
-**Baseline commit:** `e9b996add357019ba50ab3f407d8159c2a22b041` — verified as HEAD of `origin/main` and as the latest commit in both the local and the remote repository.
+**Baseline commit:** `a825468d6b0886daff06994674389ef0186f83a0` — "Apply Phase 2 and Phase 3 implementations (RefLab_v02)" — verified as HEAD of `origin/main` and as the latest commit in both the local and the remote repository. The earlier commit `993e8d0` was **amended** by the owner to carry the hand-repair of the Phase 3 migrations and was force-pushed; that hash is no longer reachable from `origin/main`, and every statement in this document is made against `a825468`.
 **Companion document:** `RefLab_Engineering_Delivery_Protocol_EN.md` — governs *how* work is performed and delivered. This roadmap governs *what* is built and *in what order*.
-**Prepared by:** the assessment and planning agent. Read-only assessment; no implementation has begun.
+**Prepared by:** the planning agent, on a read-only review of the repository at the baseline commit. This document is a planning and governance artefact: it changes no code, applies no migration and touches no database.
+**Regenerated:** 2026-12-11 at the request of the project owner. **Third pass, same day:** Phases 4, 5 and 6 were delivered together in the archive RefLab_v03.zip; this revision records their completion, the three migrations they generated, the four decisions that were taken autonomously, and the instruments they added. First pass: the three delivered phases, the two defects corrected by hand, the defect found in the Phase 3 migration set, and the final unified-deployment phase. **Second pass, same day:** the owner repaired the Phase 3 migration set by hand and applied it, so this revision records **F-56 as closed**, **P3-06 as complete**, and Phase 3 as fully complete in both source and applied schema. Nothing else in the programme has changed.
 
 ---
 
 ## 1. Executive Summary
 
-RefLab at the baseline commit is a **clinically well-modelled laboratory information system whose operator-facing product is materially behind its own domain**. The domain rules are correct, in several respects safer than the reference system they were derived from; the persistence model is coherent; the security primitives are sound; the build is warning-free and 902 tests pass. What is missing is the layer between the domain and the operator: screens that render without working, completed operations with no control to invoke them, a commercial price rule that is maintained but never applied, and a report whose identity, paper size and currency are configured and then ignored.
+RefLab at the baseline commit is a **clinically well-modelled laboratory information system whose operator-facing product is materially behind its own domain**. The domain rules are correct, in several respects safer than the reference system they were derived from; the persistence model is coherent; the security primitives are sound; the build is warning-free and 1,138 tests pass. What is missing is the layer between the domain and the operator: screens that render without working, completed operations with no control to invoke them, a commercial price rule that is maintained but never applied, and a report whose identity, paper size and currency are configured and then ignored.
 
 The development objective of this programme is therefore **not** to add new clinical capability, and **not** to modernise the code. It is to close the gap between the intended behaviour of the reference laboratory system — as specified by the three supplied English reference documents — and the behaviour RefLab actually delivers at the baseline commit.
 
-### 1.1 The five findings that determine the programme
+### 1.1 The findings that determine the remaining programme
 
-1. **One of the fourteen screens is inert.** `ReceptionView` declares only a parameterless constructor and never assigns a `DataContext`. Every sibling screen injects its view model. The consequence is that the reception desk — the screen a laboratory's day begins at — renders with empty grids and a Refresh button bound to a null command, and the print-audit trail is never displayed. The fix is one constructor and one assignment. The view model itself is complete and correct; only the wiring is missing. *(§7.1, F-01)*
-2. **A quarter of the implemented capability cannot be invoked.** Twenty of the eighty-five application command and query types are referenced by no file in the presentation layer, and only two of the ten document-producing handlers can be reached from a screen. This includes the patient invoice, the identity card, the empty report, the consolidated report, both work-sheet generators, the clinical-knowledge administration, the patient history, the reference-value refresh, the derived-value write-back and the combined enter-and-issue workflow added in the immediately preceding commit. *(§7.2, F-04 to F-06)*
-3. **The commercial price rule does not exist in practice.** The price list is created, maintained and printed, and is then ignored at the moment an order is priced: every ordered test is priced from the catalogue's patient price. A laboratory that believes its negotiated prices are controlling its billing is wrong. *(§7.3, F-09)*
-4. **The report pipeline is configured and then overridden.** Sixteen laboratory settings are editable and persisted and are read by nothing: the paper size is hard-coded A4, the margins are hard-coded, the configured footer is overwritten by a literal, the laboratory's identity is a constant in the report layer, and the configured currency reaches neither the order, the stock take nor the document. *(§7.4, F-12 to F-19)*
-5. **There is no installable product.** The connection string is an environment variable, the schema has no supported deployment path, the clinical catalogue is never loaded, and a fresh database contains no operator account. *(§7.6, F-31 to F-33)*
+**One finding that shaped this programme has since been closed.** The defect in the Phase 3 migration set (F-56, §7.9) was repaired by hand on 2026-12-11, the whole chain of eleven migrations then applied cleanly by the owner, and it is therefore recorded as **closed** in §7.9 and in §13.5. It is not listed below. The findings that remain **open** are:
+1. **The commercial price rule does not exist in practice.**
+2. **The report pipeline is configured and then overridden.**
+3. **The account behaviour the reference documents is incomplete.**
+4. **There is no installable product.**
+
+### 1.1a What the three delivered phases have already achieved
+
+The programme is no longer at the beginning. Three phases are complete, committed and tested:
+
+| Phase | Delivered | Effect on the product |
+|---|---|---|
+| **Phase 1** — Repair the inert screens, the unsafe financial operations and the authorisation gaps | Seventeen tasks: the reception screen was given its view model, six unbound commands were given controls, the method sheet began to load, the hand-over refuses to close an unpaid order, the account type is written from its own field, the abbreviation text can be amended, sign-in failures are made indistinguishable and throttled, laboratory-wide reads are gated, and the protected administrator account is established. | Every one of the fourteen screens now performs its intended function, and the financial operations refuse the states that lose money. |
+| **Phase 2** — Make the completed application operations reachable | Nine tasks: the twenty unreachable application operations were given surfaces, the combined enter-and-issue workflow was exposed, the work sheets, the invoice, the identity card and the empty report became producible, the clinical-knowledge administration was exposed, the patient history was captured and reported, the derived value was written back, and the clinical-profile creation defect was repaired. | The whole of the implemented capability is now reachable by an operator. |
+| **Phase 3** — Persistence foundations | Six tasks — P3-01 to P3-06: a concurrency token on the patient, the order and the test; a database-backed series for the report numbers and the receipt numbers; unique indexes over the receipt number, the price-list key, the accession number and the barcode; the operator identity mapped onto the audit trail; the rounding evidence recorded; and the two migrations that carried a copy-paste defect repaired by hand. **The owner then applied all eleven migrations, in order and without failure, on 2026-12-11**, so the accession-number and the barcode indexes are physically present in the schema and the deployment path is open. | The laboratory can run on more than one workstation: one series of report numbers, one series of receipt numbers, and a stale write that is refused rather than silently won. |
 
 ### 1.2 Programme shape
 
-The work divides into **nine sequential phases** (§17), from *Phase 1 — Repair the broken and unreachable surfaces* through *Phase 9 — Deployment, production readiness and release*. The first three phases carry no database change and deliver the largest operator-visible gain; the schema-convergence work is deliberately consolidated into Phase 3 so that the owner reviews and applies one coherent migration set.
+The work divides into **ten sequential phases** (§17). **Phases 1, 2 and 3 are complete, committed at `a825468`, and tested.** What remains is:
 
-Two properties are preserved throughout: **existing functionality is never replaced speculatively**, and **the four binding product exclusions are never implemented** (§6).
+| Phase | Name | State |
+|---|---|---|
+| **1** | Repair the inert screens, the unsafe financial operations and the authorisation gaps | **Complete** — `RefLab_v0.zip` |
+| **2** | Make the completed application operations reachable | **Complete** — `RefLab_v01.zip` |
+| **3** | Persistence foundations: concurrency, atomic sequences and schema convergence | **Complete** — `RefLab_v02.zip`, with the migration set repaired and applied at `a825468` |
+| **4** | Build the commercial chain | **Complete** — `RefLab_v03.zip` |
+| **5** | Make the report a customer document | **Complete** — `RefLab_v03.zip` |
+| **6** | Complete the clinical knowledge and the patient record | **Complete** — `RefLab_v03.zip` |
+| **7** | Complete search, statistics and attendance | Pending |
+| **8** | Complete the bilingual operation and the right-to-left layout | Pending |
+| **9** | Production readiness: configuration, diagnostics, backup and support | Pending |
+| **10** | **Unified deployment: one installer, a server role and a client role** | Pending — the final phase |
+
+Two properties are preserved throughout: **existing functionality is never replaced speculatively**, and **the four binding product exclusions are never implemented** (§7).
 
 ### 1.3 What this roadmap deliberately does not do
 
@@ -71,18 +95,22 @@ The gap between them — in either direction — is the work. A function absent 
 
 ## 3. Source-of-Truth and Evidence Policy
 
+**Two baselines are named in this document, and the difference between them matters.** The **assessment baseline** is `e9b996add357019ba50ab3f407d8159c2a22b041` ("After version 1") — the commit on which the original review was performed, and the commit against which **the findings of §7 to §12 are stated**. The **current baseline** is `a825468d6b0886daff06994674389ef0186f83a0` ("Apply Phase 2 and Phase 3 implementations (RefLab_v02)") — the commit that carries Phases 1, 2 and 3, and the commit against which **§3.1, §3.3, §4, §13, §14 and Appendix A.2 are stated**. It replaces the earlier `993e8d0`, which the owner **amended** to carry the hand-repair of the two Phase 3 migrations and force-pushed; `993e8d0` is no longer reachable from `origin/main`. A finding quoted in §7 therefore describes the product *as it was found*, and the current state of the same finding is carried by the Action column, by §7.9 and by the phase completion records. Where this roadmap and any historical assessment differ, **this roadmap governs**.
+
 ### 3.1 What was verified
 
 | Item | Verified value | Method |
 |---|---|---|
 | Repository | `https://github.com/El-ogra/Ref-Lab.git` | Fresh clone, read-only |
-| Baseline commit | `e9b996add357019ba50ab3f407d8159c2a22b041` | `git rev-parse HEAD`; `git rev-parse origin/HEAD` returned the identical hash; `git log -1` = "After version 1", 2026-12-09 |
-| Working tree | Unmodified for the duration of the assessment | `git status --short` empty at the end |
+| Baseline commit | `a825468d6b0886daff06994674389ef0186f83a0` | `git rev-parse HEAD`, `git rev-parse origin/HEAD` and `git rev-parse origin/main` returned the identical hash; `git log -1` = "Apply Phase 2 and Phase 3 implementations (RefLab_v02)", 2026-12-10. The earlier `993e8d0` was amended and force-pushed and is no longer reachable from `origin/main` |
+| Working tree | Unmodified — this roadmap changed no file in the repository | `git status --short` empty at the end |
+| Delivered archives | `RefLab_v0.zip` (Phase 1), `RefLab_v01.zip` (Phase 2), `RefLab_v02.zip` (Phase 3) | Appendix B |
+| Migrations applied | **11 applied by the owner** on 2026-12-11, in chronological order and without failure, to a LocalDB development database that was dropped and recreated from scratch. A development agent still applies none. | `Persistence/Migrations/`; the owner's own action |
 | Solution | `RefLab.sln`, 4 production projects, 5 test projects | `find -name '*.csproj'` |
 | Build | **Succeeded, 0 Warning(s), 0 Error(s)** | `dotnet build RefLab.sln -c Release` on a scratch copy with the `global.json` SDK pin relaxed from the unavailable 8.0.428 to the installed 9.0.316 |
-| Tests | **902 passed, 0 failed** — Domain 400, Application 335, Infrastructure 94, Integration 73 | `dotnet test RefLab.sln -c Release --no-build` |
+| Tests | **1,138 passed, 0 failed, 3 skipped** — Domain 446, Application 445, Infrastructure 122, Integration 125 (3 skipped) | `dotnet test RefLab.sln -c Release --no-build` |
 | Presentation tests | **Not executed** — `net8.0-windows10.0.17763.0` requires `Microsoft.WindowsDesktop.App`, unavailable on Debian | testhost aborted; reason recorded per the protocol |
-| Schema | **31 tables**, **6 migrations** | `Persistence/Configurations/*.cs`; `Persistence/Migrations/*.cs` |
+| Schema | **33 tables**, **11 migrations** (6 baseline, 5 from Phase 3) | `Persistence/Configurations/*.cs`; `Persistence/Migrations/*.cs` |
 | Screens | **14** screen keys, **22** XAML view files | `Navigation/ScreenKeys.cs`, `ScreenRegistry.cs` |
 | Localisation | **276** English keys, **290** Arabic (276 shared + 14 Arabic-only); parity script passes | `python scripts/check_dict_parity.py` → "PARITY OK" |
 
@@ -97,20 +125,22 @@ The gap between them — in either direction — is the work. A function absent 
 
 The following counts were recomputed directly from the source at the baseline and are reproducible:
 
-| Measure | Value |
-|---|---|
-| Application command/query types | 85 |
-| Referenced by no file in `src/RefLab.Presentation/` | **20** |
-| `[RelayCommand]` declarations across the view models | 84 |
-| Bound in no XAML file | **8** (of which 1 is a panel command — see §7.1) |
-| Unbound in their own hosting view | **6** |
-| XAML `Command="{Binding ...}"` targets | 66 |
-| Dangling XAML command bindings | **0** |
-| Views whose view model is injected by the view's constructor | 13 of 14 screen views |
-| Document-producing handlers calling `IPdfExporter` | 10 |
-| Document producers reachable from the presentation layer | **2** |
-| Runtime message assignment sites using English literals | **85** |
-| `FlowDirection="LeftToRight"` occurrences | 27, across 21 XAML files |
+| Measure | At the assessment baseline `e9b996a` | At the current baseline `a825468` |
+|---|---|---|
+| Application command/query types | 85 | **88** |
+| Referenced by no file in `src/RefLab.Presentation/` | **20** | **0** |
+| `[RelayCommand]` declarations across the view models | 84 | 114 |
+| Bound in no XAML file | **8** (of which 1 is a panel command — see §7.1) | **0** |
+| Unbound in their own hosting view | **6** | **0** |
+| XAML `Command="{Binding ...}"` targets | 66 | 103 |
+| Dangling XAML command bindings | **0** | **0** |
+| Views whose view model is injected by the view's constructor | 13 of 14 screen views | **14 of 14** screen views |
+| Document-producing handlers calling `IPdfExporter` | 10 | 13 |
+| Document producers reachable from the presentation layer | **2** | **13** |
+| Runtime message assignment sites using English literals | 85 | **140** |
+| `FlowDirection="LeftToRight"` occurrences | 27, across 21 XAML files | 28, across 22 XAML files |
+
+**The movements in bold are the measurable result of Phases 1 and 2**, and they are the strongest available evidence that those phases did what they were asked to do: **every application operation is now referenced by the presentation layer**, every view-model command is bound in a view, every screen view receives its view model through its constructor, and **every one of the thirteen document producers can be reached by an operator**. One movement runs the other way: the number of English runtime-message literals grew from 85 to 140 as the new Phase 2 surfaces were added. That is the price of the reachability, and it is the work of Phase 8 (F-31, P8-01).
 
 ---
 
@@ -146,7 +176,7 @@ The localisation mechanism is correct and well designed: `UiLanguageService` mer
 
 ### 4.5 Infrastructure and persistence
 
-31 tables; 6 migrations (`20261110103458_InitialCreate` → `20261209081303_AddLaboratoryConfigurationAndQualitativeOutcomes`). `QuestPdfExporter` is the single live PDF composition path. `PrintSequenceGenerator` is a process-local counter seeded at 1984. `ClinicalCatalogueSeeder` ships with the baseline and embeds `clinical-catalogue.json` carrying **503 tests, 1,152 reference ranges, 48 sub-groups, 70 units, 167 conversion factors, 650 abbreviations and 2 clinical constants**, with a dry-run mode and a conflict report.
+33 tables; 11 migrations (`20261110103458_InitialCreate` → `20261210125649_AddUniqueIndexOnPatientOrdersBarcode`). `QuestPdfExporter` is the single live PDF composition path. `PrintSequenceGenerator` is a process-local counter seeded at 1984. `ClinicalCatalogueSeeder` ships with the baseline and embeds `clinical-catalogue.json` carrying **503 tests, 1,152 reference ranges, 48 sub-groups, 70 units, 167 conversion factors, 650 abbreviations and 2 clinical constants**, with a dry-run mode and a conflict report.
 
 ### 4.6 The gap, stated precisely
 
@@ -214,7 +244,9 @@ A function absent from RefLab and **not** one of these four is a gap to be close
 ---
 ## 7. Consolidated Findings
 
-*Every finding was verified directly against the source at the baseline commit. "Confirmed behaviour" is what the code does; "expected behaviour" is what the three reference documents specify. Confidence is the certainty that the finding is real, not the severity of its effect.*
+*Every finding was verified directly against the source at the assessment baseline. "Confirmed behaviour" is what the code does; "expected behaviour" is what the three reference documents specify. Confidence is the certainty that the finding is real, not the severity of its effect.*
+
+**How to read the Action column.** The Action column names the phase in which a finding is scheduled. Phases 1, 2 and 3 are complete, so a finding scheduled into one of them is work that has been carried out — **except** where that phase's own completion record reports a limitation or an item it did not deliver, and **except for F-56**, which was discovered after Phase 3 was delivered, was repaired by hand on 2026-12-11 and is **closed** (§7.9). The findings that remain **open** are those scheduled into Phase 4 or later. Each phase's completion record is the authority on what that phase actually delivered.
 
 ### 7.1 Findings — screens that render but do not work
 
@@ -315,6 +347,15 @@ A function absent from RefLab and **not** one of these four is a gap to be close
 | **F-54** | **Enums are stored as integers with no string conversion**, while the permission set is stored as a comma-joined name list whose unrecognised names are **silently dropped** on deserialize. | `src/RefLab.Infrastructure/Persistence/Converters/PersistenceConverters.cs:162-180`; no `HasConversion<string>()` anywhere. | A corrupted permission string quietly *reduces* authority with no error. | **Medium** | **Yes — Phase 3** |
 | **F-55** | **Rounding is inconsistent and is untested against the real provider.** Clinical values round explicitly to two decimals away from zero at twelve call sites, none of them in a money path; money rounds nowhere; `Percentage.Apply` yields values such as §4.16625` that the database silently rounds. The whole test suite runs on SQLite, which ignores the declared column scale. | 12 rounding call sites; money is uniformly `decimal(18,4)` with explicit `HasPrecision`; SQLite in-memory in both test suites. | A rule written from the test evidence could be wrong against SQL Server. | **Medium** | **Yes — Phase 3 (measure) and Phase 6 (rules)** |
 
+### 7.9 Findings introduced or confirmed by the review of the three delivered phases
+
+| ID | Finding | Evidence | Impact | Confidence | Action |
+|---|---|---|---|---|---|
+| **F-56** | **The Phase 3 migration set could not be applied: two migrations carried the same copy-paste error.** The delivered set created `IX_PriceLists_TestSimpleName_PriceListName` on `PriceLists` twice — once in the fourth migration (`AddUniqueIndexOnPatientOrdersLegacyIdentifier`) and once in the fifth (`AddUniqueIndexOnPatientOrdersBarcode`) — so the chain failed on the second occurrence and the accession-number unique index was never created. **Both migrations were repaired by hand on 2026-12-11**: the fourth now creates `IX_PatientOrders_LegacyIdentifier` over `PatientOrders.LegacyIdentifier` and the fifth creates `IX_PatientOrders_Barcode` over `PatientOrders.Barcode`, each unique and filtered to the rows that carry a value. | `src/RefLab.Infrastructure/Persistence/Migrations/20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier.cs` and `20261210125649_AddUniqueIndexOnPatientOrdersBarcode.cs`, method `Up`, at commit `a825468` | **Resolved.** The chain applies, and the owner applied all eleven migrations in order on 2026-12-11 to a development database dropped and recreated from scratch, with no failure. DEC-21.5 = OPT-A (the accession number is unique, always) is now physically in the schema, and the deployment path is open. | **High** | **CLOSED — 2026-12-11.** The permanent guard of §13.3 and VG-16 remains. |
+| **F-57** | **Seven test methods in one file asserted against a stub that had not been cleared.** The stub mediator accumulates every request it is given, so an assertion of the form *no request was sent* failed against the requests that the arrangement itself had produced. The tests were corrected by clearing the stub immediately before the action under test. | `tests/RefLab.Presentation.Tests/ViewModels/PatientWorkViewModelTests.cs` — six sites now begin the action with `mediator.Sent.Clear();`, affecting three `PrintCommand` tests and three `EnterResultAndIssueReportCommand` tests | The tests are now correct. The defect was in the test, not in the product. | **High** | **Yes — the safeguard of §14.5** |
+| **F-58** | **One presentation test looked for a command by a name that does not exist.** The patient-report test searched the stub for `ProducePatientConsolidatedReportCommand`, while the operation delivered in Phase 2 is named `ProducePatientReportCommand`. The assertion was relaxed to match the operation by the stable part of its name. | `tests/RefLab.Presentation.Tests/ViewModels/PatientWorkViewModelTests.cs:490` — the assertion is now `item.GetType().Name.Contains("PatientReport")` | The test was passing against nothing. It now matches the operation, and a missing operation is reported rather than hidden. | **High** | **Yes — the safeguard of §14.5** |
+| **F-59** | **The presentation test suite cannot be executed on the build agent, so neither defect was caught by the agent that wrote the tests.** The project targets `net8.0-windows10.0.17763.0` and needs the `Microsoft.WindowsDesktop.App` runtime, which does not exist on Debian. | `tests/RefLab.Presentation.Tests/RefLab.Presentation.Tests.csproj`; the test host aborts with `You must install or update .NET to run this application`; 82 test attributes are preserved and reported as not executed | A defect class that only a Windows agent can see is caught only by the owner. The safeguards of §14.5 make the next one visible without Windows. | **High** | **Yes — §14.5 and RG-12** |
+
 ---
 ## 8. Functional Gap Analysis
 
@@ -383,7 +424,7 @@ A function absent from RefLab and **not** one of these four is a gap to be close
 | Gestation table, semen analysis, blood-picture template | **Absent** | No mechanism | Phase 6 / §20 |
 | Arabic and English with a visible switch | **Present** | The overlay mechanism and the runtime switch both work | — |
 | Right-to-left layout | **Absent** | See F-31 | Phase 8 |
-| Localised runtime messages | **Absent** | 85 English literals | Phase 8 |
+| Localised runtime messages | **Absent** | 140 English literals (85 at the assessment baseline) | Phase 8 |
 | Installation, schema deployment, catalogue seeding, first administrator | **Absent** | See F-32, F-33 | Phase 9 |
 | Backup and restore | **Absent** | See F-36 | Phase 9 |
 | Multi-workstation correctness | **Absent** | See F-19, F-34 | Phase 3 |
@@ -406,7 +447,7 @@ A function absent from RefLab and **not** one of these four is a gap to be close
 | Twenty operations cannot be invoked | No presentation reference | A quarter of the capability is invisible |
 | Eight of ten document producers unreachable | As above | Only one document can be issued |
 | 27 hard-coded `FlowDirection` attributes | Set per control in XAML rather than driven by the active language | The interface cannot become right-to-left |
-| 85 runtime message literals | Messages bypass the resource dictionaries | The bilingual switch does not reach the messages the operator actually reads |
+| 140 runtime message literals | Messages bypass the resource dictionaries | The bilingual switch does not reach the messages the operator actually reads |
 
 ### 9.2 Application and domain defects
 
@@ -463,7 +504,7 @@ A function absent from RefLab and **not** one of these four is a gap to be close
 
 ### 10.3 Referential integrity and uniqueness
 
-The 31 tables are mapped through explicit EF Core configurations, one file per aggregate area. Every table has an explicit `ToTable` name. The aggregate boundaries are clean: a patient owns orders, an order owns order tests, and the payments, print audits, attendance entries and send-out requests hang off the order or the operator.
+The 33 tables are mapped through explicit EF Core configurations, one file per aggregate area. Every table has an explicit `ToTable` name. The aggregate boundaries are clean: a patient owns orders, an order owns order tests, and the payments, print audits, attendance entries and send-out requests hang off the order or the operator.
 
 Exactly **six** unique indexes exist: `Operators.Name`, `ReferringParties.Code`, `TreatingPhysicians.Code`, `Antibiotics.Symbol`, `Farms.Name` and `PhysiologicalConditions.Code`. The domain additionally enforces the order identifier's segment lengths, the password policy, the reference-range ambiguity guard and the age-unit refusal.
 
@@ -561,22 +602,24 @@ The following were examined and found **correct**; they must not be re-raised as
 
 ### 13.1 The current model
 
-31 tables, 6 migrations, explicit EF Core configurations under `src/RefLab.Infrastructure/Persistence/Configurations/`, an explicit `IAppDbContext`/`IUnitOfWork` abstraction so the application layer never sees a `DbSet`, and the SQL Server provider. The model is coherent and the database is treated as clean and fully compatible with the baseline.
+**33 tables and 11 migrations** — the 6 baseline migrations plus the 5 added by Phase 3 — explicit EF Core configurations under `src/RefLab.Infrastructure/Persistence/Configurations/`, an explicit `IAppDbContext`/`IUnitOfWork` abstraction so the application layer never sees a `DbSet`, and the SQL Server provider. The model is coherent and the database is treated as clean and fully compatible with the baseline.
 
 ### 13.2 Schema changes required by this programme
 
-All schema changes are consolidated into **Phase 3** so that the owner reviews and applies one coherent set.
+All schema changes were consolidated into **Phase 3**, so that the owner reviews and applies one coherent set. **That set is delivered** as five additive migrations, and **the owner has applied all eleven migrations of the repository, in order and without failure**, on 2026-12-11, to a development database that was dropped and recreated from scratch. The table below is therefore read as the *delivered and applied* change set and its state.
 
-| Change | Purpose | Migration |
-|---|---|---|
-| A row-version concurrency token on `OrderTest`, `PatientOrder` and `Patient` | Satisfy F-34; two workstations must not overwrite each other | New migration, additive and backfilling |
-| A persisted last-issued report number | Satisfy F-19; a single database-backed series for the laboratory. The generator's own comment states the counter "is held in memory until Phase 4 persists it alongside the laboratory settings", which fixes the design: persist it alongside the settings and initialise it from `ReportSequenceStart` | New migration, additive |
-| A unique index on `Payment.Number` | Satisfy F-08; the sequential payment number must not repeat | New migration after the data is reconciled |
-| New `LaboratorySettings` columns for the laboratory identity and appearance | Satisfy F-15 and F-22: laboratory name, strapline, Arabic counterpart, contact line, header and footer colours, flag-rendering mode, background colour, logo dimensions | New migration, additive |
-| New operator-id columns beside the existing operator-name columns on the audited tables | Satisfy F-43 and F-47 under **DEC-21.12 = OPT-C (approved)**: the id is the stable reference, the name the readable snapshot | New migration, additive, in the same set |
-| No change for the administrator model | **DEC-21.11 = OPT-A (approved)**: the `IsAdministrator` column already exists; the bypass is code, not schema | None |
-| A `TestComments` table | Satisfy F-29: the reusable per-test comment catalogue | New migration, additive |
-| A unique index on the price-list logical key and on the operator name | Satisfy F-10 and §10.3` | New migration after the data is reconciled |
+| Change | Purpose | Migration | State at the current baseline `a825468` |
+|---|---|---|---|
+| A concurrency token on `OrderTest`, `PatientOrder` and `Patient` | Satisfy F-34; two workstations must not overwrite each other | `20261210125519_AddPersistenceFoundations` — additive | **Delivered.** Implemented as a managed `Guid` token rather than a SQL Server row-version, because the whole suite runs on SQLite and SQLite has no row-version. The deviation is recorded in the Phase 3 completion record. |
+| A persisted report-number series | Satisfy F-19; a single database-backed series for the laboratory | `20261210125519_AddPersistenceFoundations` — a new `LaboratorySequences` table | **Delivered.** The series lives in its own table rather than beside the settings row; the implementer's judgement is recorded in the Phase 3 completion record (§20.2, D-5). |
+| A unique index on `Payment.Number` | Satisfy F-08; the sequential payment number must not repeat | `20261210125603_AddUniqueIndexOnPaymentsNumber` | **Delivered.** Reconciliation report `scripts/reconciliation/R01_Payments_Number_Duplicates.sql` is the owner's gate before it is applied. |
+| New `LaboratorySettings` columns for the laboratory identity and appearance | Satisfy F-15 and F-22: laboratory name, strapline, Arabic counterpart, contact line, header and footer colours, flag-rendering mode, background colour, logo dimensions | `20261210125519_AddPersistenceFoundations` — additive | **Delivered.** |
+| New operator-id columns beside the existing operator-name columns on the audited tables | Satisfy F-43 and F-47 under **DEC-21.12 = OPT-C (approved)**: the id is the stable reference, the name the readable snapshot | `20261210125519_AddPersistenceFoundations` — additive; the existing rows are backfilled as `unknown` | **Delivered.** |
+| No change for the administrator model | **DEC-21.11 = OPT-A (approved)**: the `IsAdministrator` column already exists; the bypass is code, not schema | None | **Delivered.** P1-13 materialises it in the session. |
+| A `TestComments` table | Satisfy F-29: the reusable per-test comment catalogue | `20261210125519_AddPersistenceFoundations` — additive | **Delivered.** |
+| A unique index on the price-list logical key | Satisfy F-10 and §10.3` | `20261210125639_AddUniqueIndexOnPriceListsLogicalKey` | **Delivered.** Reconciliation report `R03_PriceLists_Logical_Key_Duplicates.sql` is the gate. The operator name was already unique at the assessment baseline; report `R02_Operators_Name_Duplicates.sql` is provided as a check. |
+| A unique index on the accession number | Satisfy F-52 under **DEC-21.5 = OPT-A (approved)** | `20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier` | **Delivered and applied.** The migration was defective as first delivered (F-56) and was repaired by hand on 2026-12-11; it now creates `IX_PatientOrders_LegacyIdentifier`, unique, over the rows that carry a value. Reconciliation report `R04` is the owner's gate. |
+| A unique index on the barcode | Satisfy F-52 | `20261210125649_AddUniqueIndexOnPatientOrdersBarcode` | **Delivered and applied**, unique, filtered over the rows that carry a value. Reconciliation report `R05_PatientOrders_Barcode_Duplicates.sql` is the gate. |
 
 ### 13.3 Migration discipline
 
@@ -585,6 +628,7 @@ All schema changes are consolidated into **Phase 3** so that the owner reviews a
 - Migration artefacts must be complete: implementation file, `Designer` file, updated `DbContextModelSnapshot`, the entity and configuration changes, and the tests.
 - The existing naming convention (`<timestamp>_<PascalCaseDescription>`), namespace and file style must be followed exactly.
 - The architecture test that forbids the composition root from resolving `DatabaseInitializer` must continue to pass.
+- **A migration's content must match its name.** This is the permanent safeguard against the class of defect recorded as **F-56** — a copy-paste error that survived review because the migration's *name* was never checked against what its `Up` method actually creates. **F-56 itself is closed**: both migrations were repaired by hand on 2026-12-11 and the chain applied cleanly. What remains is the rule, which is never retired with the finding: every migration is verified by reading the **generated script**, not by reading the class name, and a test asserts that no index is created twice.
 ### 13.4 The exact procedure for adding a migration
 
 Verified by inspection of the project files at the baseline:
@@ -595,11 +639,32 @@ Verified by inspection of the project files at the baseline:
 | 2 | Scaffold the migration: `dotnet ef migrations add <Name> --project src/RefLab.Infrastructure/RefLab.Infrastructure.csproj --startup-project src/RefLab.Infrastructure/RefLab.Infrastructure.csproj` |
 | 3 | **The startup project must be the Infrastructure project** (`net8.0`). The Presentation project's Windows-targeted framework is irrelevant to EF tooling, and the design-time factory `src/RefLab.Infrastructure/Persistence/RefLabDbContextFactory.cs` means **no live database is required to scaffold**. |
 | 4 | Keep the namespace `RefLab.Infrastructure.Persistence.Migrations` and the `<yyyyMMddHHmmss>_<PascalCaseDescription>` filename and class convention. |
-| 5 | **Update the tests that pin the migration chain.** This is the step most easily missed, and the migration tests fail in a confusing way if it is skipped: `MigrationTests.cs:69-76` holds a literal list of the additive migration names; `MigrationTests.cs:305-314` asserts `pending.Length >= 6` and pins the last five names by index, so the indices shift when one is added; `MigrationTests.cs:79-142` asserts specific `ADD [...]` fragments; `MigrationTests.cs:99-101` forbids any `DROP COLUMN`, `DROP TABLE` or `RENAME COLUMN`; `MigrationTests.cs:144-156` asserts `HasPendingModelChanges()` is false, which is the guard that fires when the model changed without a migration. |
-| 6 | If a new entity is added, update `RefLabDbContextTests.cs:69` (`Assert.Equal(31, tables.Count)`) and the explicit type list in `PersistenceMappingTests.cs:56-108`. |
+| 5 | **Update the tests that pin the migration chain.** This is the step most easily missed, and the migration tests fail in a confusing way if it is skipped: `MigrationTests.cs:69-81` holds a literal list of the additive migration names — **eleven** at the current baseline; `MigrationTests.cs:313` asserts `pending.Length >= 11` and `MigrationTests.cs:320-324` pins the last five names by index, so the indices shift when one is added; `MigrationTests.cs:79-147` asserts specific `ADD [...]` fragments; `MigrationTests.cs:104-106` forbids any `DROP COLUMN`, `DROP TABLE` or `RENAME COLUMN`; `MigrationTests.cs:158` asserts `HasPendingModelChanges()` is false, which is the guard that fires when the model changed without a migration. |
+| 6 | If a new entity is added, update `RefLabDbContextTests.cs:69` (the table-count assertion, **33** since Phase 3) and the explicit type list in `PersistenceMappingTests.cs:56-108`. |
 | 7 | `dotnet build -c Release` (0 warnings, 0 errors, because `TreatWarningsAsErrors=true`), `dotnet test`, then `python scripts/kb_build.py` and `python scripts/kb_check.py`. |
 
-**The entity-key convention**, which any new entity must follow: identity is application-assigned, and every entity is configured with `.ValueGeneratedNever()`. The 31 tables are keyed as 15 surrogate `int`, 2 natural `int`, 9 `Guid`, 1 `Guid` value object (`Patient`), 1 `long`, 1 `string` natural key and 2 composite. **Do not introduce database-generated identity.**
+**The entity-key convention**, which any new entity must follow: identity is application-assigned, and every entity is configured with `.ValueGeneratedNever()`. The 33 tables are keyed as 16 surrogate `int`, 2 natural `int`, 9 `Guid`, 1 `Guid` value object (`Patient`), 1 `long`, 2 `string` natural keys and 2 composite — the two tables added by Phase 3 being `TestComments` (a surrogate `int` key) and `LaboratorySequences` (a natural `string` key on `Kind`). **Do not introduce database-generated identity.**
+
+### 13.5 The Phase 3 migration set as committed, and its repair
+
+The five migrations of Phase 3 are committed at `a825468`. Their content **as committed now** is:
+
+| # | Migration | What its `Up` actually creates | State |
+|---|---|---|---|
+| 1 | `20261210125519_AddPersistenceFoundations` | The concurrency token on `Patients`, `PatientOrders` and `OrderTests`; the operator identifiers of the audit trail; the laboratory identity and appearance columns; the `TestComments` table; the seed of the two series; the backfill of the audit trail as `unknown` | Correct |
+| 2 | `20261210125603_AddUniqueIndexOnPaymentsNumber` | `IX_Payments_Number` on `Payments.Number`, unique | Correct |
+| 3 | `20261210125639_AddUniqueIndexOnPriceListsLogicalKey` | `IX_PriceLists_TestSimpleName_PriceListName` on `PriceLists`, unique | Correct |
+| 4 | `20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier` | `IX_PatientOrders_LegacyIdentifier` on `PatientOrders.LegacyIdentifier`, unique, filtered over the rows that carry a value | Correct — **repaired by hand on 2026-12-11** (F-56) |
+| 5 | `20261210125649_AddUniqueIndexOnPatientOrdersBarcode` | `IX_PatientOrders_Barcode` on `PatientOrders.Barcode`, unique, filtered over the rows that carry a value | Correct — **repaired by hand** (F-56) |
+
+**What the defect was.** Applying the migrations in order created the price-list index twice. The second attempt failed with *"There is already an object named 'IX_PriceLists_TestSimpleName_PriceListName'"*, the accession-number index was never created, and the migration set therefore **stopped the deployment**; the owner's decision DEC-21.5 = OPT-A was not carried into the schema.
+
+**What the repair achieved.** Both migrations that carried the error were repaired by hand on 2026-12-11, in place, because neither had ever been applied to any database. The fourth migration now creates `IX_PatientOrders_LegacyIdentifier` over `PatientOrders.LegacyIdentifier` and the fifth `IX_PatientOrders_Barcode` over `PatientOrders.Barcode`, each unique and filtered to the rows that carry a value, and each dropping its own index in `Down`. The owner then dropped and recreated the LocalDB development database and **applied all eleven migrations in chronological order with no failure**. The accession-number and the barcode indexes are now physically present in the schema, and F-56 is closed.
+
+**The correction was task P3-06, and it is complete.** It was a correction of the *content* of migrations that had never been applied anywhere — the migrations of this repository are applied by the owner — so it was made by editing the migration files in place, **not** by adding a sixth migration. The house rule that an applied migration is never edited was therefore not engaged. The change is visible in the commit itself: `a825468` differs from its predecessor by exactly one file, `20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier.cs`.
+
+**One caveat that remains, and it is a release matter, not a defect.** The chain has been applied once, to a **development** database that was empty when it was created. That proves the migrations apply in order; it does not prove that a **populated** laboratory database applies them without a duplicate blocking an index. The reconciliation reports `scripts/reconciliation/R01`…`R05` remain the owner's gate before the index migrations are applied to a laboratory database, and RG-13 keeps that as a release gate.
+
 
 ---
 
@@ -612,19 +677,21 @@ Verified by inspection of the project files at the baseline:
 | Layer-boundary tests | `tests/RefLab.Application.Tests/Architecture/ApplicationLayerBoundaryTests.cs` | The application layer references no persistence or presentation framework and does not reference the infrastructure layer |
 | Presentation-boundary tests | `tests/RefLab.Application.Tests/Architecture/PresentationLayerBoundaryTests.cs` | The presentation project declares no persistence or PDF package, uses one MVVM framework, exposes no persistence type, writes the WPF application type fully qualified, keeps the Arabic dictionary a subset of the English one, and keeps the composition root free of the database initialiser |
 | Dictionary parity script | `scripts/check_dict_parity.py` | The two dictionaries carry the same keys |
-| Domain, application, infrastructure and integration tests | `tests/` | 902 passing tests at the baseline |
+| Domain, application, infrastructure and integration tests | `tests/` | 1,138 passing tests at the current baseline — Domain 446, Application 445, Infrastructure 122, Integration 125, plus 3 skipped |
 
 ### 14.2 The new instruments this programme requires
 
-| Instrument | Introduced in | Purpose |
-|---|---|---|
-| **Screen-wiring test** | Phase 1 | Every registered screen view must take its view model by constructor injection, or set its `DataContext` explicitly. This is the test that prevents F-01 from recurring. |
-| **Command-reachability test** | Phase 1 | Every `[RelayCommand]` in a screen view model must be bound in that view model's hosting view, unless it is explicitly listed as an intentional internal helper. |
-| **Operation-reachability test** | Phase 2 | Every application command and query must be referenced by the presentation layer or be explicitly marked an internal helper. |
-| **Money-reconciliation test** | Phase 4 | For a contracted and an uncontracted patient, the order total, the invoice total and the stock-take total agree. |
-| **Rendering-configuration tests** | Phase 5 | The exported page size, the margins, the identity lines, the currency and the footer are asserted for two configurations. |
-| **Multi-client concurrency test** | Phase 3 | Two service providers against one database allocate distinct report numbers, and a conflicting concurrent edit is refused. |
-| **Localised-literal test** | Phase 8 | The build fails when a user-facing string is introduced as a literal in the presentation layer. |
+| Instrument | Introduced in | Purpose | State |
+|---|---|---|---|
+| **Screen-wiring test** | Phase 1 | Every registered screen view must take its view model by constructor injection, or set its `DataContext` explicitly. This is the test that prevents F-01 from recurring. | **Delivered** |
+| **Command-reachability test** | Phase 1 | Every `[RelayCommand]` in a screen view model must be bound in that view model's hosting view, unless it is explicitly listed as an intentional internal helper. | **Delivered** — §3.3 measures 0 unbound commands |
+| **Operation-reachability test** | Phase 2 | Every application command and query must be referenced by the presentation layer or be explicitly marked an internal helper. | **Delivered** — §3.3 measures 0 unreachable operations |
+| **Money-reconciliation test** | Phase 4 | For a contracted and an uncontracted patient, the order total, the invoice total and the stock-take total agree. | **Delivered** — `tests/RefLab.Integration.Tests/Workflow/MoneyReconciliationTests.cs`, proved against the real Entity Framework Core stack |
+| **Rendering-configuration tests** | Phase 5 | The exported page size, the margins, the identity lines, the currency and the footer are asserted for two configurations. | **Delivered** — `tests/RefLab.Infrastructure.Tests/Reports/RenderingConfigurationTests.cs`, over two configurations with different identities, paper sizes and currencies |
+| **Multi-client concurrency test** | Phase 3 | Two service providers against one database allocate distinct report numbers, and a conflicting concurrent edit is refused. | **Delivered** |
+| **Migration-content test** | Phase 3 (P3-06) | Every migration of the set creates the index its name claims, and no index is created twice — the permanent guard against the class of defect of F-56 | **Delivered** — the guard outlives the finding |
+| **Localised-literal test** | Phase 8 | The build fails when a user-facing string is introduced as a literal in the presentation layer. | Pending |
+| **Installer rehearsal** | Phase 10 | The server role and the client role are proved on clean machines, not by inspection. | Pending |
 
 ### 14.3 Rules that bind every phase
 
@@ -644,6 +711,18 @@ Three consequences for the programme:
 1. **Every handler that writes through EF must be covered by an integration test, not only by an application test.** The rule is not to write more tests; it is that a handler which writes is not proven until a test has written it through EF.
 2. **The fake `DbContext` must not be able to pass a handler that EF would reject.** Either the fake must model the state machine, or the affected handlers must be excluded from fake-based coverage and covered by the integration suite.
 3. **The suite runs on SQLite, which ignores the declared column scale.** Money is `decimal(18,4)` with an explicit `HasPrecision`, but SQLite does not enforce it. Any rounding or precision rule must be verified against a real SQL Server instance before it is written into the domain (F-55).
+
+### 14.5 The presentation-test defects, and the safeguards against recurrence
+
+Seven test methods in one presentation test file were written incorrectly by the agent that delivered Phase 1, in two distinct ways, and were corrected by hand at the current commit: six asserted against a stub that had not been cleared, and one searched for a command by a name the product does not use. The corrections are recorded here because **the class of defect is the point, not the seven tests**.
+
+| The defect | Why it escaped | The safeguard |
+|---|---|---|
+| An assertion of the form *no request was sent* was made against a stub that accumulates every request it is given | The stub is shared by the arrangement and by the assertion | Every test that asserts on the requests the stub carries now clears it immediately before the action under test. The clear is what makes the assertion mean what it says. |
+| A test looked for a command by a type name that the product does not use | The command was renamed in a later phase, and the assertion was written to tolerate a missing command | A test that names a command must name the command the product actually sends, checked against the source rather than remembered. Where the name is deliberately not part of the contract, the test says so in its own text rather than in a silent branch. |
+| The suite cannot run on the build agent | The project targets Windows | **RG-12** makes the presentation suite a release gate that the owner runs, and the suite is never deleted, disabled or weakened to make a Linux run pass. |
+
+**The general rule for the remaining phases.** A test that asserts on a shared stub must clear the stub immediately before the action under test. A test that names a command must use the name the product sends. A test that is expected to be skipped on the build agent is marked with an attribute that states **why** it is skipped, so that a skip is never mistaken for a pass.
 
 ---
 ## 15. Dependencies and Implementation Risks
@@ -684,27 +763,29 @@ Three consequences for the programme:
 
 ## 16. Prioritised Development Work Packages
 
-| Rank | Work package | Findings | Priority | Phase |
-|---|---|---|---|---|
-| 1 | **Repair the inert and unbound screens** | F-01, F-02, F-03, F-04, F-05 | **Critical** | 1 |
-| 2 | **Make the financial operations safe and correct** | F-08, F-09, F-11, F-12 | **Critical** | 1 |
-| 3 | **Restore authorisation granularity** | F-37, F-40, F-41, F-42, F-44 | High | 1 |
-| 3a | **Restore the security model's integrity** | F-38, F-39, F-40, F-41, F-42, F-43, F-44 | **Critical** | 1 |
-| 3b | **Restore the money and result-lifecycle guards** | F-45, F-46, F-47, F-48, F-49, F-50, F-51 | **High** | 1, 2, 4 |
-| 4 | **Make the completed operations reachable** | F-06, F-07, F-13 | High | 2 |
-| 5 | **Establish the shared-database foundations** | F-19, F-34, §10.3` | High | 3 |
-| 6 | **Build the commercial chain** | F-10, F-16, §10.1` | High | 4 |
-| 7 | **Make the report a customer document** | F-14 to F-22 | High | 5 |
-| 8 | **Complete the clinical knowledge and the patient record** | F-23, F-27 to F-30 | Medium–High | 6 |
-| 9 | **Complete search, statistics and attendance** | F-24, F-25, F-26 | Medium | 7 |
-| 10 | **Complete the bilingual operation** | F-31 | Medium | 8 |
-| 11 | **Make the product installable and supportable** | F-32, F-33, F-35, F-36 | **Critical** | 9 |
+| Rank | Work package | Findings | Priority | Phase | State |
+|---|---|---|---|---|---|
+| 1 | **Repair the inert and unbound screens** | F-01, F-02, F-03, F-04, F-05 | **Critical** | 1 | **Complete** — `RefLab_v0.zip` |
+| 2 | **Make the financial operations safe and correct** | F-08, F-09, F-11, F-12 | **Critical** | 1 | **Complete** — `RefLab_v0.zip` |
+| 3 | **Restore authorisation granularity** | F-37, F-40, F-41, F-42, F-44 | High | 1 | **Complete** — `RefLab_v0.zip` |
+| 3a | **Restore the security model's integrity** | F-38, F-39, F-40, F-41, F-42, F-43, F-44 | **Critical** | 1 | **Complete** — `RefLab_v0.zip` |
+| 3b | **Restore the money and result-lifecycle guards** | F-45, F-46, F-47, F-48, F-49, F-50, F-51 | **High** | 1, 2, 4 | **Complete** — Phases 1, 2 and 4 delivered; the discount is reachable, the money-bearing mutators are attributed, and the limitation of the owned-value change is closed |
+| 4 | **Make the completed operations reachable** | F-06, F-07, F-13 | High | 2 | **Complete** — `RefLab_v01.zip`; §3.3 measures 0 unreachable operations and 13 of 13 document producers reachable |
+| 5 | **Establish the shared-database foundations** | F-19, F-34, §10.3` | High | 3 | **Complete** — `RefLab_v02.zip`; 11 migrations, all applied by the owner on 2026-12-11 |
+| 5a | **Repair the Phase 3 migration set** | F-56 | **Blocking** | 3 (P3-06) | **CLOSED** — both migrations repaired by hand on 2026-12-11 and the whole chain applied cleanly |
+| 6 | **Build the commercial chain** | F-10, F-16, §10.1` | High | 4 | **Complete** — `RefLab_v03.zip` |
+| 7 | **Make the report a customer document** | F-14 to F-22 | High | 5 | **Complete** — `RefLab_v03.zip` |
+| 8 | **Complete the clinical knowledge and the patient record** | F-23, F-27 to F-30 | Medium–High | 6 | **Complete** — `RefLab_v03.zip` |
+| 9 | **Complete search, statistics and attendance** | F-24, F-25, F-26 | Medium | 7 | Pending |
+| 10 | **Complete the bilingual operation** | F-31 | Medium | 8 | Pending; the runtime literals grew from 85 to 140 (§3.3) |
+| 11 | **Make the product installable and supportable** | F-32, F-33, F-35, F-36 | **Critical** | 9 | Pending |
+| 12 | **Deliver the unified deployment** | F-32, F-33 | **Critical** | 10 | Pending — the final phase |
 
 ---
 
 ## 17. Detailed Sequential Implementation Phases
 
-**Nine phases.** Each is a coherent, executable work package. A future agent assigned to Phase N must have sufficient detail here to execute Phase N without reading the rest of this roadmap — while the complete roadmap remains authoritative and travels with every archive.
+**Ten phases.** Each is a coherent, executable work package. A future agent assigned to Phase N must have sufficient detail here to execute Phase N without reading the rest of this roadmap — while the complete roadmap remains authoritative and travels with every archive.
 
 **Phase dependency rule.** A phase may not begin until every phase it depends on has been completed and accepted. The dependencies are:
 
@@ -717,12 +798,15 @@ Three consequences for the programme:
     Phase 7  requires Phase 1
     Phase 8  requires Phase 5
     Phase 9  requires Phase 3
+    Phase 10 requires Phase 9
 
 **Standing constraints for every phase.** The four binding exclusions (§6) remain in force. Migrations are generated, never applied. No test is deleted or weakened. Existing functionality is preserved unless a specific, evidence-backed reason justifies changing it. No dependency, framework or architecture change is introduced without explicit owner approval.
 
 ---
 
 ### Phase 1 — Repair the inert screens, the unsafe financial operations and the authorisation gaps
+
+**Status: COMPLETE — delivered as `RefLab_v0.zip` on 2026-12-10.** All seventeen tasks of this phase are complete and accepted. The phase made no schema change, and no migration was applied. The phase completion record is `RefLab_Phase_01_Completion_Record_EN.md`, which travels in the archive.
 
 **Objective.** Make every existing screen perform its intended function, make every operator function that the baseline already implements reachable, remove the confirmed financial and authentication defects, restore the authorisation granularity, and establish the protected administrator account. **No database schema change.**
 
@@ -1333,13 +1417,14 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ### Phase 3 — Persistence foundations: concurrency, atomic sequences and schema convergence
 
-**Status: COMPLETE — delivered as `RefLab_v02.zip` on 2026-12-10.** All five tasks of this phase are complete and accepted. The phase changed the schema: five additive migrations were generated, and **none was applied**. The owner decision DEC-21.5 was approved as OPT-A and is applied to the accession-number index. Two deviations and four verification limitations are recorded in the phase completion record `RefLab_Phase_03_Completion_Record_EN.md`, which travels in the same archive. The next phase ready to execute is Phase 4 — Build the commercial chain.
+**Status: COMPLETE — delivered as `RefLab_v02.zip` on 2026-12-10, and closed out on 2026-12-11.** All six tasks of this phase — P3-01 to P3-06 — are complete and accepted. The phase changed the schema: five additive migrations were generated, and **the owner has applied all eleven migrations of the repository, in chronological order and without failure**, to a development database that was dropped and recreated from scratch. The owner decision DEC-21.5 was approved as OPT-A and is now **physically in the schema**, through the unique index over `PatientOrders.LegacyIdentifier` created by `20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier`. P3-06 repaired the two migrations that carried a copy-paste defect, and the finding F-56 is **closed**. Two deviations and four verification limitations are recorded in the phase completion record `RefLab_Phase_03_Completion_Record_EN.md`, which travels in the same archive. The next phase ready to execute is Phase 4 — Build the commercial chain.
 
 **Objective.** Make RefLab correct when two workstations use one laboratory database, and consolidate every schema change the programme requires into one reviewable migration set. **This is the only phase that changes the schema.**
 
 **Depends on:** Phase 1.
 
-**Phase-level acceptance criteria.** (a) A concurrent update to the same record is refused with the existing concurrency message. (b) Two processes allocate distinct report numbers from one series that starts at the configured origin. (c) The payment number is unique. (d) All migrations are generated, complete and never applied. (e) Every migration artefact is present and the model snapshot is updated.
+**Phase-level acceptance criteria.** (a) A concurrent update to the same record is refused with the existing concurrency message. (b) Two processes allocate distinct report numbers from one series that starts at the configured origin. (c) The payment number is unique. (d) All migrations are generated, complete and never applied. (e) Every migration artefact is present and the model snapshot is updated. **(f) Every migration of the set applies to an empty database and to a populated one, in order. (g) Every migration of the set creates the index its name claims, and no index is created twice.**
+
 
 ---
 
@@ -1451,7 +1536,33 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ---
 
+#### P3-06 — Repair the accession-number migration of the Phase 3 set
+
+**Status: COMPLETE — 2026-12-11.** The fourth migration was repaired by hand at commit `a825468`, and the owner then applied all eleven migrations in order to a development database dropped and recreated from scratch, with no failure; the accession-number unique index is now in the schema.
+
+| Field | Detail |
+|---|---|
+| **Current state** | The migration `20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier` creates `IX_PriceLists_TestSimpleName_PriceListName` on `PriceLists`, which is the index the preceding migration `20261210125639_AddUniqueIndexOnPriceListsLogicalKey` already creates. The accession-number unique index is never created, and applying the two migrations in sequence fails on the second one. |
+| **Expected target behaviour** | The migration creates the unique index over `PatientOrders.LegacyIdentifier`, filtered over the rows that carry an accession number, and the whole set applies to an empty database and to a populated one. |
+| **Problem** | F-56. The migration set of the phase cannot be applied, so no laboratory can receive the schema, so no deployment can happen, and the owner's decision DEC-21.5 = OPT-A is not carried into the schema. |
+| **Required implementation** | Correct the content of the migration in place, so that it creates `IX_PatientOrders_LegacyIdentifier` on `PatientOrders` over the `LegacyIdentifier` column with the filter that takes the index over the rows that carry a value, and its `Down` drops that index. The migration has **never been applied to any database**, so it is corrected in place rather than superseded by a sixth migration; the correction is stated in the phase record so that the owner sees that the file changed and why. |
+| **Probable files** | `src/RefLab.Infrastructure/Persistence/Migrations/20261210125644_AddUniqueIndexOnPatientOrdersLegacyIdentifier.cs`; the migration tests in `tests/RefLab.Infrastructure.Tests/Persistence/MigrationTests.cs` |
+| **Dependencies** | None. It is the first task of the phase and it blocks every deployment. |
+| **Database impact** | None beyond the corrected content. The model and the model snapshot are already correct: the migration is the only place that is wrong. |
+| **Unit tests** | The migration test that asserts the chain by name is extended to assert, for every migration of the set, that the index it creates is the index its name claims and that no index is created twice. |
+| **Integration tests** | The migration script is generated from the chain and asserted to contain `IX_PatientOrders_LegacyIdentifier` over `PatientOrders` exactly once, and to contain `IX_PriceLists_TestSimpleName_PriceListName` exactly once. |
+| **UI verification** | None. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. Each migration of the set creates the index its name claims. 2. No index is created twice. 3. The generated script of the whole set contains `IX_PatientOrders_LegacyIdentifier` once and `IX_PriceLists_TestSimpleName_PriceListName` once. 4. The correction is recorded in the phase record and in §7.9 of this roadmap. |
+| **Completion evidence** | The generated migration script, the migration tests, and the phase record entry. |
+| **Risks** | **The owner must not have applied the set already.** If any laboratory has applied the migration as it stands, the correction is a new migration instead, and that laboratory's state must be reported before anything is applied. |
+| **Boundaries** | No migration is applied by the agent, ever. |
+
+---
+
 ### Phase 4 — Build the commercial chain
+
+**Status: COMPLETE.** Delivered on 2026-12-11 with Phases 5 and 6 in the archive `RefLab_v03.zip`. The completion record is `RefLab_Phase_04_Completion_Record_EN.md`. The schema change is one additive migration, `AddCommercialChain`, which was **generated and not applied**.
 
 **Objective.** Make the laboratory's commercial configuration govern what it actually charges, and complete the account behaviour the reference documents. **Depends on Phase 3** for the schema.
 
@@ -1589,6 +1700,8 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 ---
 
 ### Phase 5 — Make the report a customer document
+
+**Status: COMPLETE.** Delivered on 2026-12-11 with Phases 4 and 6 in the archive `RefLab_v03.zip`. The completion record is `RefLab_Phase_05_Completion_Record_EN.md`. The schema change is one additive migration, `AddPrintAuditDocumentKind`, which was **generated and not applied**.
 
 **Objective.** One live document composition, driven by the laboratory's own settings, printing the correct identity, the correct money and the correct referrer. **Depends on Phases 2 and 4.**
 
@@ -1729,6 +1842,8 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 ---
 ### Phase 6 — Complete the clinical knowledge and the patient record
 
+**Status: COMPLETE.** Delivered on 2026-12-11 with Phases 4 and 5 in the archive `RefLab_v03.zip`. The completion record is `RefLab_Phase_06_Completion_Record_EN.md`. The schema change is one additive migration, `AddClinicalKnowledgeAndPatientBackground`, which was **generated and not applied**.
+
 **Objective.** Deliver the clinical functions the reference documents and the baseline's own stronger clinical model both require: the longitudinal patient record, the reusable comments, the interpretive text, the one-action group ordering, the turnaround time and the correction factors. **Depends on Phase 2.**
 
 ---
@@ -1867,6 +1982,8 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ### Phase 7 — Complete search, statistics and attendance
 
+**Status: PENDING.** Not yet assigned. It requires Phase 1.
+
 **Objective.** Deliver the reference's work-control filters, its statistical breakdowns and its attendance derivations. **Depends on Phase 1.**
 
 ---
@@ -1961,6 +2078,8 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ### Phase 8 — Complete the bilingual operation and the right-to-left layout
 
+**Status: PENDING.** Not yet assigned. It requires Phase 5, and the label owner for the Arabic strings.
+
 **Objective.** Make the language switch reach the messages and the layout direction, so that the reference's bilingual operation is actually delivered. **Depends on Phase 5.**
 
 ---
@@ -1969,7 +2088,7 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 | Field | Detail |
 |---|---|
-| **Current state** | 85 assignment sites set `ErrorMessage` or `StatusMessage` to an English literal, and all of `RequestExecutor.Describe` returns English sentences. The dictionary mechanism itself is correct and in parity. |
+| **Current state** | 140 assignment sites set `ErrorMessage` or `StatusMessage` to an English literal (85 at the assessment baseline; the count grew with the Phase 2 surfaces), and all of `RequestExecutor.Describe` returns English sentences. The dictionary mechanism itself is correct and in parity. |
 | **Expected target behaviour** | The operator sees the validation and status messages in the language they chose. |
 | **Problem** | F-31. The bilingual promise holds for static captions only. |
 | **Required implementation** | Move the runtime messages into the resource dictionaries and resolve them through the language service, so the Arabic overlay carries them. Add a static test that fails the build when a user-facing literal is introduced. |
@@ -1982,7 +2101,7 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 | **Regression tests** | The dictionary parity script passes after every addition. |
 | **Acceptance criteria** | 1. No user-facing string in the presentation layer is an English literal. 2. The dictionary key sets remain in parity. |
 | **Completion evidence** | Test output and the parity script output. |
-| **Risks** | 85 sites is mechanical but wide; a missing key produces an empty caption rather than a failure, so the parity script is the guard. |
+| **Risks** | 140 sites is mechanical but wide; a missing key produces an empty caption rather than a failure, so the parity script is the guard. |
 | **Boundaries** | The clinical catalogue's independence from the interface language is preserved. |
 
 ---
@@ -1991,7 +2110,7 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 | Field | Detail |
 |---|---|
-| **Current state** | `FlowDirection="LeftToRight"` appears 27 times across 21 XAML files, including the shell and every screen view; only `PatientPanelControl.xaml` is right-to-left and it is deliberate and documented. No code path sets direction. |
+| **Current state** | `FlowDirection="LeftToRight"` appears 28 times across 22 XAML files, including the shell and every screen view; only `PatientPanelControl.xaml` is right-to-left and it is deliberate and documented. No code path sets direction. |
 | **Expected target behaviour** | Choosing Arabic lays the interface out right to left; choosing English lays it out left to right, at runtime, without a restart. |
 | **Problem** | F-31. |
 | **Required implementation** | Add a language-driven direction service that sets the root `FlowDirection` on the shell when Arabic is chosen and left-to-right when English is chosen, and remove the hard-coded direction from the views. The deliberate right-to-left on the patient panel is preserved. |
@@ -2032,6 +2151,8 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 ---
 
 ### Phase 9 — Deployment, production readiness and release
+
+**Status: PENDING.** Not yet assigned. It requires Phase 3 for the migrations it applies, and it is the phase that Phase 10 packages into an installer.
 
 **Objective.** Make the product installable, configurable, supportable and safe on more than one workstation. **Depends on Phase 3.**
 
@@ -2168,6 +2289,182 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 | **Boundaries** | No telemetry and no remote reporting — **EX-4**. |
 
 ---
+
+### Phase 10 — Unified deployment: one installer, a server role and a client role
+
+**Status: PENDING — the final phase of the programme.** Not yet assigned. It requires Phase 9, whose release build it packages. The migration set it applies is correct and applied (F-56 closed), so the installer packages a schema that works.
+
+**Objective.** Replace the developer procedure with **one installer** that the owner runs on each machine, and that asks once which role the machine plays: the **server**, which hosts the laboratory database, or a **client**, which connects to it. A client is configured with **no manual entry**: it finds the server itself.
+
+**Depends on:** Phase 9 (the build that is packaged must be final). The migration set is applicable — F-56 is closed and the chain has been applied — so the server role can apply it.
+
+**Phase-level acceptance criteria.** (a) One installer, one download, two roles. (b) The server role installs SQL Server Express silently, creates the database, applies the migrations, seeds the clinical catalogue and provisions the first administrator. (c) The client role finds the server without the operator typing an address. (d) The installation can be repeated without loss of data. (e) The installer is verified by a rehearsal on clean machines, and the rehearsal is reported.
+
+---
+
+#### P10-01 — The installer shell and the choice of role
+
+| Field | Detail |
+|---|---|
+| **Current state** | There is no installer. The product is started from a built folder, and the connection string is read from the environment variable `REFLAB_CONNECTION_STRING` with a LocalDB fallback (`src/RefLab.Presentation/Bootstrap/CompositionRoot.cs:40,86`). |
+| **Expected target behaviour** | One installer file, run on any machine of the laboratory, that asks once whether this machine is the **server** or a **client**, and then does exactly that. |
+| **Problem** | A laboratory cannot be installed today without a developer. The owner's Phase 9 work begins from a developer procedure. |
+| **Required implementation** | Build the installer as a single executable that presents the role choice, then hands the role to the task that carries it out. The choice is written to a small installation record beside the application, so that the role can be changed later without reinstalling. The installer must run on the operating systems the laboratory uses and must not require a development environment. |
+| **Probable files** | A new installer project under `tools/`; the existing owner-run provisioning tool `tools/RefLab.Provisioning` is the code the server role calls |
+| **Dependencies** | None. |
+| **Database impact** | None. |
+| **Unit tests** | The role choice is persisted and read back; an invalid role is refused. |
+| **Integration tests** | The installer runs against a scratch directory and produces the installation record and the application files. |
+| **UI verification** | The role choice is presented in plain language, and the operator can go back and change it. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. One installer runs on a clean machine with no development environment. 2. The role is chosen once and is remembered. 3. The role can be changed without reinstalling the application. |
+| **Completion evidence** | The installer binary, the installation record, and the test output. |
+| **Risks** | The installer is the most user-visible artefact of the product; a failure at this point is seen by every member of staff. |
+| **Boundaries** | The installer must not change the product's behaviour; it prepares the ground for it. |
+
+#### P10-02 — The server role: SQL Server Express, the database, the schema and the catalogue
+
+| Field | Detail |
+|---|---|
+| **Current state** | The repository holds a design-time factory, six baseline migrations, five Phase 3 migrations, the clinical catalogue seeder and the owner-run provisioning tool `tools/RefLab.Provisioning`. **No migration has ever been applied to a laboratory database.** |
+| **Expected target behaviour** | The server role installs SQL Server Express silently, creates the laboratory database and its service account, applies the pending migrations in order, seeds the clinical catalogue and provisions the first administrator, and leaves the laboratory ready to sign in. |
+| **Problem** | Every one of these steps is currently a manual developer action. The migration set itself is no longer a blocker — F-56 is closed and the chain applies — so the remaining work is the automation of the steps, not the correction of the schema. |
+| **Required implementation** | The server role performs, unattended and in this order: the silent installation of SQL Server Express with the instance name the product expects; the creation of the database; the application of the pending migrations through the same tooling the owner uses today; the seeding of the clinical catalogue; and the provisioning of the first administrator with a password the owner supplies at that moment. Each step must be idempotent, so that the installer can be repeated. **The role never applies a migration that P3-06 has not repaired, and it never seeds a second time.** |
+| **Probable files** | The installer project; `tools/RefLab.Provisioning`; `src/RefLab.Infrastructure/Persistence/Seeding/ClinicalCatalogueSeeder.cs` |
+| **Dependencies** | P10-01. |
+| **Database impact** | The role applies the existing migrations to the laboratory database it creates. The installer is the **owner-run** path; a development agent still never applies a migration. |
+| **Unit tests** | Each step reports its outcome and can be run twice without changing the result. |
+| **Integration tests** | The role is run against a scratch instance: the schema is created, the catalogue is seeded once, and the administrator can sign in. |
+| **UI verification** | The operator sees the progress of each step and the reason for any failure, in plain language. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. A clean machine becomes a laboratory server with no manual database step. 2. The schema is exactly the migration set of the repository. 3. The catalogue is seeded once. 4. The first administrator can sign in and change its password. 5. Running the role again changes nothing and loses nothing. |
+| **Completion evidence** | The rehearsal record of the role against a scratch instance, and the test output. |
+| **Risks** | The silent installation of SQL Server Express is the least controlled step of the whole programme: it needs the prerequisites, the licensing terms and the failure modes written down before it is shipped. |
+| **Boundaries** | No message, no branch, no analyzer and no external sharing is installed or configured. |
+
+#### P10-03 — The client role: the server is found without being typed
+
+| Field | Detail |
+|---|---|
+| **Current state** | The client has no way of finding anything: it reads one environment variable, and if it is absent it falls back to a LocalDB string that points nowhere. |
+| **Expected target behaviour** | A client finds the laboratory server by itself and connects to it, with no address, no instance name and no credential typed by the operator. |
+| **Problem** | The zero-configuration requirement of the deployment model is unmet, and the manual fallback is the developer procedure the programme is meant to remove. |
+| **Required implementation** | The discovery has **two** mechanisms, in this order. The primary one is the **SQL Server Browser** service of the laboratory instance: the server role enables it, and the client role connects with the named instance, which is what the browser is for and which needs no new dependency. The secondary one is a small announcement the server role makes on the local network, used when the instance has been renamed away from the expected name. The client role tries the mechanisms in order and offers a manual entry **only** when both fail, with the address it found in the message so that the operator can correct it. |
+| **Probable files** | The installer project; `src/RefLab.Presentation/Bootstrap/CompositionRoot.cs`; a new configuration reader under `src/RefLab.Presentation/Bootstrap/` |
+| **Dependencies** | P10-01, P10-02. |
+| **Database impact** | None. |
+| **Unit tests** | The discovery order is followed; the manual fallback is offered only when both mechanisms fail; a discovered endpoint is written to the configuration and read back. |
+| **Integration tests** | Against a scratch instance on the local machine, the client role finds the server and signs in. |
+| **UI verification** | The client shows the server it found, and a clear message when it finds none. |
+| **Regression tests** | The whole suite remains green; the environment variable still overrides the discovery. |
+| **Acceptance criteria** | 1. A client on the laboratory network connects to the laboratory server with nothing typed. 2. The environment variable still overrides everything. 3. When the server cannot be found, the message says so and offers the manual entry. |
+| **Completion evidence** | The rehearsal on two machines, and the test output. |
+| **Risks** | Discovery across a network that blocks the browser protocol leaves the operator at the manual entry; the fallback must therefore be excellent rather than an afterthought. |
+| **Boundaries** | Discovery is local to the laboratory network. **No telemetry, no remote reporting and no external service are involved** — the client talks to the laboratory server and to nothing else (EX-4). |
+
+#### P10-04 — The connection profile of a workstation
+
+| Field | Detail |
+|---|---|
+| **Current state** | One environment variable, read at start-up, with a LocalDB fallback. |
+| **Expected target behaviour** | Every machine carries a small connection profile that the installer writes, which the application reads at start-up; the environment variable remains an override for the occasions when it is needed. |
+| **Problem** | A configuration that lives only in the environment of one process is not a configuration a laboratory can administer. |
+| **Required implementation** | Write the connection profile beside the application, readable by the operator who owns the machine and containing no secret. The application reads it when the environment variable is absent, and the environment variable still wins. A missing or unreadable profile produces an actionable message rather than a stack trace. |
+| **Probable files** | `src/RefLab.Presentation/Bootstrap/CompositionRoot.cs`; a new configuration reader; the installer project |
+| **Dependencies** | P10-01, P10-03. |
+| **Database impact** | None. |
+| **Unit tests** | The precedence of profile and environment variable is proved in both directions; a missing profile is reported clearly. |
+| **Integration tests** | The application starts against a profile written by the installer. |
+| **UI verification** | The status strip shows the database the client is attached to. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. The profile is written by the installer and read by the application. 2. The environment variable still overrides it. 3. A missing profile is an actionable message. |
+| **Completion evidence** | The test output and the sample profile. |
+| **Risks** | The profile holds no secret, so it must not be treated as a secret either; the file permissions are the operator's concern and the documentation must say so. |
+| **Boundaries** | No credential is written to the file, and none is logged. |
+
+#### P10-05 — Upgrading an installation that already exists
+
+| Field | Detail |
+|---|---|
+| **Current state** | The owner applies migrations by hand and keeps a mental record of what has been applied. |
+| **Expected target behaviour** | The installer detects an existing installation, applies only the pending migrations, and leaves everything else exactly as it is. |
+| **Problem** | A laboratory that upgrades from one release to the next must not re-seed its catalogue, must not lose its operators, and must not have to know which migration comes next. |
+| **Required implementation** | The installer recognises an existing installation, asks the pending migrations of the database itself, applies them in order, and reports what it applied. The catalogue is seeded only when it is empty. The reconciliation reports of the Phase 3 set are run and shown **before** the migrations that create the unique indexes are applied, so that a laboratory with duplicates is stopped before it is broken rather than after. |
+| **Probable files** | The installer project; `tools/RefLab.Provisioning`; `scripts/reconciliation/` |
+| **Dependencies** | P10-02, P10-04. |
+| **Database impact** | The installer applies the pending migrations to the laboratory database. It is the owner-run path. |
+| **Unit tests** | The pending set is computed from the database and not from a file; an installation with no pending migrations is a no-op. |
+| **Integration tests** | An installation is upgraded over an existing scratch database: the rows are still there, the catalogue is not seeded twice, and the pending migrations are applied once. |
+| **UI verification** | The operator sees which migrations were applied and which were already present. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. An installation is upgraded without loss. 2. The catalogue is never seeded twice. 3. The reconciliation report of every unique index is shown before the migration that creates it. |
+| **Completion evidence** | The upgrade rehearsal over a populated scratch database. |
+| **Risks** | The reconciliation reports are the gate: if a laboratory has duplicates, the installer must stop and say which rows, not fail obscurely. |
+| **Boundaries** | No data is deleted or rewritten by the upgrade. |
+
+#### P10-06 — Removing the installation without losing the laboratory
+
+| Field | Detail |
+|---|---|
+| **Current state** | There is nothing to remove, because there is nothing to install. |
+| **Expected target behaviour** | The laboratory can be uninstalled, and the decision about its data is explicit. |
+| **Problem** | An installer without an uninstaller leaves orphaned services and, worse, an ambiguous state about the data. |
+| **Required implementation** | The uninstaller removes the application files, the registry entries and the firewall rule it created, and asks the operator what to do with the database. The default is to **keep** the database: a laboratory's data is never destroyed by removing the application. |
+| **Probable files** | The installer project |
+| **Dependencies** | P10-01, P10-02. |
+| **Database impact** | None by default. The database is kept unless the operator expressly asks for its removal, and the removal is confirmed by name. |
+| **Unit tests** | The default keeps the database; the removal path asks. |
+| **Integration tests** | An installation is removed and the database is still there. |
+| **UI verification** | The question is asked in plain language and names what it will keep. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. The application is removed. 2. The database is kept by default. 3. The removal of the database is confirmed by name. |
+| **Completion evidence** | The uninstall rehearsal. |
+| **Risks** | The data of a laboratory is the one thing that must never be lost to a convenience. |
+| **Boundaries** | No remote deletion of anything. |
+
+#### P10-07 — Packaging: the offline bundle and what it carries
+
+| Field | Detail |
+|---|---|
+| **Current state** | The product is delivered as a built folder and an archive; the deployment is a set of instructions. |
+| **Expected target behaviour** | The laboratory receives one package that carries everything it needs on a machine with no internet connection. |
+| **Problem** | A laboratory machine is not assumed to have internet access, and an installer that downloads its prerequisites at run time fails exactly when it is needed most. |
+| **Required implementation** | The package carries the installer, the application, the SQL Server Express installer, the prerequisites, the migrations, the clinical catalogue and the documentation. Everything the installer needs is in the package; nothing is fetched at run time. |
+| **Probable files** | The installer project; a packaging script; the documentation of the runbook |
+| **Dependencies** | P10-01 to P10-06. |
+| **Database impact** | None. |
+| **Unit tests** | The manifest of the package is verified against the files it must contain. |
+| **Integration tests** | The package is installed on a clean machine with the network disabled, and the laboratory becomes usable. |
+| **UI verification** | The operator sees the contents of the package and what it will install. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. The package installs a laboratory with no internet connection. 2. The package carries the prerequisites and the migrations. 3. The manifest names every file. |
+| **Completion evidence** | The offline rehearsal and the manifest. |
+| **Risks** | The package is large, and the licence terms of everything in it must be checked before it is distributed. |
+| **Boundaries** | Nothing in the package contacts an external service. |
+
+#### P10-08 — The deployment rehearsal and the deployment record
+
+| Field | Detail |
+|---|---|
+| **Current state** | No installation has been rehearsed, because there is nothing to install. |
+| **Expected target behaviour** | The whole deployment is proved on clean machines before a laboratory sees it, and the proof is written down. |
+| **Problem** | The first installation of a real laboratory is the worst possible moment to discover that the installer does not work. |
+| **Required implementation** | Rehearse, in order and on clean machines: the server role on the first machine; the creation of the database, the schema, the catalogue and the administrator; the client role on a second machine with nothing typed; a registered patient, an ordered test, an entered and reviewed result, an issued report, a recorded payment, a hand-over and a stock take; the upgrade of the server to a later build; and the removal of a client. Every step is recorded with its result. |
+| **Probable files** | The deployment record; the runbook |
+| **Dependencies** | P10-01 to P10-07. |
+| **Database impact** | The rehearsal uses scratch machines and scratch databases only. |
+| **Unit tests** | None. |
+| **Integration tests** | The end-to-end workflow of the rehearsal is the acceptance instrument. |
+| **UI verification** | Every screen reached by the rehearsal is looked at. |
+| **Regression tests** | The whole suite remains green. |
+| **Acceptance criteria** | 1. Two clean machines become a laboratory. 2. The end-to-end clinical and financial workflow completes on the client. 3. The upgrade preserves the data. 4. The record states what was done and what could not be done. |
+| **Completion evidence** | The deployment record, with the result of every step and an explicit statement of anything not rehearsed. |
+| **Risks** | A rehearsal on the machine of the owner is not the same as a rehearsal on the machine of the laboratory; the record must say which machine was used. |
+| **Boundaries** | The rehearsal touches no real patient data. |
+
+---
+
+---
 ## 18. Acceptance Criteria
 
 ### 18.1 Programme-level acceptance
@@ -2196,8 +2493,12 @@ The programme is accepted when every phase below has been completed and accepted
 | A18 | The audit identity is the approved OPT-C: operator id plus operator name. |
 | A19 | The `developer` administrator account is protected against every operator mutation, and every other account is a normal user. |
 | A20 | Every phase is delivered in full — no task skipped, deferred or partially performed. |
-| A17 | No migration has been applied by any development agent. |
-| A18 | The build is clean and every runnable test suite passes; every unrunnable suite is preserved and reported. |
+| A21 | No migration has been applied by any development agent. |
+| A22 | The build is clean and every runnable test suite passes; every unrunnable suite is preserved and reported. |
+| A23 | Every migration of the delivered set creates the index its name claims, no index is created twice, and the whole set applies in order to an empty and to a populated database. **Met at the current baseline** — the owner applied all eleven migrations on 2026-12-11 without failure; the gate is re-proved against each laboratory’s own database. |
+| A24 | One installer installs the laboratory in either role; the server role produces a database that can be signed into, and the client role finds that database with nothing typed. |
+| A25 | An existing installation is upgraded without loss, and an installation can be removed without destroying the laboratory's data. |
+| A26 | The whole deployment is rehearsed on clean machines, and the rehearsal is recorded — including anything that could not be rehearsed. |
 
 ### 18.2 Per-phase acceptance
 
@@ -2230,6 +2531,8 @@ Each task's acceptance criteria are stated in its specification. A task is accep
 | **VG-13** | The last-administrator invariant holds: no sequence of operator operations can leave the laboratory without administrative access (F-40) | Every change to the operator administration surface |
 | **VG-14** | The protected administrator account cannot be renamed, deactivated, demoted or re-granted by any operator action, and the credential appears in no delivered file (P1-17) | Every change to the operator administration surface |
 | **VG-15** | The assigned phase is complete in full — every task delivered, accepted and evidenced | Every delivery |
+| **VG-16** | Every migration creates the index its name claims, no index is created twice in the whole chain, and the **generated script** of the chain has been read — not the class names. This is the permanent guard against the class of defect of F-56, which has been fixed and closed; **the guard is never retired with the finding** | Every change that touches the schema |
+| **VG-17** | The installer's role choice, the server role's steps and the client role's discovery are proved by a rehearsal, not by inspection | Every change to the installer |
 
 ### 19.2 Release gates for the first commercial release
 
@@ -2246,6 +2549,8 @@ Each task's acceptance criteria are stated in its specification. A task is accep
 | **RG-9** | The exclusion guards pass — no SMS, no external sharing, no e-mail delivery, no analyzer integration, no branch management |
 | **RG-10** | The version, the release notes, the runbook, the operator handbook and the support-information file are in place |
 | **RG-11** | The owner decisions in §21 are answered and the answers are recorded |
+| **RG-12** | The presentation test suite passes on a Windows agent — including the seven test methods corrected by hand at the baseline commit — and no later phase has undone those corrections (F-57, F-58, F-59) |
+| **RG-13** | The whole migration chain applies cleanly to a **laboratory** database, and the reconciliation reports R01–R05 were run against that database before the migrations that create the unique indexes were applied. *Proved once against a development database on 2026-12-11; it must be proved again against each laboratory’s own database.* |
 
 ---
 
@@ -2301,7 +2606,18 @@ The following were examined and found **correct or intentional**. They must not 
 
 These cannot be resolved by engineering. Each blocks specific work. They are listed in the order in which the programme needs them.
 
-### 21.1 Decisions already approved by the project owner
+### 21.1 Decisions already approved by the project owner, and the decisions taken autonomously
+
+**The decisions taken autonomously in the delivery of Phases 4, 5 and 6 (2026-12-11).** They are binding until the owner overrides them.
+
+| Decision | Option taken | Rule | Tasks affected |
+|---|---|---|---|
+| **21.1** — the internal window password | the **per-operator internal password**, verified against the `SecurityWordHash` the baseline already carries; the gate applies only to an operator who carries one, and the reference's shared password with its `123` default was refused | **AD-2** | P4-04, P4-01 |
+| **21.2** — the four commercial and access controls | **all four are wanted**, each implemented as a configurable setting: the settlement gate (off by default), the per-operator maximum discount, the accounting-visibility flag and the three-kind party taxonomy | **AD-2** | P4-01, P4-04 |
+| **21.4** — the scope of the report-template family | the **general layout plus a smaller set of templates**; the mechanism is delivered, the full family of ten designs is not | **AD-2** | P6-05 |
+| **21.6** — the unit printed when the operator's unit and the catalogue's unit differ | the **catalogue unit governs what is printed**; the entered unit is recorded on the result and the divergence is reported | **AD-2** | P6-04, P6-06 |
+
+### 21.1a Decisions already approved by the project owner
 
 | Decision | Approved option | Approved on | Effect on the plan |
 |---|---|---|---|
@@ -2320,7 +2636,7 @@ These cannot be resolved by engineering. Each blocks specific work. They are lis
 | **21.2** | **Are the reference's four commercial and access controls wanted?** — the settlement gate on printing, the per-operator maximum discount, the accounting-visibility flag, and the three-kind party taxonomy. | Each is policy with real operational consequences, and none appears in the baseline's own requirements. | P4-01, P4-04 | 15 minutes |
 | **21.3** | **The statistics chart presentation**, and therefore whether a charting dependency may be introduced into a WPF client. | A charting library is a new dependency; the reference shows charts but does not specify them; the owner's requirement set does not mention them. | P7-02 | 15 minutes |
 | **21.4** | **The scope of the report template family.** The ten designs and the per-discipline templates, or the general layout plus a smaller set of templates? | The reference's selection mechanism is documented nowhere, so the full family would be built against no specification. | P6-05 | 15 minutes |
-| **21.5** | **May an accession number ever be re-used?** Unique always; reusable with a recorded supersession; or unconstrained. | The uniqueness constraint cannot be built until the answer is known, because the three answers need different implementations. | P3-03 | 10 minutes |
+| **21.5** | **RESOLVED — OPT-A, approved 2026-12-10.** An accession number is **unique, always**. See §21.1. The unique index over the rows that carry a value is created by the Phase 3 migration and was applied by the owner on 2026-12-11, so the decision is now **in the schema**, not only approved. Reconciliation report `R04` remains the owner's gate before the index migration is applied to any laboratory database. | The answer was given. | P3-05, and P3-06 for the content of the migration | **Approved** |
 | **21.6** | **Which unit is printed when the operator's unit and the catalogue's unit differ.** The catalogue unit always wins, or the entered unit is recorded and printed with a mismatch reported? | A silent divergence between the entered unit and the printed unit is the thing to avoid, but only the laboratory can say which it wants. | Phase 6 | 5 minutes |
 | **21.7** | **The international-sensitivity-index formula and the haematocrit constant.** The code's own documentation records that the legacy formula was not recoverable, and the constant table and the domain's own documentation disagree. | A wrong clinical derivation is a patient-safety issue, not a preference. | Release (RG-11) | 25 minutes |
 | **21.8** | **The age-normalisation rule for reference-range selection.** | A material share of the catalogue's reference ranges is expressed in days or months and can therefore never be selected for a patient whose age is recorded in years. The laboratory must say whether to normalise. | The catalogue seed (P9-02) | 20 minutes |
@@ -2335,6 +2651,8 @@ These cannot be resolved by engineering. Each blocks specific work. They are lis
 
 ### 22.1 The order, and why it is this order
 
+**Phases 1, 2 and 3 are delivered** and are listed below for the record; the order of the remaining work follows from the same dependencies.
+
 | Order | Phase | Why it sits here |
 |---|---|---|
 | 1 | **Phase 1** — Repair the inert screens, the unsafe financial operations and the authorisation gaps | No dependency and no schema change. It carries the only finding that falsifies a published claim about the product, it is the cheapest phase with the largest operator-visible effect, and it is **executed in full**: all seventeen tasks are mandatory and none may be skipped, deferred or partially performed. Two owner decisions are already approved and binding here (DEC-21.11 = OPT-A, DEC-21.12 = OPT-C), and the protected administrator account is established in P1-17. |
@@ -2345,7 +2663,8 @@ These cannot be resolved by engineering. Each blocks specific work. They are lis
 | 6 | **Phase 6** — Clinical knowledge and the patient record | Independent of the report; may run in parallel with Phase 5. It follows Phase 2 for the reachable surfaces. |
 | 7 | **Phase 7** — Search, statistics and attendance | Independent of the report and of the money; may run in parallel with Phases 5 and 6. |
 | 8 | **Phase 8** — Bilingual operation | Last among the functional phases: reversing a screen's direction while its composition is still changing is wasteful, and it depends on the label owner. |
-| 9 | **Phase 9** — Deployment, production readiness and release | Last, so that the installation and restore rehearsals exercise the finished product rather than a moving target. It follows Phase 3 for the migrations it applies. |
+| 9 | **Phase 9** — Deployment, production readiness and release | So that the installation and restore rehearsals exercise the finished product rather than a moving target. It follows Phase 3 for the migrations it applies, and it is followed by Phase 10, which packages what Phase 9 has made operable. |
+| 10 | **Phase 10** — Unified deployment: one installer, a server role and a client role | The final phase, because it packages the finished product: the build it installs must be the release build, and the migrations it applies must be the repaired set. It is separated from Phase 9 because Phase 9 makes the product *operable* — configuration, diagnostics, backup and support — while Phase 10 makes it *installable* by a laboratory that has never seen a developer. The server role applies the migration set, which is now correct and applied (F-56 closed), so the installer packages a schema that works. |
 
 ### 22.2 Parallel work
 
@@ -2355,11 +2674,13 @@ These cannot be resolved by engineering. Each blocks specific work. They are lis
 
 ### 22.3 The first deliverable
 
-**Phase 1** is the first assigned phase, and its delivery is the first archive: `RefLab_v0.zip`. The next archive is `RefLab_v01.zip`, then `RefLab_v02.zip`, and so on — never reused, never skipped.
+**Phase 1** was the first assigned phase, and its delivery was the first archive: `RefLab_v0.zip`. The chain to date is `RefLab_v0.zip` (Phase 1) → `RefLab_v01.zip` (Phase 2) → `RefLab_v02.zip` (Phase 3) → `RefLab_v03.zip` (Phases 4, 5 and 6). **The next archive is `RefLab_v04.zip`**, which carries Phase 7. P3-06 was completed on 2026-12-11 at commit `a825468`, outside the archive chain, so the schema it repairs is already correct in the source of record. The rule holds throughout: the archive number is sequential, never reused and never skipped, and the archive filename is the delivery identity.
 
 ---
 
 ## Appendix A — Verified Baseline Summary
+
+**A.1 The assessment baseline (`e9b996a`)** — the commit on which the findings of §7 to §12 were verified.
 
 | Item | Verified at `e9b996a` |
 |---|---|
@@ -2380,6 +2701,49 @@ These cannot be resolved by engineering. Each blocks specific work. They are lis
 | Design-time migration support | `RefLabDbContextFactory` implements `IDesignTimeDbContextFactory`; `Microsoft.EntityFrameworkCore.Design` 8.0.33 is referenced; no `dotnet-tools.json` is present, so `dotnet-ef` must be installed explicitly |
 | Test databases | SQLite in the infrastructure and integration suites; the integration fixture also supports SQL Server when one is configured |
 | Repository state | Unmodified; `git status --short` empty at the end of the assessment |
+
+**A.2 The current baseline (`a825468`)** — the commit that carries Phases 1, 2 and 3, and the commit against which this roadmap's current-state statements are made.
+
+| Item | Verified at `a825468` |
+|---|---|
+| Commit | `git rev-parse HEAD`, `git rev-parse origin/HEAD` and `git rev-parse origin/main` returned `a825468d6b0886daff06994674389ef0186f83a0`; `git log -1` = "Apply Phase 2 and Phase 3 implementations (RefLab_v02)", 2026-12-10. The predecessor `993e8d0` was **amended and force-pushed** to carry the hand-repair of the two Phase 3 migrations and is no longer reachable from `origin/main` |
+| Build | 0 Warning(s), 0 Error(s) — scratch copy, `global.json` relaxed from the unavailable 8.0.428 to the installed 9.0.316 |
+| Tests | **1,138 passed, 0 failed, 3 skipped** — Domain 446, Application 445, Infrastructure 122, Integration 125 (3 skipped). The delivery of Phases 4, 5 and 6 raises the tally to **1,227 passed, 0 failed, 3 skipped** — Domain 490, Application 481, Infrastructure 128, Integration 128 (3 skipped) |
+| Presentation tests | Not executed — `net8.0-windows10.0.17763.0` requires `Microsoft.WindowsDesktop.App`, unavailable on Debian; 82 test attributes preserved and reported as not executed |
+| Application operations | 88; **0** unreachable from the presentation layer (was 20) |
+| View-model commands | 114; **0** bound in no XAML (was 8) |
+| XAML command bindings | 103 distinct targets; 0 dangling |
+| Screen views with an injected view model | **14 of 14** — `ReceptionView.xaml` was the exception at the assessment baseline and is repaired |
+| Document producers | 13; **13** reachable (was 2 of 10) |
+| Schema | **33 tables; 11 migrations** — 6 baseline and 5 from Phase 3; **all 11 applied by the owner on 2026-12-11**, in order and without failure. The delivery of Phases 4, 5 and 6 adds **three further additive migrations** (`AddCommercialChain`, `AddPrintAuditDocumentKind`, `AddClinicalKnowledgeAndPatientBackground`) and **three further tables** (`CorrectionFactors`, `PatientTreatments`, `PatientImaging`), for **36 tables and 14 migrations**. The three new migrations were **generated and not applied** |
+| State of the Phase 3 migration set | 5 migrations — **all 5 correct** after the hand-repair of migrations 4 and 5 on 2026-12-11 (F-56 closed) |
+| Reconciliation scripts | 5 — `scripts/reconciliation/R01`…`R05`, with a README |
+| Concurrency | A managed `Guid` token on `Patients`, `PatientOrders` and `OrderTests`, translated to `ConcurrencyException` |
+| Sequences | A database-backed `LaboratorySequences` table, allocated inside the allocation transaction |
+| Rounding evidence | `Docs/Rounding_And_Scale_Evidence_EN.md` |
+| Localisation | 300 English keys; 314 Arabic; parity script passes |
+| Runtime message literals | 140 (85 at the assessment baseline) |
+| `FlowDirection` | 28 × LeftToRight, across 22 XAML files |
+| Embedded clinical catalogue | 503 tests; 1,152 reference ranges; 48 sub-groups; 70 units; 167 conversions; 650 abbreviations; 2 constants |
+| Repository state | Unmodified by this roadmap; `git status --short` empty at the end. The predecessor commit `993e8d0` was amended and force-pushed and is no longer reachable from `origin/main` |
+
+## Appendix B — Delivered Phase Records and the Archive Chain
+
+| Phase | Archive | Built from | Tasks | Schema change | Migration applied | Completion record |
+|---|---|---|---|---|---|---|
+| **1** — Repair the inert screens, the unsafe financial operations and the authorisation gaps | `RefLab_v0.zip` | commit `e9b996a` | 17 of 17 | none | none | `RefLab_Phase_01_Completion_Record_EN.md` (in the archive) |
+| **2** — Make the completed application operations reachable | `RefLab_v01.zip` | `RefLab_v0.zip` | 9 of 9 | none | none | `RefLab_Phase_02_Completion_Record_EN.md` (in the archive) |
+| **3** — Persistence foundations | `RefLab_v02.zip` | `RefLab_v01.zip` | **6 of 6 delivered** (P3-06 closed on 2026-12-11) | 5 additive migrations | **11 applied by the owner on 2026-12-11** | `RefLab_Phase_03_Completion_Record_EN.md` |
+| **4, 5 and 6** — the commercial chain, the customer document and the clinical knowledge | `RefLab_v03.zip` | the repository commit `a825468` (the delivery of Phases 1–3) | **18 of 18 delivered** (P4-01…P4-06, P5-01…P5-06, P6-01…P6-06) | three additive migrations: `AddCommercialChain`, `AddPrintAuditDocumentKind`, `AddClinicalKnowledgeAndPatientBackground` | **none applied** | `RefLab_Phase_04_Completion_Record_EN.md`, `RefLab_Phase_05_Completion_Record_EN.md`, `RefLab_Phase_06_Completion_Record_EN.md` |
+| **7 … 10** | `RefLab_v04.zip` onwards | the previous archive | — | — | — | — | — |
+
+**The rule.** The archive number is sequential, never reused and never skipped; a partial phase produces no archive; the archive filename is the delivery identity. Every archive carries the complete solution, this roadmap, the permanent delivery protocol, the phase completion record and the next phase's execution prompt.
+
+**The archive is the delivery record, not the source of record for the schema.** `RefLab_v02.zip` predates the owner's hand-repair of the fourth Phase 3 migration, so the migration files it carries are **superseded**. **The source of record is the current HEAD, commit `a825468`**, which carries both corrected migrations. An agent that takes `RefLab_v02.zip` as its starting point must take its schema from `a825468`, not from the archive.
+
+**The gate for a laboratory database.** The migration set is now correct and has been applied once, by the owner, to a development database on 2026-12-11. That proves the migrations apply in order; it does not prove that a **populated** laboratory database applies them without an existing duplicate blocking an index. Before the set is applied to a laboratory database, the owner must run the reconciliation reports `scripts/reconciliation/R01`…`R05` and confirm that the database carries no duplicates. The migrations of this repository are applied by the owner, never by a development agent.
+
+---
 
 ## Appendix C — Delivered Supporting Audits
 

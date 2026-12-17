@@ -23,6 +23,27 @@
                 <TabItem Header="{DynamicResource Panel.ReferringParties}" Style="{StaticResource LabTabItemStyle}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Column.Code}" Style="{StaticResource BaseTextStyle}" />
+                            <TextBox Style="{StaticResource LabTextBoxStyle}" Width="90" Text="{Binding PartyCode, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding GeneratePartyCodeCommand}" />
+                            <TextBlock Text="{DynamicResource Column.Name}" Style="{StaticResource BaseTextStyle}" />
+                            <TextBox Style="{StaticResource LabTextBoxStyle}" Width="180" Text="{Binding PartyName, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{DynamicResource Column.Phone}" Style="{StaticResource BaseTextStyle}" />
+                            <TextBox Style="{StaticResource LabTextBoxStyle}" Width="120" Text="{Binding PartyPhone, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{DynamicResource Field.PriceListName}" Style="{StaticResource BaseTextStyle}" />
+                            <TextBox Style="{StaticResource LabTextBoxStyle}" Width="140" Text="{Binding PartyPriceMethod, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{DynamicResource Column.Rate}" Style="{StaticResource BaseTextStyle}" />
+                            <TextBox Style="{StaticResource LabTextBoxStyle}" Width="70" Text="{Binding PartyCommissionRate, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{DynamicResource Field.PartyKind}" Style="{StaticResource BaseTextStyle}" />
+                            <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                      Width="130"
+                                      ItemsSource="{Binding PartyKinds}"
+                                      SelectedItem="{Binding PartyKind, Mode=TwoWay}" />
+                            <TextBlock Text="{DynamicResource Field.IsActive}" Style="{StaticResource BaseTextStyle}" />
+                            <CheckBox IsChecked="{Binding PartyIsActive, Mode=TwoWay}" />
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SavePartyCommand}" />
+                            <Button Content="{DynamicResource Command.Activate}" Style="{StaticResource ActionButtonStyle}" Command="{Binding ActivatePartyCommand}" />
+                            <Button Content="{DynamicResource Command.Deactivate}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeactivatePartyCommand}" />
                             <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                         </StackPanel>
                         <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferringParties}" SelectedItem="{Binding SelectedParty, Mode=TwoWay}">
@@ -31,6 +52,9 @@
                                 <DataGridTextColumn Header="{DynamicResource Column.Name}" Binding="{Binding Name}" Width="*" />
                                 <DataGridTextColumn Header="{DynamicResource Column.Phone}" Binding="{Binding Phone}" Width="120" />
                                 <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding CommissionRate}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Field.PriceListName}" Binding="{Binding PriceMethod}" Width="140" />
+                                <DataGridTextColumn Header="{DynamicResource Field.PartyKind}" Binding="{Binding Kind}" Width="120" />
+                                <DataGridTextColumn Header="{DynamicResource Field.IsActive}" Binding="{Binding IsActive}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>

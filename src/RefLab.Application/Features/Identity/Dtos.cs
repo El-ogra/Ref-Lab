@@ -11,7 +11,8 @@ public sealed record OperatorDto(
     string? RoleCaption,
     bool IsAdministrator,
     bool IsActive,
-    IReadOnlyList<string> Permissions)
+    IReadOnlyList<string> Permissions,
+    decimal? MaximumDiscountPercent = null)
 {
     /// <summary>
     /// The permissions the operator actually holds once the session is
@@ -39,7 +40,8 @@ public sealed record OperatorDto(
             @operator.RoleCaption,
             @operator.IsAdministrator,
             @operator.IsActive,
-            @operator.Permissions.Select(permission => permission.ToString()).OrderBy(value => value).ToArray());
+            @operator.Permissions.Select(permission => permission.ToString()).OrderBy(value => value).ToArray(),
+            @operator.MaximumDiscountPercent);
 }
 
 /// <summary>

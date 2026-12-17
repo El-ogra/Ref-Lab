@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using MediatR;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
+using RefLab.Application.Features.Configuration;
 using RefLab.Application.Features.Patients;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
@@ -133,6 +134,17 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     /// <summary>The search term.</summary>
     [ObservableProperty]
     private string? _searchTerm;
+
+    /// <summary>
+    /// Whether the patient is hidden from the accounting.
+    /// </summary>
+    /// <remarks>
+    /// A patient can be taken out of the accounting — a member of the staff,
+    /// an account settled by another arrangement. The clinical record of the
+    /// patient is untouched.
+    /// </remarks>
+    [ObservableProperty]
+    private bool _isHiddenFromAccounting;
 
     /// <summary>The search telephone number.</summary>
     [ObservableProperty]
@@ -279,6 +291,280 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         }).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// Takes the patient out of the accounting, or puts them back in.
+    /// </summary>
+    /// <remarks>
+    /// The patient's clinical record is untouched: the flag governs what the
+    /// cash desk and the stock take count.
+    /// </remarks>
+    [RelayCommand]
+    private async Task SetAccountingVisibilityAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new SetPatientAccountingVisibilityCommand(
+                PatientId.Value,
+                IsHiddenFromAccounting));
+
+            StatusMessage = IsHiddenFromAccounting
+                ? "The patient is hidden from the accounting."
+                : "The patient is counted in the accounting.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// The code of the group the operator adds in one action.
+    /// </summary>
+    [ObservableProperty]
+    private int _selectedGroupCode;
+
+    /// <summary>
+    /// The reusable comments of the analyte under entry.
+    /// </summary>
+    /// <remarks>
+    /// The comment registered against the analyte is offered in a drop-down
+    /// under the result, so that the bench does not retype the same sentence
+    /// every day.
+    /// </remarks>
+    public ObservableCollection<TestCommentDto> TestComments { get; } = new();
+
+    /// <summary>
+    /// The comment the operator chose from the drop-down.
+    /// </summary>
+    [ObservableProperty]
+    private TestCommentDto? _selectedTestComment;
+
+    /// <summary>
+    /// The treatments the patient is receiving.
+    /// </summary>
+    public ObservableCollection<PatientTreatmentDto> PatientTreatments { get; } = new();
+
+    /// <summary>
+    /// The imaging recorded for the patient.
+    /// </summary>
+    public ObservableCollection<PatientImagingDto> PatientImaging { get; } = new();
+
+    /// <summary>
+    /// The name of the treatment the operator records.
+    /// </summary>
+    [ObservableProperty]
+    private string? _treatmentName;
+
+    /// <summary>
+    /// The description of the imaging the operator records.
+    /// </summary>
+    [ObservableProperty]
+    private string? _imagingDescription;
+
+    /// <summary>
+    /// The day the imaging was performed.
+    /// </summary>
+    [ObservableProperty]
+    private DateTime? _imagingPerformedOn = DateTime.Today;
+
+    /// <summary>
+    /// Adds the whole group to the patient in one action.
+    /// </summary>
+    /// <remarks>
+    /// The tests of the group are ordered together and the membership is
+    /// recorded, so that a single member of the group can be removed again.
+    /// </remarks>
+    [RelayCommand]
+    private async Task AddGroupAsync()
+    {
+        if (OrderId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var group = await _executor.SendAsync(new GetTestGroupQuery(SelectedGroupCode));
+
+            var members = group.Members.Select(member => member.TestCode).ToArray();
+
+            var groupMembers = group.Members.ToDictionary(
+                member => member.TestCode,
+                member => group.MainTestCode);
+
+            await _executor.SendAsync(new OrderTestsCommand(OrderId.Value, members, groupMembers));
+
+            await LoadOrderAsync().ConfigureAwait(true);
+
+            StatusMessage = $"{members.Length} test(s) of the group were ordered.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Removes the selected test from the order.
+    /// </summary>
+    /// <remarks>
+    /// The removal takes the result and the document of the test with it, so
+    /// that no orphan is left behind.
+    /// </remarks>
+    [RelayCommand]
+    private async Task RemoveSelectedTestAsync()
+    {
+        if (SelectedTest is null)
+        {
+            ErrorMessage = "Select a test first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var removed = await _executor.SendAsync(new RemoveOrderTestCommand(SelectedTest.Id));
+
+            await LoadOrderAsync().ConfigureAwait(true);
+
+            StatusMessage = removed.HadResult
+                ? "The test and its result were removed from the order."
+                : "The test was removed from the order.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Reads the reusable comments of the analyte under entry.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadTestCommentsAsync()
+    {
+        if (SelectedTest is null)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var comments = await _executor.SendAsync(new GetTestCommentsQuery(SelectedTest.TestCode));
+
+            TestComments.Clear();
+
+            foreach (var comment in comments)
+            {
+                TestComments.Add(comment);
+            }
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Inserts the comment the operator chose into the result.
+    /// </summary>
+    [RelayCommand]
+    private void InsertTestComment()
+    {
+        if (SelectedTestComment is null)
+        {
+            return;
+        }
+
+        ResultComment = string.IsNullOrWhiteSpace(ResultComment)
+            ? SelectedTestComment.Text
+            : ResultComment + " " + SelectedTestComment.Text;
+
+        StatusMessage = "The comment was inserted.";
+    }
+
+    /// <summary>
+    /// Records a treatment the patient is receiving.
+    /// </summary>
+    [RelayCommand]
+    private async Task RecordTreatmentAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TreatmentName))
+        {
+            ErrorMessage = "The name of the treatment is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new RecordPatientTreatmentCommand(
+                PatientId.Value,
+                TreatmentName!.Trim()));
+
+            await LoadMedicalBackgroundAsync().ConfigureAwait(true);
+
+            StatusMessage = "The treatment was recorded.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Records an imaging examination the patient underwent.
+    /// </summary>
+    [RelayCommand]
+    private async Task RecordImagingAsync()
+    {
+        if (PatientId is null)
+        {
+            ErrorMessage = "Register or open a patient first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ImagingDescription) || !ImagingPerformedOn.HasValue)
+        {
+            ErrorMessage = "The description and the day of the examination are required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new RecordPatientImagingCommand(
+                PatientId.Value,
+                ImagingDescription!.Trim(),
+                DateOnly.FromDateTime(ImagingPerformedOn!.Value)));
+
+            await LoadMedicalBackgroundAsync().ConfigureAwait(true);
+
+            StatusMessage = "The examination was recorded.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Reads the medical background of the patient.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadMedicalBackgroundAsync()
+    {
+        if (PatientId is null)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var background = await _executor.SendAsync(new GetPatientMedicalBackgroundQuery(PatientId.Value));
+
+            PatientTreatments.Clear();
+
+            foreach (var treatment in background.Treatments)
+            {
+                PatientTreatments.Add(treatment);
+            }
+
+            PatientImaging.Clear();
+
+            foreach (var examination in background.Imaging)
+            {
+                PatientImaging.Add(examination);
+            }
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>Registers a patient and opens the order.</summary>
     [RelayCommand]
     private async Task RegisterAsync()
@@ -291,6 +577,14 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         await RunAsync(async () =>
         {
+            // The currency of a new order is the configured currency of the
+            // laboratory. It is read from the settings at the moment the
+            // order is raised, so that changing the currency changes the
+            // orders that follow it.
+            var settings = await _executor.SendAsync(new GetLaboratorySettingsQuery());
+
+            DefaultCurrencyCode = settings.DefaultCurrencyCode;
+
             var order = await _executor.SendAsync(new RegisterPatientCommand(
                 Patient.Name,
                 Patient.Sex,

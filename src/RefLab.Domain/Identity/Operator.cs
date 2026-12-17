@@ -60,6 +60,17 @@ public sealed class Operator
     /// <summary>The special limit applied to this operator.</summary>
     public int SpecialLimit { get; private set; }
 
+    /// <summary>
+    /// The highest discount this operator may grant on an account.
+    /// </summary>
+    /// <remarks>
+    /// The reference system gives every operator a maximum discount that the
+    /// operator may not go beyond. The ceiling is a percentage and it is
+    /// absent when the laboratory has not set one, in which case the operator
+    /// may grant any discount the domain accepts.
+    /// </remarks>
+    public decimal? MaximumDiscountPercent { get; private set; }
+
     /// <summary>The date and time the operator started work, when present.</summary>
     public DateTimeOffset? AttendanceStart { get; private set; }
 
@@ -206,6 +217,23 @@ public sealed class Operator
     /// <summary>Sets the role caption.</summary>
     public void SetRoleCaption(string? roleCaption) =>
         RoleCaption = string.IsNullOrWhiteSpace(roleCaption) ? null : roleCaption.Trim();
+
+    /// <summary>
+    /// Sets the highest discount this operator may grant.
+    /// </summary>
+    /// <exception cref="InvalidOperatorException">
+    /// The ceiling is negative or is above one hundred per cent.
+    /// </exception>
+    public void SetMaximumDiscountPercent(decimal? maximumDiscountPercent)
+    {
+        if (maximumDiscountPercent is < 0m or > 100m)
+        {
+            throw new InvalidOperatorException(
+                "The maximum discount of an operator must be between zero and one hundred per cent.");
+        }
+
+        MaximumDiscountPercent = maximumDiscountPercent;
+    }
 
     /// <summary>Records the start of the working session.</summary>
     public void RecordAttendanceStart(DateTimeOffset at)

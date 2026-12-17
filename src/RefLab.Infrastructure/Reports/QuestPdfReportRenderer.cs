@@ -1,13 +1,10 @@
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
 
 namespace RefLab.Infrastructure.Reports;
 
 /// <summary>
-/// Renders a laboratory report with QuestPDF.
+/// Prepares the document of a laboratory report.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,15 +14,29 @@ namespace RefLab.Infrastructure.Reports;
 /// <see cref="IReportRenderer"/> abstraction, so the PDF engine can be replaced
 /// without touching the application layer.
 /// </para>
+/// <para>
+/// <b>Phase 5 (P5-01): the renderer no longer composes a document.</b> It
+/// prepared a QuestPDF document and returned a plain description of it, and
+/// the composed document was thrown away while the exporter composed a
+/// second one. The exporter is now the only composition path of the product,
+/// and the renderer prepares the data the exporter writes.
+/// </para>
 /// </remarks>
 public sealed class QuestPdfReportRenderer : IReportRenderer
 {
+    private readonly IReportAppearanceProvider? _appearance;
+
     /// <summary>
     /// Initialises a new renderer.
     /// </summary>
-    public QuestPdfReportRenderer()
+    /// <param name="appearance">
+    /// The provider of the laboratory's appearance. When the provider is
+    /// absent — or when the request already carries the appearance — the
+    /// document is prepared with the defaults of the product.
+    /// </param>
+    public QuestPdfReportRenderer(IReportAppearanceProvider? appearance = null)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        _appearance = appearance;
     }
 
     /// <inheritdoc />
@@ -33,103 +44,23 @@ public sealed class QuestPdfReportRenderer : IReportRenderer
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var document = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(2, Unit.Centimetre);
-                page.DefaultTextStyle(style => style.FontSize(10));
+        var appearance = _appearance?.Get();
 
-                if (!string.IsNullOrWhiteSpace(request.HeaderText))
-                {
-                    page.Header().Text(request.HeaderText);
-                }
+        var layout = request.Layout ?? appearance?.Layout;
 
-                page.Content().Column(column =>
-                {
-                    column.Spacing(8);
-
-                    // The branding block comes first: the reference system
-                    // prints the product identity and the currency above
-                    // everything else on every document.
-                    ReportBranding.Apply(column);
-
-                    if (!string.IsNullOrWhiteSpace(request.Title))
-                    {
-                        column.Item().Text(request.Title).FontSize(16).SemiBold();
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(request.Subtitle))
-                    {
-                        column.Item().Text(request.Subtitle).FontSize(11).SemiBold();
-                    }
-
-                    column.Item().Text(BuildPatientLine(request)).FontSize(9);
-
-                    foreach (var section in request.Sections)
-                    {
-                        column.Item().Text(section.Name).FontSize(12).SemiBold();
-
-                        column.Item().Table(table =>
-                        {
-                            table.ColumnsDefinition(columns =>
-                            {
-                                foreach (var _ in section.Rows.FirstOrDefault()?.Cells ?? Array.Empty<string>())
-                                {
-                                    columns.RelativeColumn();
-                                }
-                            });
-
-                            foreach (var row in section.Rows)
-                            {
-                                foreach (var cell in row.Cells)
-                                {
-                                    table.Cell().Text(cell ?? string.Empty);
-                                }
-                            }
-                        });
-                    }
-                });
-
-                // The signature block. The reference system prints three fixed
-                // lines at the foot of the clinical report; in Ref Lab the
-                // laboratory owns them.
-                if (!string.IsNullOrWhiteSpace(request.DoctorSignature) ||
-                    !string.IsNullOrWhiteSpace(request.DoctorName) ||
-                    !string.IsNullOrWhiteSpace(request.ThanksText))
-                {
-                    page.Footer().Column(column =>
-                    {
-                        column.Spacing(0);
-
-                        if (!string.IsNullOrWhiteSpace(request.DoctorSignature))
-                        {
-                            column.Item().Text(request.DoctorSignature).FontSize(9);
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(request.DoctorName))
-                        {
-                            column.Item().Text(request.DoctorName).FontSize(9);
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(request.ThanksText))
-                        {
-                            column.Item().Text(request.ThanksText).FontSize(9);
-                        }
-                    });
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.FooterText))
-                {
-                    page.Footer().Text(request.FooterText).FontSize(8);
-                }
-            });
-        });
+        var identity = request.Identity ?? appearance?.Identity;
 
         var sections = request.Sections
             .Select(section => new ReportSection(section.Name, section.Rows))
             .ToArray();
+
+        // The printer of the role of the document. The laboratory binds a
+        // printer to each role, and the document is sent to the printer of
+        // the role it belongs to.
+        var printerName = appearance is not null &&
+            appearance.Printers.TryGetValue(request.Role.ToString(), out var bound)
+            ? bound
+            : null;
 
         return new ReportDocument(
             request.Title,
@@ -145,9 +76,20 @@ public sealed class QuestPdfReportRenderer : IReportRenderer
             request.LabLogoPath,
             request.ReportLogoPath,
             request.LogoWidthPx,
-            request.LogoHeightPx);
+            request.LogoHeightPx,
+            layout,
+            identity,
+            request.Role,
+            printerName);
     }
 
+    /// <summary>
+    /// Builds the patient line of the document.
+    /// </summary>
+    /// <remarks>
+    /// The referring physician is named on the line, because the document has
+    /// to say who requested the work.
+    /// </remarks>
     private static string BuildPatientLine(ReportRenderRequest request)
     {
         var parts = new List<string>();
@@ -180,6 +122,11 @@ public sealed class QuestPdfReportRenderer : IReportRenderer
         if (!string.IsNullOrWhiteSpace(request.ReportingDate))
         {
             parts.Add(request.ReportingDate);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.ReferringPhysician))
+        {
+            parts.Add("Ref. by " + request.ReferringPhysician);
         }
 
         return string.Join("  |  ", parts);

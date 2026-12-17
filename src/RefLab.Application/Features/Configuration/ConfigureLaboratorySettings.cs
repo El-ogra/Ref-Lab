@@ -14,7 +14,7 @@ namespace RefLab.Application.Features.Configuration;
 /// <remarks>
 /// Legacy evidence: the settings file carries the paper size, the report sequence origin, the barcode auto-create flag, the work-sheet printing flag, the history display mode and the default account type.
 /// </remarks>
-public sealed record ConfigureLaboratorySettingsCommand(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null, string? DefaultCurrencyCode = null) : IRequest<LaboratorySettingsDto>, IRequirePermission
+public sealed record ConfigureLaboratorySettingsCommand(PaperSize? PaperSize = null, int? ReportSequenceStart = null, bool? IsBarcodeAutoCreated = null, bool? IsWorkSheetPrinted = null, int? HistoryDisplayMode = null, string? DefaultAccountType = null, string? DefaultCurrencyCode = null, bool? IsSettlementRequiredForPrinting = null) : IRequest<LaboratorySettingsDto>, IRequirePermission
 
 {
     /// <inheritdoc />
@@ -82,6 +82,13 @@ public sealed class ConfigureLaboratorySettingsHandler : IRequestHandler<Configu
         if (request.DefaultCurrencyCode is not null)
         {
             settings.SetDefaultCurrencyCode(request.DefaultCurrencyCode);
+        }
+
+        // The settlement gate is off unless the laboratory turns it on. A
+        // gate enabled by mistake stops the laboratory printing.
+        if (request.IsSettlementRequiredForPrinting.HasValue)
+        {
+            settings.SetSettlementRequiredForPrinting(request.IsSettlementRequiredForPrinting.Value);
         }
 
         _unitOfWork.Update(settings);

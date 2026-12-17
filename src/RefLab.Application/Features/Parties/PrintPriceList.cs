@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Application.Features.Billing;
@@ -29,16 +31,19 @@ public sealed class PrintPriceListHandler : IRequestHandler<PrintPriceListComman
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPriceListHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<RenderedDocumentDto> Handle(PrintPriceListCommand request, CancellationToken cancellationToken)
@@ -77,6 +82,8 @@ public sealed class PrintPriceListHandler : IRequestHandler<PrintPriceListComman
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
 
-        return new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category);
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Price list");
+
+        return new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print);
     }
 }

@@ -27,8 +27,26 @@ public sealed class PrintAudit
     /// <summary>The identity of the audit record.</summary>
     public Guid Id { get; private set; }
 
-    /// <summary>The order test the report was produced for.</summary>
-    public Guid OrderTestId { get; private set; }
+    /// <summary>
+    /// The order test the report was produced for, when the document belongs
+    /// to one.
+    /// </summary>
+    /// <remarks>
+    /// The work sheets, the price list, the consolidated report and the empty
+    /// report belong to no single order, and their audit record therefore
+    /// carries no order test. The kind of the document says what was printed.
+    /// </remarks>
+    public Guid? OrderTestId { get; private set; }
+
+    /// <summary>
+    /// The kind of the document that was printed.
+    /// </summary>
+    /// <remarks>
+    /// The audit trail answers "who printed what, how many times and when".
+    /// The order test answers "which visit"; the kind answers "which
+    /// document".
+    /// </remarks>
+    public string? DocumentKind { get; private set; }
 
     /// <summary>The operator who printed the report.</summary>
     public string Operator { get; private set; } = string.Empty;
@@ -47,11 +65,12 @@ public sealed class PrintAudit
     /// The order test identity is empty or the operator is not named.
     /// </exception>
     public static PrintAudit Create(
-        Guid orderTestId,
+        Guid? orderTestId,
         string @operator,
         DateTimeOffset printedAt,
         long sequenceNumber,
-        ReportCategory category = ReportCategory.Individual)
+        ReportCategory category = ReportCategory.Individual,
+        string? documentKind = null)
     {
         if (orderTestId == Guid.Empty)
         {
@@ -67,6 +86,7 @@ public sealed class PrintAudit
         {
             Id = Guid.NewGuid(),
             OrderTestId = orderTestId,
+            DocumentKind = string.IsNullOrWhiteSpace(documentKind) ? null : documentKind.Trim(),
             Operator = @operator.Trim(),
             PrintedAt = printedAt,
             SequenceNumber = sequenceNumber,

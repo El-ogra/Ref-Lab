@@ -91,6 +91,31 @@ public sealed class PatientOrder
     /// <summary>Legacy <c>discount100</c> — the companion discount value.</summary>
     public decimal? Discount100 { get; private set; }
 
+    /// <summary>
+    /// The extra charge added to the account at the cash desk.
+    /// </summary>
+    /// <remarks>
+    /// The reference system adds an extra charge to an account by entering the
+    /// amount with a leading plus sign. Ref Lab carries the amount as a
+    /// separate figure rather than as a signed total, so that the charge is
+    /// visible on the account and in the stock take, and so that it can never
+    /// make the total of the order smaller than the value of the work.
+    /// </remarks>
+    public Money? AdditiveCharge { get; private set; }
+
+    /// <summary>The comment recorded with the extra charge.</summary>
+    public string? AdditiveChargeComment { get; private set; }
+
+    /// <summary>
+    /// The commission earned by the referring party on this order.
+    /// </summary>
+    /// <remarks>
+    /// The commission is a record of the laboratory and not only a figure the
+    /// cash desk displays: it is computed when the order is priced and it is
+    /// what the stock take reports as the amount owed to the party.
+    /// </remarks>
+    public Money? CommissionAmount { get; private set; }
+
     /// <summary>The referring party the order was received from.</summary>
     public int? ReferringPartyId { get; private set; }
 
@@ -232,6 +257,20 @@ public sealed class PatientOrder
         Discount = discount;
         Discount100 = discount100;
     }
+
+    /// <summary>
+    /// Records the extra charge added to the account.
+    /// </summary>
+    /// <param name="charge">The amount of the extra charge, when there is one.</param>
+    /// <param name="comment">The comment recorded with the charge.</param>
+    public void SetAdditiveCharge(Money? charge, string? comment = null)
+    {
+        AdditiveCharge = charge;
+        AdditiveChargeComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+    }
+
+    /// <summary>Records the commission earned on the order.</summary>
+    public void SetCommissionAmount(Money? commission) => CommissionAmount = commission;
 
     /// <summary>Records the additional information fields.</summary>
     public void SetAdditionalInfo(string? additionalInfo, string? additionalInfo2)

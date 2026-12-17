@@ -123,7 +123,11 @@ public sealed record OrderTestDto(
     DateTimeOffset? PrintedAt,
     string? Comment,
     bool SampleTakenOutsideLab,
-    decimal? Price)
+    decimal? Price,
+    string? PriceMethod = null,
+    bool IsContractedPrice = false,
+    DateTimeOffset? ExpectedCompletion = null,
+    int? TurnaroundMinutes = null)
 {
     /// <summary>Projects a requested test onto its DTO.</summary>
     public static OrderTestDto FromDomain(OrderTest test) =>
@@ -166,7 +170,15 @@ public sealed record OrderTestDto(
             test.PrintedAt,
             test.Comment,
             test.SampleTakenOutsideLab,
-            test.Price?.Amount);
+            test.Price?.Amount,
+            test.PriceMethod,
+            test.PriceMethod is not null &&
+            !string.Equals(
+                test.PriceMethod,
+                RefLab.Domain.Rules.PriceResolver.CataloguePriceMethod,
+                StringComparison.Ordinal),
+            RefLab.Domain.Rules.TurnaroundRule.ExpectedCompletion(test.RequestDate, test.TestTime),
+            test.TestTime);
 }
 
 /// <summary>

@@ -57,6 +57,16 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
     [ObservableProperty]
     private string _defaultCurrencyCode = LabCurrency.Code;
 
+    /// <summary>
+    /// Whether a result may be printed before its account is settled.
+    /// </summary>
+    /// <remarks>
+    /// The gate is off unless the laboratory turns it on: a gate enabled by
+    /// mistake stops the laboratory printing.
+    /// </remarks>
+    [ObservableProperty]
+    private bool _isSettlementRequiredForPrinting;
+
     /// <summary>The header text of the connection receipt.</summary>
     [ObservableProperty]
     private string? _connectionReceiptHeader;
@@ -96,7 +106,8 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
                 IsWorkSheetPrinted,
                 HistoryDisplayMode,
                 DefaultAccountType,
-                DefaultCurrencyCode));
+                DefaultCurrencyCode,
+                IsSettlementRequiredForPrinting));
 
             Apply(settings);
 
@@ -129,6 +140,7 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
         HistoryDisplayMode = settings.HistoryDisplayMode;
         DefaultAccountType = settings.DefaultAccountType;
         DefaultCurrencyCode = settings.DefaultCurrencyCode;
+        IsSettlementRequiredForPrinting = settings.IsSettlementRequiredForPrinting;
         ConnectionReceiptHeader = settings.ConnectionReceiptHeader;
         ConnectionReceiptFooter = settings.ConnectionReceiptFooter;
     }

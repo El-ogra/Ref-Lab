@@ -66,7 +66,7 @@ public class RefLabDbContextTests
             .Distinct()
             .ToList();
 
-        Assert.Equal(33, tables.Count);
+        Assert.Equal(36, tables.Count);
 
         foreach (var expected in new[]
                  {

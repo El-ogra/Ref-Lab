@@ -64,6 +64,15 @@ public sealed class ReferringParty
     /// <summary>Whether the party is active.</summary>
     public bool IsActive { get; private set; } = true;
 
+    /// <summary>The kind of the party on the register.</summary>
+    /// <remarks>
+    /// The register holds the external parties, the laboratories the
+    /// laboratory refers work to and the individual physicians. The kind
+    /// tells them apart; it defaults to an external party, which is the kind
+    /// that the parties of an existing installation carry.
+    /// </remarks>
+    public PartyKind Kind { get; private set; } = PartyKind.ExternalParty;
+
     /// <summary>Whether the party receives special commercial treatment.</summary>
     public bool IsSpecial { get; private set; }
 
@@ -120,6 +129,30 @@ public sealed class ReferringParty
         };
     }
 
+    /// <summary>
+    /// Renames the party, or gives it a new code.
+    /// </summary>
+    /// <param name="code">The party code.</param>
+    /// <param name="name">The party name.</param>
+    /// <exception cref="InvalidPaymentException">
+    /// The code or the name is empty.
+    /// </exception>
+    public void Rename(string code, string name)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw new InvalidPaymentException("A referring party must have a code.");
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new InvalidPaymentException("A referring party must have a name.");
+        }
+
+        Code = code.Trim();
+        Name = name.Trim();
+    }
+
     /// <summary>Sets the commission rate earned by the party.</summary>
     public void SetCommissionRate(Percentage? commissionRate) => CommissionRate = commissionRate;
 
@@ -170,6 +203,17 @@ public sealed class ReferringParty
 
     /// <summary>Sets whether an order number is printed for this party.</summary>
     public void SetPrintOrderNumber(bool printOrderNumber) => PrintOrderNumber = printOrderNumber;
+
+    /// <summary>Sets the kind of the party on the register.</summary>
+    /// <exception cref="InvalidPaymentException">
+    /// The kind is not one the product knows.
+    /// </exception>
+    public void SetKind(PartyKind kind)
+    {
+        PartyKindRule.EnsureKnown(kind);
+
+        Kind = kind;
+    }
 
     /// <summary>Deactivates the party so that it can no longer be selected.</summary>
     public void Deactivate() => IsActive = false;

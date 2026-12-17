@@ -5,8 +5,10 @@ using RefLab.Application.Common;
 using RefLab.Application.Features.Patients;
 using RefLab.Application.Features.Results;
 using RefLab.Domain.ClinicalKnowledge;
+using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Identity;
+using RefLab.Domain.Billing;
 using RefLab.Domain.Patients;
 using RefLab.Domain.Rules;
 using RefLab.Domain.ValueObjects;
@@ -83,6 +85,28 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
             .Where(range => request.TestCodes.Contains(range.TestCode))
             .ToArray();
 
+        // The price of a test comes from the price list of the party the
+        // order was referred by. An order that was not referred by a
+        // contracting party is charged the catalogue patient price.
+        var party = order.ReferringPartyId is { } partyId
+            ? _db.Set<ReferringParty>().FirstOrDefault(candidate => candidate.Id == partyId)
+            : null;
+
+        var priceListName = party?.PriceMethod;
+
+        var priceList = string.IsNullOrWhiteSpace(priceListName)
+            ? Array.Empty<PriceList>()
+            : _db.Set<PriceList>()
+                .Where(line => line.PriceListName == priceListName)
+                .ToArray();
+
+        // The order records the method it was priced by, so that the
+        // contracted price and the fallback are both visible on the order.
+        order.SetPriceMethod(
+            party?.PriceMethod
+            ?? _db.Set<LaboratorySettings>().FirstOrDefault()?.DefaultAccountType
+            ?? PriceResolver.CataloguePriceMethod);
+
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
         var operatorId = _currentUser.OperatorId;
@@ -120,7 +144,19 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 orderTest.AttachReferenceSnapshot(ReferenceSnapshot.Capture(range, now));
             }
 
-            orderTest.SetPrice(Money.Create(definition.PatientPrice, order.CurrencyCode));
+            var resolved = PriceResolver.Resolve(
+                definition.PatientPrice,
+                definition.SimpleName,
+                priceListName,
+                priceList);
+
+            orderTest.SetPrice(
+                Money.Create(resolved.Amount, order.CurrencyCode),
+                now,
+                operatorName,
+                operatorId,
+                resolved.PriceMethod);
+
             orderTest.SetReportingSnapshots(
                 definition.Name,
                 definition.Abbreviation,
@@ -136,35 +172,14 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
 
         // The order's totals are a property of the tests it carries, so they
         // are recomputed whenever tests are added. The commission base is the
-        // net amount of the order, because the referring party is paid on what
-        // the patient actually owes.
-        ApplyOrderAmounts(order);
+        // net amount of the order, because the referring party is paid on
+        // what the patient actually owes.
+        OrderAmountsRule.Apply(order, party?.CommissionRate);
 
         _unitOfWork.Update(order);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return created.Select(OrderTestDto.FromDomain).ToArray();
-    }
-
-    /// <summary>
-    /// Recomputes the totals and the commission base of an order from the
-    /// prices of the tests it carries.
-    /// </summary>
-    private static void ApplyOrderAmounts(PatientOrder order)
-    {
-        var total = Money.Create(
-            order.Tests.Sum(test => test.Price?.Amount ?? 0m),
-            order.CurrencyCode);
-
-        var discount = order.Discount;
-
-        var discounted = discount is null
-            ? total
-            : Money.Create(
-                Math.Max(0m, total.Amount - discount.Apply(total.Amount)),
-                order.CurrencyCode);
-
-        order.SetAmounts(total, discounted, discounted, discount, order.Discount100);
     }
 }

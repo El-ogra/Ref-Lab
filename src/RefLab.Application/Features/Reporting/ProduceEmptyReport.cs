@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Application.Features.Results;
@@ -27,14 +29,17 @@ public sealed class ProduceEmptyReportHandler : IRequestHandler<ProduceEmptyRepo
 {
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public ProduceEmptyReportHandler(
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<EmptyReportDto> Handle(ProduceEmptyReportCommand request, CancellationToken cancellationToken)
@@ -66,10 +71,12 @@ public sealed class ProduceEmptyReportHandler : IRequestHandler<ProduceEmptyRepo
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
 
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Empty report");
+
         return new EmptyReportDto(
             request.Title,
             request.Subtitle,
             request.ColumnNames,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
     }
 }

@@ -8,15 +8,16 @@ namespace RefLab.Application.Features.Auditing;
 /// </summary>
 public sealed record PrintAuditDto(
     Guid Id,
-    Guid OrderTestId,
+    Guid? OrderTestId,
     string Operator,
     DateTimeOffset PrintedAt,
     long SequenceNumber,
-    ReportCategory Category)
+    ReportCategory Category,
+    string? DocumentKind = null)
 {
     /// <summary>Projects a print audit record onto its DTO.</summary>
     public static PrintAuditDto FromDomain(PrintAudit audit) =>
-        new(audit.Id, audit.OrderTestId, audit.Operator, audit.PrintedAt, audit.SequenceNumber, audit.Category);
+        new(audit.Id, audit.OrderTestId, audit.Operator, audit.PrintedAt, audit.SequenceNumber, audit.Category, audit.DocumentKind);
 }
 
 /// <summary>

@@ -1,6 +1,9 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
+using RefLab.Domain.Configuration;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Application.Features.Results;
@@ -30,16 +33,19 @@ public sealed class PrintPatientIdCardHandler : IRequestHandler<PrintPatientIdCa
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPatientIdCardHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<IdCardDto> Handle(PrintPatientIdCardCommand request, CancellationToken cancellationToken)
@@ -74,9 +80,12 @@ public sealed class PrintPatientIdCardHandler : IRequestHandler<PrintPatientIdCa
                     {
                         new ReportRow(new[] { patient.Name, patient.Address ?? string.Empty, patient.Phone ?? string.Empty }),
                     }),
-            }));
+            },
+            Role: PrinterRole.IdentityCard));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
+
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Identity card");
 
         return new IdCardDto(
             patient.Id.Value,
@@ -86,6 +95,6 @@ public sealed class PrintPatientIdCardHandler : IRequestHandler<PrintPatientIdCa
             patient.Address,
             patient.Phone,
             barcode,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
     }
 }

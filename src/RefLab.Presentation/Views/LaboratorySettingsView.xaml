@@ -32,6 +32,7 @@
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultAccountType, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="{DynamicResource Field.DefaultCurrencyCode}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultCurrencyCode, UpdateSourceTrigger=PropertyChanged}" />
+                <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsSettlementRequiredForPrinting}" IsChecked="{Binding IsSettlementRequiredForPrinting}" />
                 <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveCommand}" />
                 <TextBlock Text="{DynamicResource Field.ConnectionReceiptHeader}" Style="{StaticResource BaseTextStyle}" />
                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ConnectionReceiptHeader, UpdateSourceTrigger=PropertyChanged}" />

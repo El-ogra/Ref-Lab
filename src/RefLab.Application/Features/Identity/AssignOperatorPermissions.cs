@@ -37,7 +37,7 @@ namespace RefLab.Application.Features.Identity;
 public sealed record AssignOperatorPermissionsCommand(
     int OperatorId,
     IReadOnlyList<string> Permissions,
-    bool ConfirmClearAll = false) : IRequest<OperatorDto>, IRequirePermission
+    bool ConfirmClearAll = false) : IRequest<OperatorDto>, IRequirePermission, IRequireInternalAccess
 {
     /// <inheritdoc />
     public Permission Permission => Permission.ManageOperators;

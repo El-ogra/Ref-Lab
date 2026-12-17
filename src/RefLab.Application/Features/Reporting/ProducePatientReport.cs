@@ -1,6 +1,7 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Features.Results;
 using RefLab.Domain.Configuration;
@@ -74,6 +75,7 @@ public sealed class ProducePatientReportHandler
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
     private readonly IClock _clock;
 
     /// <summary>Initialises a new handler.</summary>
@@ -81,11 +83,13 @@ public sealed class ProducePatientReportHandler
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        IClock clock)
+        IClock clock,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
         _clock = clock;
     }
 
@@ -157,6 +161,8 @@ public sealed class ProducePatientReportHandler
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
 
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Patient report");
+
         var rows = selected
             .Select(test => new PatientReportRowDto(
                 test.TestCode,
@@ -174,6 +180,6 @@ public sealed class ProducePatientReportHandler
             patient.Name,
             "LABORATORY REPORT",
             rows,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
     }
 }

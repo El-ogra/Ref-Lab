@@ -34,14 +34,17 @@
 
                         <DockPanel Grid.Column="0" Margin="0,0,8,0">
                             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                                <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AmendPaymentCommand}" />
+                                <Button Content="{DynamicResource Command.Delete}" Style="{StaticResource ActionButtonStyle}" Command="{Binding DeletePaymentCommand}" />
                                 <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
                             </StackPanel>
-                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Payments}">
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment, Mode=TwoWay}">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="{DynamicResource Column.Date}" Binding="{Binding PaidDate}" Width="140" />
                                     <DataGridTextColumn Header="{DynamicResource Column.Code}" Binding="{Binding LegacyOrderIdentifier}" Width="150" />
                                     <DataGridTextColumn Header="{DynamicResource Column.Amount}" Binding="{Binding Amount}" Width="100" />
                                     <DataGridTextColumn Header="{DynamicResource Column.Currency}" Binding="{Binding CurrencyCode}" Width="80" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding OperatorName}" Width="120" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -89,14 +92,40 @@
                                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DefaultAccountType, UpdateSourceTrigger=PropertyChanged}" />
                                 <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SetDefaultAccountTypeCommand}" />
                             </StackPanel>
+                            <!--
+                                The discount and the extra charge.
+
+                                The discount is the account-level figure the
+                                reference system reports in the stock take, and
+                                the extra charge is the amount the cash desk
+                                adds to the account.
+                            -->
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Field.DiscountPercent}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
+                            <StackPanel>
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DiscountPercent, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SetDiscountCommand}" />
+                                <TextBlock Text="{DynamicResource Field.ExtraCharge}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ExtraChargeAmount, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.ExtraChargeComment}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ExtraChargeComment, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding AddExtraChargeCommand}" />
+                            </StackPanel>
+
                             <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Panel.StockTake}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" />
                                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeFrom, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" />
                                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeTo, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.InternalPassword}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding InternalPassword, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding VerifyInternalAccessCommand}" />
                                 <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunStockTakeCommand}" />
                                 <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunScopedStockTakeCommand}" />
+                                <TextBlock Text="{DynamicResource Field.OperatorName}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding StockTakeOperatorName, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="{DynamicResource Command.Apply}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunStockTakeByOperatorCommand}" />
+                                <Button Content="{DynamicResource Command.SendOut}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RunSentOutStockTakeCommand}" />
                                 <!-- The scope the scoped stock-take collects for, in
                                      the words of the reference system. -->
                                 <TextBlock Text="{DynamicResource Panel.StockTakeScope}" Style="{StaticResource BaseTextStyle}" />

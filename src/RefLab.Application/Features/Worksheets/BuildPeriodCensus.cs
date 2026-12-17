@@ -1,6 +1,8 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Reporting;
+using RefLab.Domain.Configuration;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
@@ -70,16 +72,19 @@ public sealed class BuildPeriodCensusHandler
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public BuildPeriodCensusHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
 
     /// <inheritdoc />
@@ -135,9 +140,12 @@ public sealed class BuildPeriodCensusHandler
                         row.TestName,
                         row.ExecutionCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     })).ToArray()),
-            }));
+            },
+            Role: PrinterRole.WorkSheet));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
+
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Period census");
 
         return new PeriodCensusDto(
             "PERIOD CENSUS",
@@ -146,6 +154,6 @@ public sealed class BuildPeriodCensusHandler
             rows.Length,
             rows.Sum(row => row.ExecutionCount),
             rows,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
     }
 }

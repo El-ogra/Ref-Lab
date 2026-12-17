@@ -455,19 +455,33 @@ public class PresentationLayerBoundaryTests
     }
 
     /// <summary>
-    /// The report branding carries the Arabic and the English branding of the
-    /// verified label source.
+    /// The report branding carries the identity of the laboratory and not the
+    /// identity of the product.
     /// </summary>
+    /// <remarks>
+    /// Phase 5 (P5-02) replaced the fixed identity of the product with the
+    /// identity the laboratory configured: two laboratories must be able to
+    /// run the same build, so no string of the product's own identity may
+    /// remain in the report layer.
+    /// </remarks>
     [Fact]
-    public void The_report_branding_carries_the_verified_branding()
+    public void The_report_branding_carries_the_identity_of_the_laboratory()
     {
         var branding = ReadRepositoryFile(Path.Combine("src", "RefLab.Infrastructure", "Reports", "ReportBranding.cs"));
 
-        Assert.Contains("ArabicSystemName", branding, StringComparison.Ordinal);
-        Assert.Contains("ArabicReportTitle", branding, StringComparison.Ordinal);
-        Assert.Contains("EnglishSoftwareLine", branding, StringComparison.Ordinal);
-        Assert.Contains("EnglishTagline", branding, StringComparison.Ordinal);
-        Assert.Contains("CurrencyCode = \"EGP\"", branding, StringComparison.Ordinal);
+        // The identity of the laboratory is read from the document.
+        Assert.Contains("LaboratoryName", branding, StringComparison.Ordinal);
+        Assert.Contains("LaboratoryNameArabic", branding, StringComparison.Ordinal);
+        Assert.Contains("LaboratoryStrapline", branding, StringComparison.Ordinal);
+        Assert.Contains("LaboratoryContact", branding, StringComparison.Ordinal);
+        Assert.Contains("CurrencyCode", branding, StringComparison.Ordinal);
+
+        // The identity of the product is not printed on a document.
+        Assert.DoesNotContain("EnglishSystemName", branding, StringComparison.Ordinal);
+        Assert.DoesNotContain("ArabicSystemName", branding, StringComparison.Ordinal);
+        Assert.DoesNotContain("EnglishSoftwareLine", branding, StringComparison.Ordinal);
+        Assert.DoesNotContain("EnglishTagline", branding, StringComparison.Ordinal);
+        Assert.DoesNotContain("CurrencyCode = \"EGP\"", branding, StringComparison.Ordinal);
     }
 
     private static string[] ExtractResourceKeys(string xaml) =>

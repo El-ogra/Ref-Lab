@@ -58,12 +58,16 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<int>("Category")
                         .HasColumnType("int");
 
+                    b.Property<string>("DocumentKind")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("Operator")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<Guid>("OrderTestId")
+                    b.Property<Guid?>("OrderTestId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("PrintedAt")
@@ -85,6 +89,16 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AmendedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AmendedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("AmendedByOperatorId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Comment")
                         .HasMaxLength(2048)
@@ -210,6 +224,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsSpecial")
                         .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
 
                     b.Property<string>("Mobile")
                         .HasMaxLength(16)
@@ -442,6 +459,34 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.HasKey("TestSimpleName", "FromUnit", "ToUnit");
 
                     b.ToTable("ConversionFactors", (string)null);
+                });
+
+            modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.CorrectionFactor", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Expression")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("TestCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestCode");
+
+                    b.ToTable("CorrectionFactors", (string)null);
                 });
 
             modelBuilder.Entity("RefLab.Domain.ClinicalKnowledge.HaematocritProfile", b =>
@@ -826,6 +871,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<int>("AntibioticDisplayMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("BackgroundColour")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
@@ -887,6 +935,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsBarcodeAutoCreated")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsSettlementRequiredForPrinting")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsWorkSheetPrinted")
                         .HasColumnType("bit");
 
@@ -942,6 +993,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ReportSequenceStart")
                         .HasColumnType("int");
+
+                    b.Property<string>("ReportTemplateName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<decimal>("RightMargin")
                         .HasPrecision(9, 4)
@@ -1054,6 +1109,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("LastVisit")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("MaximumDiscountPercent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1301,6 +1360,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PreviousUserOperatorId")
                         .HasColumnType("int");
 
+                    b.Property<string>("PriceMethod")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<long?>("PrintNumber")
                         .HasColumnType("bigint");
 
@@ -1417,6 +1480,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<bool>("IsHiddenFromAccounting")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Mobile")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
@@ -1475,6 +1541,33 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("PatientHistories", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.Patients.PatientImaging", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("PerformedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("PatientImaging", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.Patients.PatientOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1485,6 +1578,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2048)");
 
                     b.Property<string>("AdditionalInfo2")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("AdditiveChargeComment")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
@@ -1585,6 +1682,36 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.ToTable("PatientPictures", (string)null);
                 });
 
+            modelBuilder.Entity("RefLab.Domain.Patients.PatientTreatment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("StartedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("StoppedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("PatientTreatments", (string)null);
+                });
+
             modelBuilder.Entity("RefLab.Domain.SendOut.SampleDisposition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1660,8 +1787,7 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.HasOne("RefLab.Domain.Patients.OrderTest", null)
                         .WithMany()
                         .HasForeignKey("OrderTestId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("RefLab.Domain.Billing.Payment", b =>
@@ -2162,6 +2288,15 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RefLab.Domain.Patients.PatientImaging", b =>
+                {
+                    b.HasOne("RefLab.Domain.Patients.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RefLab.Domain.Patients.PatientOrder", b =>
                 {
                     b.HasOne("RefLab.Domain.Patients.Patient", null)
@@ -2169,6 +2304,54 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.OwnsOne("RefLab.Domain.ValueObjects.Money", "AdditiveCharge", b1 =>
+                        {
+                            b1.Property<Guid>("PatientOrderId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)")
+                                .HasColumnName("AdditiveCharge_Amount");
+
+                            b1.Property<string>("CurrencyCode")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("AdditiveCharge_CurrencyCode");
+
+                            b1.HasKey("PatientOrderId");
+
+                            b1.ToTable("PatientOrders");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PatientOrderId");
+                        });
+
+                    b.OwnsOne("RefLab.Domain.ValueObjects.Money", "CommissionAmount", b1 =>
+                        {
+                            b1.Property<Guid>("PatientOrderId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)")
+                                .HasColumnName("CommissionAmount_Amount");
+
+                            b1.Property<string>("CurrencyCode")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("CommissionAmount_CurrencyCode");
+
+                            b1.HasKey("PatientOrderId");
+
+                            b1.ToTable("PatientOrders");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PatientOrderId");
+                        });
 
                     b.OwnsOne("RefLab.Domain.ValueObjects.Money", "CommissionBaseAmount", b1 =>
                         {
@@ -2279,6 +2462,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("PatientOrderId");
                         });
 
+                    b.Navigation("AdditiveCharge");
+
+                    b.Navigation("CommissionAmount");
+
                     b.Navigation("CommissionBaseAmount");
 
                     b.Navigation("Discount");
@@ -2291,6 +2478,15 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("RefLab.Domain.Patients.PatientPicture", b =>
+                {
+                    b.HasOne("RefLab.Domain.Patients.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RefLab.Domain.Patients.PatientTreatment", b =>
                 {
                     b.HasOne("RefLab.Domain.Patients.Patient", null)
                         .WithMany()

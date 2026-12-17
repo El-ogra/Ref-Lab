@@ -95,6 +95,18 @@ public sealed class Patient
     /// </remarks>
     public string? ConditionCode { get; private set; }
 
+    /// <summary>
+    /// Whether the patient is hidden from the accounting.
+    /// </summary>
+    /// <remarks>
+    /// The reference system can take a patient out of the accounting — a
+    /// member of the staff, a relative of the owner, an account that is
+    /// settled by another arrangement. The patient's clinical record is
+    /// untouched: the flag governs what the cash desk and the stock take
+    /// count, and nothing else.
+    /// </remarks>
+    public bool IsHiddenFromAccounting { get; private set; }
+
     /// <summary>Creates a patient.</summary>
     /// <exception cref="InvalidPatientOrderException">The name is empty.</exception>
     public static Patient Create(
@@ -190,6 +202,11 @@ public sealed class Patient
         AdditionalInfo = Normalize(additionalInfo);
         AdditionalInfo2 = Normalize(additionalInfo2);
     }
+
+    /// <summary>
+    /// Takes the patient out of the accounting, or puts them back in.
+    /// </summary>
+    public void SetHiddenFromAccounting(bool isHidden) => IsHiddenFromAccounting = isHidden;
 
     /// <summary>Records the reception note.</summary>
     public void SetReceptionNote(string? receptionNote) => ReceptionNote = Normalize(receptionNote);

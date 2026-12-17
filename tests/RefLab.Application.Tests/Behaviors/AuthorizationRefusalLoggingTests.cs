@@ -119,12 +119,13 @@ public class AuthorizationRefusalLoggingTests
             .GetServices<IPipelineBehavior<CreateOperatorCommand, OperatorDto>>()
             .ToArray();
 
-        Assert.Equal(4, behaviours.Length);
+        Assert.Equal(5, behaviours.Length);
 
         Assert.IsType<ValidationBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[0]);
         Assert.IsType<AuthorizationBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[1]);
-        Assert.IsType<LoggingBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[2]);
-        Assert.IsType<DomainExceptionBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[3]);
+        Assert.IsType<InternalAccessBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[2]);
+        Assert.IsType<LoggingBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[3]);
+        Assert.IsType<DomainExceptionBehavior<CreateOperatorCommand, OperatorDto>>(behaviours[4]);
     }
 
     [Fact]

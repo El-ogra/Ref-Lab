@@ -31,6 +31,15 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
     /// <summary>The printer bindings.</summary>
     public ObservableCollection<PrinterBinding> Printers { get; } = new();
 
+    /// <summary>
+    /// The printers installed on this workstation.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory binds a role to a printer that exists, and the list is
+    /// read from the workstation itself.
+    /// </remarks>
+    public ObservableCollection<string> InstalledPrinters { get; } = new();
+
     /// <summary>The printer roles.</summary>
     public IReadOnlyList<PrinterRole> PrinterRoles { get; } = Enum.GetValues<PrinterRole>();
 
@@ -132,6 +141,27 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
             var settings = await _executor.SendAsync(new ConfigureLaboratorySettingsCommand());
 
             Apply(settings);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Reads the printers installed on this workstation.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadPrintersAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var printers = await _executor.SendAsync(new GetInstalledPrintersQuery());
+
+            InstalledPrinters.Clear();
+
+            foreach (var printer in printers)
+            {
+                InstalledPrinters.Add(printer);
+            }
+
+            StatusMessage = $"{InstalledPrinters.Count} printer(s) installed on this workstation.";
         }).ConfigureAwait(true);
     }
 

@@ -117,7 +117,7 @@ public sealed class ConcurrencyAndSequenceTests : IClassFixture<IntegrationTestH
     }
 
     [Fact]
-    public async Task A_change_confined_to_an_owned_value_is_not_yet_detected_as_a_conflict()
+    public async Task A_change_to_an_owned_value_is_now_detected_as_a_conflict()
     {
         Host.EstablishSession(_fixture.OperatorId);
 
@@ -134,16 +134,18 @@ public sealed class ConcurrencyAndSequenceTests : IClassFixture<IntegrationTestH
         var two = await second.Set<OrderTest>().SingleAsync(test => test.Id == orderTestId);
 
         // The price is an owned value object: its columns live in the row of
-        // the test, and a change to it alone does not mark that row as
-        // changed. The boundary of the guarantee is pinned here on purpose, so
-        // that it is visible and can be closed rather than assumed.
-        one.SetPrice(Money.Create(4242.42m, "EGP"));
+        // the test. A price change is a money-bearing change, and it records
+        // an amendment on the row, so the row is marked as changed and the
+        // token of the row takes part in the update. The limitation that the
+        // Phase 3 record reported is therefore closed: the stale write is
+        // refused rather than silently winning.
+        one.SetPrice(Money.Create(4242.42m, "EGP"), DateTimeOffset.UtcNow, "lab.tech");
 
         await first.SaveChangesAsync();
 
-        two.SetPrice(Money.Create(5353.53m, "EGP"));
+        two.SetPrice(Money.Create(5353.53m, "EGP"), DateTimeOffset.UtcNow, "lab.tech");
 
-        await second.SaveChangesAsync();
+        await Assert.ThrowsAsync<ConcurrencyException>(() => second.SaveChangesAsync());
     }
 
     [Fact]

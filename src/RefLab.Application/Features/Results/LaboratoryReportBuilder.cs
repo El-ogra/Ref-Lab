@@ -3,6 +3,7 @@ using RefLab.Application.Common;
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Patients;
+using RefLab.Domain.Rules;
 
 namespace RefLab.Application.Features.Results;
 
@@ -85,7 +86,9 @@ internal static class LaboratoryReportBuilder
                 orderTest.Result?.Text ?? string.Empty,
                 orderTest.TestUnit ?? string.Empty,
                 interval?.RangeText ?? string.Empty,
-                classification?.ToString() ?? string.Empty,
+                // The flag is rendered in the form the laboratory chose: as a
+                // letter, as a word or as a symbol.
+                ResultFlagRenderer.Render(classification, FlagModeOf(settings)),
                 interval?.CriticalInterval.CriticalRangeText ?? string.Empty,
             }));
         }
@@ -123,6 +126,8 @@ internal static class LaboratoryReportBuilder
 
         var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        var appearance = ReportAppearance.Of(settings);
+
         return new ReportRenderRequest(
             "LABORATORY REPORT",
             orderTest.TestName ?? orderTest.TestSimpleName,
@@ -133,7 +138,7 @@ internal static class LaboratoryReportBuilder
             order.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             reportingDate,
             settings?.GlobalHeaderText,
-            $"Issued on: {reportingDate}    Sent to: {patient.Name}",
+            FooterOf(settings, reportingDate, patient.Name),
             sections,
             settings?.DoctorSignature,
             settings?.DoctorName,
@@ -143,7 +148,10 @@ internal static class LaboratoryReportBuilder
             settings?.LogoWidthPx,
             settings?.LogoHeightPx,
             category,
-            settings?.HeadingMode ?? ReportHeadingMode.All);
+            settings?.HeadingMode ?? ReportHeadingMode.All,
+            appearance.Layout,
+            appearance.Identity,
+            order.TreatingPhysicianCode);
     }
 
     /// <summary>
@@ -203,6 +211,8 @@ internal static class LaboratoryReportBuilder
 
         var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        var appearance = ReportAppearance.Of(settings);
+
         return new ReportRenderRequest(
             "LABORATORY REPORT",
             null,
@@ -213,7 +223,7 @@ internal static class LaboratoryReportBuilder
             order.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             reportingDate,
             settings?.GlobalHeaderText,
-            $"Issued on: {reportingDate}    Sent to: {patient.Name}",
+            FooterOf(settings, reportingDate, patient.Name),
             sections,
             settings?.DoctorSignature,
             settings?.DoctorName,
@@ -223,8 +233,40 @@ internal static class LaboratoryReportBuilder
             settings?.LogoWidthPx,
             settings?.LogoHeightPx,
             category,
-            settings?.HeadingMode ?? ReportHeadingMode.All);
+            settings?.HeadingMode ?? ReportHeadingMode.All,
+            appearance.Layout,
+            appearance.Identity,
+            order.TreatingPhysicianCode);
     }
+
+    /// <summary>
+    /// The mode in which the laboratory renders the flag of an abnormal result.
+    /// </summary>
+    /// <param name="settings">The laboratory settings, when they exist.</param>
+    /// <returns>
+    /// The configured mode, or the default of the product — the word — when the
+    /// laboratory has configured none.
+    /// </returns>
+    private static int FlagModeOf(LaboratorySettings? settings) =>
+        settings?.FlagRenderingMode ?? LaboratorySettings.FlagRenderingWord;
+
+    /// <summary>
+    /// The footer of the document.
+    /// </summary>
+    /// <param name="settings">The laboratory settings, when they exist.</param>
+    /// <param name="reportingDate">The date the document is issued on.</param>
+    /// <param name="patientName">The name of the patient the document carries.</param>
+    /// <returns>
+    /// The footer the laboratory configured, and the issue line of the product
+    /// when the laboratory has configured none.
+    /// </returns>
+    public static string FooterOf(
+        LaboratorySettings? settings,
+        string reportingDate,
+        string patientName) =>
+        string.IsNullOrWhiteSpace(settings?.ReportFooterText)
+            ? $"Issued on: {reportingDate}    Sent to: {patientName}"
+            : settings!.ReportFooterText!;
 
     /// <summary>
     /// Whether the laboratory shows the previous result of a repeated analyte.
@@ -298,7 +340,9 @@ internal static class LaboratoryReportBuilder
                 orderTest.Result?.Text ?? string.Empty,
                 orderTest.TestUnit ?? string.Empty,
                 interval?.RangeText ?? string.Empty,
-                classification?.ToString() ?? string.Empty,
+                // The flag is rendered in the form the laboratory chose: as a
+                // letter, as a word or as a symbol.
+                ResultFlagRenderer.Render(classification, FlagModeOf(settings)),
                 interval?.CriticalInterval.CriticalRangeText ?? string.Empty,
             }),
         };

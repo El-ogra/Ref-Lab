@@ -20,7 +20,9 @@ public sealed record PaymentDto(
     string? Comment,
     long Number,
     int? OperatorId = null,
-    string? OperatorName = null)
+    string? OperatorName = null,
+    string? AmendedBy = null,
+    DateTimeOffset? AmendedAt = null)
 {
     /// <summary>Projects a payment onto its DTO.</summary>
     public static PaymentDto FromDomain(Payment payment) =>
@@ -38,7 +40,9 @@ public sealed record PaymentDto(
             payment.Comment,
             payment.Number,
             payment.OperatorId,
-            payment.OperatorName);
+            payment.OperatorName,
+            payment.AmendedBy,
+            payment.AmendedAt);
 }
 
 /// <summary>
@@ -56,7 +60,17 @@ public sealed record ReferringPartyDto(
     bool IsSpecial,
     decimal CommissionRate,
     string? PriceMethod,
-    string? TreatingPhysicianCode)
+    string? TreatingPhysicianCode,
+    PartyKind Kind = PartyKind.ExternalParty,
+    string? Address = null,
+    string? ContactPersonCode = null,
+    string? ContactPhone = null,
+    string? Fax = null,
+    string? Email = null,
+    string? Website = null,
+    decimal SpecialLimit = 0m,
+    bool PrintOrderNumber = false,
+    int? TreatingPhysicianId = null)
 {
     /// <summary>Projects a referring party onto its DTO.</summary>
     public static ReferringPartyDto FromDomain(ReferringParty party) =>
@@ -72,7 +86,17 @@ public sealed record ReferringPartyDto(
             party.IsSpecial,
             party.CommissionRate?.Value ?? 0m,
             party.PriceMethod,
-            party.TreatingPhysicianCode);
+            party.TreatingPhysicianCode,
+            party.Kind,
+            party.Address,
+            party.ContactPersonCode,
+            party.ContactPhone,
+            party.Fax,
+            party.Email,
+            party.Website,
+            party.SpecialLimit,
+            party.PrintOrderNumber,
+            party.TreatingPhysicianId);
 }
 
 /// <summary>
@@ -114,6 +138,20 @@ public sealed record PriceListDto(long Id, string PriceListName, string TestSimp
 /// <summary>
 /// The outcome of a stock-take over a period.
 /// </summary>
+/// <remarks>
+/// <para>
+/// The figures are the ones the reference laboratory reports: the total of
+/// the samples, the value of the discounts, what has been collected, what has
+/// not been collected, what is in the till and the net profit after the
+/// commission has been settled.
+/// </para>
+/// <para>
+/// <see cref="GrossAmount"/> is the money that was collected and
+/// <see cref="DiscountedAmount"/> is the total value of the orders in the
+/// scope. The two names are the historical ones and are kept, so that the
+/// reports that already consume the stock take keep working.
+/// </para>
+/// </remarks>
 public sealed record StockTakeDto(
     DateTimeOffset From,
     DateTimeOffset To,
@@ -123,7 +161,17 @@ public sealed record StockTakeDto(
     decimal GrossAmount,
     decimal DiscountedAmount,
     decimal CommissionAmount,
-    string CurrencyCode);
+    string CurrencyCode,
+    decimal DiscountAmount = 0m,
+    decimal CollectedAmount = 0m,
+    decimal NotCollectedAmount = 0m,
+    decimal TillAmount = 0m,
+    decimal NetProfitAmount = 0m,
+    StockTakeShape Shape = StockTakeShape.Period,
+    string? OperatorName = null,
+    int SendOutCount = 0,
+    decimal SendOutCostAmount = 0m,
+    decimal SendOutChargedAmount = 0m);
 
 /// <summary>
 /// A treating physician as presented to the application layer.

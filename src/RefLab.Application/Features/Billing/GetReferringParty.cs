@@ -9,7 +9,7 @@ namespace RefLab.Application.Features.Billing;
 /// <summary>
 /// Returns the referring parties of the laboratory.
 /// </summary>
-public sealed record GetReferringPartiesQuery(string? Name = null)
+public sealed record GetReferringPartiesQuery(string? Name = null, bool ActiveOnly = false)
     : IRequest<IReadOnlyList<ReferringPartyDto>>;
 
 /// <summary>
@@ -32,6 +32,13 @@ public sealed class GetReferringPartiesHandler
         CancellationToken cancellationToken)
     {
         var query = _db.Set<ReferringParty>().AsQueryable();
+
+        // A deactivated party stays on the register, but it is not offered
+        // for selection.
+        if (request.ActiveOnly)
+        {
+            query = query.Where(party => party.IsActive);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Name))
         {

@@ -40,7 +40,8 @@ public sealed record UpdateOperatorCommand(
     string Name,
     string? RoleCaption,
     bool IsActive,
-    bool IsAdministrator) : IRequest<OperatorDto>, IRequirePermission
+    bool IsAdministrator,
+    decimal? MaximumDiscountPercent = null) : IRequest<OperatorDto>, IRequirePermission, IRequireInternalAccess
 {
     /// <inheritdoc />
     public Permission Permission => Permission.ManageOperators;
@@ -107,6 +108,14 @@ public sealed class UpdateOperatorHandler : IRequestHandler<UpdateOperatorComman
 
         @operator.SetActive(request.IsActive);
         @operator.SetAdministrator(request.IsAdministrator);
+
+        // The ceiling of the discount the operator may grant on an account.
+        // It is left alone when the command does not state one, so that an
+        // amendment that does not concern the ceiling does not clear it.
+        if (request.MaximumDiscountPercent.HasValue)
+        {
+            @operator.SetMaximumDiscountPercent(request.MaximumDiscountPercent);
+        }
 
         _unitOfWork.Update(@operator);
 

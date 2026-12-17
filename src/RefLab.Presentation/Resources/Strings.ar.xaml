@@ -234,6 +234,7 @@
     <sys:String x:Key="Field.Identifier">المعرف</sys:String>
     <sys:String x:Key="Field.OrderId">معرف الطلب</sys:String>
     <sys:String x:Key="Field.PatientId">معرف المريض</sys:String>
+    <sys:String x:Key="Field.OrderTestId">معرف اختبار الطلب</sys:String>
     <sys:String x:Key="Field.TestCodeValue">كود الاختبار</sys:String>
     <sys:String x:Key="Field.CultureId">معرف المزرعة البكتيرية</sys:String>
     <sys:String x:Key="Field.Organism">الكائن المسبب</sys:String>
@@ -350,5 +351,38 @@
     <sys:String x:Key="Ar.Classification.High">عالٍ</sys:String>
     <sys:String x:Key="Ar.Classification.Low">منخفضة</sys:String>
     <sys:String x:Key="Ar.Classification.Critical">حرجة</sys:String>
+
+    <!--
+        The commercial chain of the laboratory. The wording is recorded in
+        Docs/ui-labels-verified.md, which is the single authorised source of
+        the Arabic the laboratory sees.
+    -->
+    <sys:String x:Key="Field.DiscountPercent">نسبة الخصم</sys:String>
+    <sys:String x:Key="Field.ExtraCharge">مبلغ إضافي</sys:String>
+    <sys:String x:Key="Field.ExtraChargeComment">تعليق المبلغ الإضافي</sys:String>
+    <sys:String x:Key="Field.PartyKind">نوع الجهة</sys:String>
+    <sys:String x:Key="Field.MaximumDiscount">أقصى نسبة خصم</sys:String>
+    <sys:String x:Key="Field.IsHiddenFromAccounting">مخفي من الحسابات</sys:String>
+    <sys:String x:Key="Field.IsSettlementRequiredForPrinting">يتطلب تسوية الحساب قبل الطباعة</sys:String>
+    <sys:String x:Key="Command.Deactivate">إلغاء التفعيل</sys:String>
+    <sys:String x:Key="Command.Activate">تفعيل</sys:String>
+    <sys:String x:Key="Field.InternalPassword">كلمة المرور الداخلية</sys:String>
+    <sys:String x:Key="Field.InstalledPrinters">الطابعات المثبتة</sys:String>
+    <sys:String x:Key="Panel.TestComments">تعليقات الاختبار</sys:String>
+    <sys:String x:Key="Panel.MedicalBackground">التاريخ المرضي</sys:String>
+    <sys:String x:Key="Panel.ClinicalContent">المحتوى السريري</sys:String>
+    <sys:String x:Key="Field.CommentText">نص التعليق</sys:String>
+    <sys:String x:Key="Field.CorrectionFactor">عامل التصحيح</sys:String>
+    <sys:String x:Key="Field.CorrectionExpression">معادلة التصحيح</sys:String>
+    <sys:String x:Key="Field.GroupCode">كود المجموعة</sys:String>
+    <sys:String x:Key="Field.Treatment">العلاج</sys:String>
+    <sys:String x:Key="Field.Imaging">الأشعة</sys:String>
+    <sys:String x:Key="Field.AntibioticDisplayMode">صفة المضاد الحيوي</sys:String>
+    <sys:String x:Key="Field.ReportTemplate">قالب التقرير</sys:String>
+    <sys:String x:Key="Command.AddGroup">إضافة المجموعة</sys:String>
+    <sys:String x:Key="Command.RemoveTest">إزالة الاختبار</sys:String>
+    <sys:String x:Key="Command.InsertComment">إدراج التعليق</sys:String>
+
+    <sys:String x:Key="Field.DocumentKind">المستند</sys:String>
 
 </ResourceDictionary>

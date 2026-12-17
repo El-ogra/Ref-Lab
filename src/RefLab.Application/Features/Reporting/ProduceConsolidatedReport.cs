@@ -1,6 +1,9 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
+using RefLab.Domain.Configuration;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Application.Features.Results;
@@ -31,18 +34,21 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
     private readonly IUnitOfWork _unitOfWork;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public ProduceConsolidatedReportHandler(
         IAppDbContext db,
         IUnitOfWork unitOfWork,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _unitOfWork = unitOfWork;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<ConsolidatedReportDto> Handle(ProduceConsolidatedReportCommand request, CancellationToken cancellationToken)
@@ -106,9 +112,12 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
                         row.Unit ?? string.Empty,
                         row.Flag ?? string.Empty,
                     })).ToArray()),
-            }));
+            },
+            Role: PrinterRole.ReportAlternate));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
+
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Consolidated report");
 
         var report = new ConsolidatedReportDto(
             "CONSOLIDATED REPORT",
@@ -116,7 +125,7 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
             request.To,
             orders.Length,
             rows,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return report;

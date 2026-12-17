@@ -5,8 +5,10 @@ using RefLab.Application.Common;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Billing;
+using RefLab.Domain.Configuration;
 using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
+using RefLab.Domain.Rules;
 using RefLab.Domain.ValueObjects;
 
 namespace RefLab.Application.Features.Patients;
@@ -36,7 +38,7 @@ public sealed record RegisterPatientCommand(
     string? Email,
     string? ReferringPhysicianCode,
     string? ReceptionNote,
-    string CurrencyCode,
+    string? CurrencyCode,
     bool CreateOrder,
     string? LegacyOrderIdentifier = null,
     string? ReferringPartyCode = null,
@@ -98,10 +100,22 @@ public sealed class RegisterPatientHandler : IRequestHandler<RegisterPatientComm
         _unitOfWork.Add(patient);
 
         var now = _clock.UtcNow;
+
+        // The currency of an order is the currency of the laboratory. It is
+        // resolved from the settings when the caller does not state one, so
+        // that the configured currency governs every new order.
+        var currencyCode = LaboratoryCurrencyRule.Resolve(
+            _db.Set<LaboratorySettings>().FirstOrDefault());
+
+        if (!string.IsNullOrWhiteSpace(request.CurrencyCode))
+        {
+            currencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
+        }
+
         var order = PatientOrder.Create(
             patient.Id,
             now,
-            request.CurrencyCode,
+            currencyCode,
             _currentUser.OperatorName ?? "unknown",
             createdByOperatorId: _currentUser.OperatorId);
 
@@ -124,6 +138,14 @@ public sealed class RegisterPatientHandler : IRequestHandler<RegisterPatientComm
             var party = _db.Set<ReferringParty>()
                 .FirstOrDefault(candidate => candidate.Code == request.ReferringPartyCode)
                 ?? throw new NotFoundException(nameof(ReferringParty), request.ReferringPartyCode);
+
+            // A deactivated party is not offered for selection and it is not
+            // used to price an order. An order that names one is refused.
+            if (!party.IsActive)
+            {
+                throw new ConflictException(
+                    $"The referring party '{party.Name}' is deactivated and cannot receive an order.");
+            }
 
             order.SetReferringParty(party.Id);
         }

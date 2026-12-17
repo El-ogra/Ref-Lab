@@ -153,12 +153,17 @@ internal static class OperationalConfigurations
             builder.Property(audit => audit.Id).ValueGeneratedNever();
 
             builder.Property(audit => audit.Operator).HasMaxLength(ColumnWidths.Name).IsRequired();
+            builder.Property(audit => audit.DocumentKind).HasMaxLength(ColumnWidths.Name);
 
+            // The document of a work sheet, of a price list or of a
+            // consolidated report belongs to no single order, so the audit
+            // record of such a document carries no order test.
             builder.HasOne<OrderTest>()
                 .WithMany()
                 .HasForeignKey(audit => audit.OrderTestId)
                 .HasPrincipalKey(test => test.Id)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired(false);
 
             builder.HasIndex(audit => audit.OrderTestId);
             builder.HasIndex(audit => audit.PrintedAt);

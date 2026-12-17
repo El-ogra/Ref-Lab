@@ -51,6 +51,22 @@
                     <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding RoleCaption, UpdateSourceTrigger=PropertyChanged}" />
                     <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsAdministrator}" IsChecked="{Binding IsAdministrator}" />
                     <CheckBox Style="{StaticResource LabCheckBoxStyle}" Content="{DynamicResource Field.IsActive}" IsChecked="{Binding IsActive}" />
+                    <TextBlock Text="{DynamicResource Field.MaximumDiscount}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding MaximumDiscountPercent, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <!--
+                        The internal password of the laboratory.
+
+                        It is the second lock on this window and on the
+                        stock-take window. It is verified once per session,
+                        and an operator who carries no internal password is
+                        not gated at all.
+                    -->
+                    <TextBlock Text="{DynamicResource Field.InternalPassword}" Style="{StaticResource BaseTextStyle}" />
+                    <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding InternalPassword, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding VerifyInternalAccessCommand}" />
+                    <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding SecurityWord, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SetSecurityWordCommand}" />
                     <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateCommand}" />
                     <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateCommand}" />
                     <TextBlock Text="{DynamicResource Column.Permissions}" Style="{StaticResource HeadingTextStyle}" HorizontalAlignment="Left" />

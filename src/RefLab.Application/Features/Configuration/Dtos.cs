@@ -34,7 +34,8 @@ public sealed record LaboratorySettingsDto(
     string DefaultCurrencyCode,
     string? ConnectionReceiptHeader,
     string? ConnectionReceiptFooter,
-    IReadOnlyDictionary<string, string> Printers)
+    IReadOnlyDictionary<string, string> Printers,
+    bool IsSettlementRequiredForPrinting = false)
 {
     /// <summary>Projects the laboratory settings onto its DTO.</summary>
     public static LaboratorySettingsDto FromDomain(LaboratorySettings settings) =>
@@ -65,7 +66,8 @@ public sealed record LaboratorySettingsDto(
             settings.DefaultCurrencyCode,
             settings.ConnectionReceiptHeader,
             settings.ConnectionReceiptFooter,
-            settings.Printers.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value));
+            settings.Printers.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            settings.IsSettlementRequiredForPrinting);
 }
 
 /// <summary>

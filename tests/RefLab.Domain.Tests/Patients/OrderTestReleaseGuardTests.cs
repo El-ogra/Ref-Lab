@@ -94,16 +94,16 @@ public class OrderTestReleaseGuardTests
     public void The_send_out_destination_is_refused_after_the_release()
     {
         Assert.Throws<InvalidPatientOrderException>(() =>
-            Reviewed().ConfigureSendOut("Central Lab", 300m, 350m));
+            Reviewed().ConfigureSendOut("Central Lab", 300m, 350m, Moment, "lab.tech"));
 
         Assert.Throws<InvalidPatientOrderException>(() =>
-            Printed().ConfigureSendOut("Central Lab", 300m, 350m));
+            Printed().ConfigureSendOut("Central Lab", 300m, 350m, Moment, "lab.tech"));
 
         Assert.Throws<InvalidPatientOrderException>(() =>
-            HandedOver().ConfigureSendOut("Central Lab", 300m, 350m));
+            HandedOver().ConfigureSendOut("Central Lab", 300m, 350m, Moment, "lab.tech"));
 
         var live = Live();
-        live.ConfigureSendOut("Central Lab", 300m, 350m);
+        live.ConfigureSendOut("Central Lab", 300m, 350m, Moment, "lab.tech");
 
         Assert.Equal("Central Lab", live.OtherLabName);
     }
@@ -112,16 +112,16 @@ public class OrderTestReleaseGuardTests
     public void The_price_is_refused_after_the_release()
     {
         Assert.Throws<InvalidPatientOrderException>(() =>
-            Reviewed().SetPrice(Money.Create(150m, "EGP")));
+            Reviewed().SetPrice(Money.Create(150m, "EGP"), Moment, "lab.tech"));
 
         Assert.Throws<InvalidPatientOrderException>(() =>
-            Printed().SetPrice(Money.Create(150m, "EGP")));
+            Printed().SetPrice(Money.Create(150m, "EGP"), Moment, "lab.tech"));
 
         Assert.Throws<InvalidPatientOrderException>(() =>
-            HandedOver().SetPrice(Money.Create(150m, "EGP")));
+            HandedOver().SetPrice(Money.Create(150m, "EGP"), Moment, "lab.tech"));
 
         var live = Live();
-        live.SetPrice(Money.Create(150m, "EGP"));
+        live.SetPrice(Money.Create(150m, "EGP"), Moment, "lab.tech");
 
         Assert.Equal(150m, live.Price!.Amount);
     }

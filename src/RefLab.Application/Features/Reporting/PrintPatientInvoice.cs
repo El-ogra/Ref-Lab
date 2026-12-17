@@ -1,11 +1,14 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Application.Features.Results;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Billing;
+using RefLab.Domain.Configuration;
 using RefLab.Domain.Patients;
 
 namespace RefLab.Application.Features.Reporting;
@@ -31,16 +34,19 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPatientInvoiceHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<InvoiceDto> Handle(PrintPatientInvoiceCommand request, CancellationToken cancellationToken)
@@ -62,16 +68,29 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             .Select(test => $"{test.TestName ?? test.TestSimpleName}: {test.Price?.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"}")
             .ToArray();
 
-        var total = order.TotalPrice?.Amount ?? tests.Sum(test => test.Price?.Amount ?? 0m);
-        var discounted = order.TotalPriceAfterDiscount?.Amount ?? total;
+        var gross = order.TotalPrice?.Amount ?? tests.Sum(test => test.Price?.Amount ?? 0m);
+        var discounted = order.TotalPriceAfterDiscount?.Amount ?? gross;
+
+        // The amount the order is worth is the total after the discount,
+        // including the extra charge the cash desk added to the account. It
+        // is the figure the invoice, the order and the stock take all carry.
+        var total = discounted;
+
+        // The discount is the value the discount took off the gross total.
+        var discount = gross - (order.CommissionBaseAmount?.Amount ?? gross);
 
         // The amount still owed is what the patient has not paid yet. It is
         // measured against the payments recorded against the order, so that
         // an invoice shows the outstanding balance rather than the full
         // amount whatever has already been settled.
-        var paid = _db.Set<Payment>()
+        // The payments are read and summed in the process, exactly as the
+        // balance rule of the domain sums them: the sum of a monetary column
+        // is not translatable by every provider the test harness runs on.
+        var payments = _db.Set<Payment>()
             .Where(payment => payment.OrderId == order.Id)
-            .Sum(payment => payment.Amount.Amount);
+            .ToArray();
+
+        var paid = payments.Sum(payment => payment.Amount.Amount);
 
         var due = Math.Max(0m, discounted - paid);
 
@@ -86,9 +105,12 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             null,
             null,
             null,
-            new[] { new ReportSection("Invoice", lines.Select(line => new ReportRow(new[] { line })).ToArray()) }));
+            new[] { new ReportSection("Invoice", lines.Select(line => new ReportRow(new[] { line })).ToArray()) },
+            Role: PrinterRole.Zarf));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
+
+        await _audit.WriteAsync(tests.FirstOrDefault()?.Id, ReportCategory.Individual, "Invoice");
 
         return new InvoiceDto(
             order.Id,
@@ -96,10 +118,12 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             patient.Name,
             order.CurrencyCode,
             total,
-            total - discounted,
+            discount,
             paid,
             due,
             lines,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print),
+            gross,
+            order.AdditiveCharge?.Amount ?? 0m);
     }
 }

@@ -32,6 +32,11 @@ internal static class IdentityConfigurations
             builder.Property(@operator => @operator.PasswordHash).HasMaxLength(ColumnWidths.Note).IsRequired();
             builder.Property(@operator => @operator.SecurityWordHash).HasMaxLength(ColumnWidths.Note);
 
+            // The ceiling of the discount the operator may grant on an
+            // account. It is absent when the laboratory has not set one.
+            builder.Property(@operator => @operator.MaximumDiscountPercent)
+                .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
+
             var permissions = builder.Property(@operator => @operator.Permissions);
 
             permissions.HasConversion(new PermissionCollectionConverter())
@@ -73,6 +78,14 @@ internal static class IdentityConfigurations
             builder.Property(settings => settings.DefaultCurrencyCode).HasMaxLength(ColumnWidths.Short).IsRequired();
             builder.Property(settings => settings.ConnectionReceiptHeader).HasMaxLength(ColumnWidths.Note);
             builder.Property(settings => settings.ConnectionReceiptFooter).HasMaxLength(ColumnWidths.Note);
+
+            // The settlement gate: off unless the laboratory turns it on.
+            builder.Property(settings => settings.IsSettlementRequiredForPrinting).IsRequired();
+
+            // The attribute of an antibiotic the culture report prints, and
+            // the template the printed documents follow.
+            builder.Property(settings => settings.AntibioticDisplayMode).IsRequired();
+            builder.Property(settings => settings.ReportTemplateName).HasMaxLength(ColumnWidths.Name);
 
             // The identity of the laboratory, and the appearance of the
             // documents it prints. Phase 3 maps them; Phase 5 consumes them.

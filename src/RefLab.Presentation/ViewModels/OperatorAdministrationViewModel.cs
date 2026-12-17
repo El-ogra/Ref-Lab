@@ -84,6 +84,53 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     /// </remarks>
     public bool IsSessionEstablished => _session.IsAuthenticated;
 
+    /// <summary>
+    /// Verifies the internal password of the laboratory.
+    /// </summary>
+    /// <remarks>
+    /// The verification opens the windows the reference system protects with
+    /// its internal password. An operator who carries no internal password is
+    /// not gated at all.
+    /// </remarks>
+    [RelayCommand]
+    private async Task VerifyInternalAccessAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new VerifyInternalAccessCommand(InternalPassword ?? string.Empty));
+
+            StatusMessage = "The internal access was verified.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Sets the internal password of the selected operator.
+    /// </summary>
+    [RelayCommand]
+    private async Task SetSecurityWordAsync()
+    {
+        if (SelectedOperator is null)
+        {
+            ErrorMessage = "Select an operator first.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SecurityWord))
+        {
+            ErrorMessage = "The internal password is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new SetOperatorSecurityWordCommand(
+                SelectedOperator.Id,
+                SecurityWord!));
+
+            StatusMessage = "The internal password was saved.";
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>The operator being maintained.</summary>
     [ObservableProperty]
     private OperatorDto? _selectedOperator;
@@ -115,6 +162,33 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     /// <summary>Whether the operator account is active.</summary>
     [ObservableProperty]
     private bool _isActive = true;
+
+    /// <summary>
+    /// The internal password of the laboratory, as the operator types it.
+    /// </summary>
+    /// <remarks>
+    /// The internal password is the second lock on the operator-administration
+    /// window and on the stock-take window. It is verified once per session.
+    /// </remarks>
+    [ObservableProperty]
+    private string? _internalPassword;
+
+    /// <summary>
+    /// The internal password the administrator sets for an operator.
+    /// </summary>
+    [ObservableProperty]
+    private string? _securityWord;
+
+    /// <summary>
+    /// The highest discount the operator may grant on an account.
+    /// </summary>
+    /// <remarks>
+    /// The ceiling is a policy of the laboratory. It is absent when the
+    /// laboratory has not set one for the operator, and the operator may
+    /// then grant any discount the domain accepts.
+    /// </remarks>
+    [ObservableProperty]
+    private decimal? _maximumDiscountPercent;
 
     /// <summary>
     /// Whether the administrator has confirmed that every permission is to be
@@ -254,7 +328,8 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 Name.Length == 0 ? SelectedOperator.Name : Name,
                 RoleCaption,
                 IsActive,
-                IsAdministrator));
+                IsAdministrator,
+                MaximumDiscountPercent));
 
             Replace(updated);
 

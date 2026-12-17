@@ -256,6 +256,7 @@
     <sys:String x:Key="Field.Identifier">Identifier</sys:String>
     <sys:String x:Key="Field.OrderId">Order identifier</sys:String>
     <sys:String x:Key="Field.PatientId">Patient identifier</sys:String>
+    <sys:String x:Key="Field.OrderTestId">Order test identifier</sys:String>
     <sys:String x:Key="Field.TestCodeValue">Test code</sys:String>
     <sys:String x:Key="Field.CultureId">Culture identifier</sys:String>
     <sys:String x:Key="Field.Organism">Organism</sys:String>
@@ -369,5 +370,40 @@
     <sys:String x:Key="Field.InstrumentModel">Instrument model</sys:String>
     <sys:String x:Key="Field.ReagentManufacturer">Reagent manufacturer</sys:String>
     <sys:String x:Key="Field.ReagentProduct">Reagent product</sys:String>
+
+    <!--
+        The commercial chain of the laboratory: the discount granted on an
+        account, the extra charge the cash desk adds to it, the kind of a
+        party on the register, the ceiling of the discount an operator may
+        grant, the patient's visibility in the accounting and the gate that
+        refuses a print before the account is settled.
+    -->
+    <sys:String x:Key="Field.DiscountPercent">Discount percent</sys:String>
+    <sys:String x:Key="Field.ExtraCharge">Extra charge</sys:String>
+    <sys:String x:Key="Field.ExtraChargeComment">Extra charge comment</sys:String>
+    <sys:String x:Key="Field.PartyKind">Party kind</sys:String>
+    <sys:String x:Key="Field.MaximumDiscount">Maximum discount</sys:String>
+    <sys:String x:Key="Field.IsHiddenFromAccounting">Hidden from accounting</sys:String>
+    <sys:String x:Key="Field.IsSettlementRequiredForPrinting">Settlement required before printing</sys:String>
+    <sys:String x:Key="Command.Deactivate">Deactivate</sys:String>
+    <sys:String x:Key="Command.Activate">Activate</sys:String>
+    <sys:String x:Key="Field.InternalPassword">Internal password</sys:String>
+    <sys:String x:Key="Field.InstalledPrinters">Installed printers</sys:String>
+    <sys:String x:Key="Panel.TestComments">Test comments</sys:String>
+    <sys:String x:Key="Panel.MedicalBackground">Medical background</sys:String>
+    <sys:String x:Key="Panel.ClinicalContent">Clinical content</sys:String>
+    <sys:String x:Key="Field.CommentText">Comment text</sys:String>
+    <sys:String x:Key="Field.CorrectionFactor">Correction factor</sys:String>
+    <sys:String x:Key="Field.CorrectionExpression">Correction expression</sys:String>
+    <sys:String x:Key="Field.GroupCode">Group code</sys:String>
+    <sys:String x:Key="Field.Treatment">Treatment</sys:String>
+    <sys:String x:Key="Field.Imaging">Imaging</sys:String>
+    <sys:String x:Key="Field.AntibioticDisplayMode">Antibiotic attribute</sys:String>
+    <sys:String x:Key="Field.ReportTemplate">Report template</sys:String>
+    <sys:String x:Key="Command.AddGroup">Add group</sys:String>
+    <sys:String x:Key="Command.RemoveTest">Remove test</sys:String>
+    <sys:String x:Key="Command.InsertComment">Insert comment</sys:String>
+
+    <sys:String x:Key="Field.DocumentKind">Document</sys:String>
 
 </ResourceDictionary>

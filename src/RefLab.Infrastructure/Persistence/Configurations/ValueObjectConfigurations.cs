@@ -90,6 +90,34 @@ internal static class OwnedValueObjectConfigurations
             .IsRequired();
     }
 
+    /// <summary>
+    /// Maps a monetary amount that the owning row may not carry.
+    /// </summary>
+    /// <remarks>
+    /// The amount of an order that carries none — the extra charge, the
+    /// commission — is optional, and so are its columns. A required amount on
+    /// an optional amount would make the row of the order carry a value it
+    /// does not have.
+    /// </remarks>
+    /// <param name="builder">The owned navigation to configure.</param>
+    /// <param name="prefix">The column-name prefix of the owning property.</param>
+    public static void ConfigureOptionalMoney<T>(
+        this OwnedNavigationBuilder<T, Money> builder,
+        string prefix)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(prefix);
+
+        builder.Property(money => money.Amount)
+            .HasPrecision(ColumnWidths.MoneyPrecision, ColumnWidths.MoneyScale)
+            .HasColumnName($"{prefix}_Amount");
+
+        builder.Property(money => money.CurrencyCode)
+            .HasMaxLength(ColumnWidths.Short)
+            .HasColumnName($"{prefix}_CurrencyCode");
+    }
+
     /// <summary>Maps a percentage.</summary>
     /// <param name="builder">The owned navigation to configure.</param>
     /// <param name="prefix">The column-name prefix of the owning property.</param>

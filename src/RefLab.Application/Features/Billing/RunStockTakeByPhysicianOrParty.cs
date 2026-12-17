@@ -6,6 +6,8 @@ using RefLab.Domain.Identity;
 using RefLab.Domain.Billing;
 using RefLab.Domain.Patients;
 using RefLab.Domain.Rules;
+using RefLab.Domain.SendOut;
+using RefLab.Domain.Configuration;
 
 namespace RefLab.Application.Features.Billing;
 
@@ -15,7 +17,7 @@ namespace RefLab.Application.Features.Billing;
 /// <remarks>
 /// Legacy evidence: the vendor guide documents the stock-take by treating physician and the stock-take by referring party as separate capabilities.
 /// </remarks>
-public sealed record RunStockTakeByPhysicianOrPartyQuery(DateTimeOffset From, DateTimeOffset To, string CurrencyCode, string? ReferringPartyCode = null, string? TreatingPhysicianCode = null) : IRequest<StockTakeDto>, IRequirePermission
+public sealed record RunStockTakeByPhysicianOrPartyQuery(DateTimeOffset From, DateTimeOffset To, string? CurrencyCode = null, string? ReferringPartyCode = null, string? TreatingPhysicianCode = null) : IRequest<StockTakeDto>, IRequirePermission, IRequireInternalAccess
 
 {
     /// <inheritdoc />
@@ -45,6 +47,11 @@ public sealed class RunStockTakeByPhysicianOrPartyHandler : IRequestHandler<RunS
         }
 
         var orders = _db.Set<PatientOrder>()
+            // The period is applied in the process: the comparison of the
+            // request date is not translatable by every provider the
+            // product is proved against, and the meaning of the filter is
+            // the same either way.
+            .AsEnumerable()
             .Where(order => order.RequestDate >= request.From && order.RequestDate <= request.To)
             .ToArray();
 
@@ -70,46 +77,33 @@ public sealed class RunStockTakeByPhysicianOrPartyHandler : IRequestHandler<RunS
             .Where(payment => orderIds.Contains(payment.OrderId))
             .ToArray();
 
-        var gross = payments.Sum(payment => payment.Amount.Amount);
-        var discounted = orders
-            .Where(order => order.TotalPriceAfterDiscount is not null)
-            .Sum(order => order.TotalPriceAfterDiscount!.Amount);
-
-        // The commission is earned by the referring party on the base amount of
-        // the orders it referred. The rule itself belongs to the domain, so it
-        // is not re-implemented here.
-        var commission = 0m;
+        var tests = _db.Set<OrderTest>()
+            .Where(test => orderIds.Contains(test.OrderId))
+            .ToArray();
 
         var parties = _db.Set<ReferringParty>().ToArray();
 
-        foreach (var order in orders)
-        {
-            if (order.ReferringPartyId is null || order.CommissionBaseAmount is null)
-            {
-                continue;
-            }
+        var sendOutRequests = _db.Set<SendOutRequest>().ToArray();
 
-            var party = parties.FirstOrDefault(candidate => candidate.Id == order.ReferringPartyId.Value);
+        var currency = request.CurrencyCode ?? LaboratoryCurrencyRule.Resolve(
+            _db.Set<LaboratorySettings>().FirstOrDefault());
 
-            if (party?.CommissionRate is null)
-            {
-                continue;
-            }
+        var shape = request.ReferringPartyCode is not null
+            ? StockTakeShape.ByReferringParty
+            : StockTakeShape.ByTreatingPhysician;
 
-            commission += CommissionCalculator
-                .Calculate(party.CommissionRate, order.CommissionBaseAmount)
-                .Amount;
-        }
-
-        return Task.FromResult<StockTakeDto>(new StockTakeDto(
+        return Task.FromResult(StockTakeCalculator.Compute(
             request.From,
             request.To,
+            shape,
+            orders,
+            tests,
+            payments,
+            parties,
+            sendOutRequests,
             request.ReferringPartyCode,
             request.TreatingPhysicianCode,
-            orders.Length,
-            gross,
-            discounted,
-            commission,
-            request.CurrencyCode));
+            null,
+            currency));
     }
 }

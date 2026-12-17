@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Features.Billing;
+using RefLab.Application.Features.Configuration;
+using RefLab.Application.Features.Identity;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
 using RefLab.Presentation.Common;
@@ -116,6 +118,55 @@ public sealed partial class AccountingViewModel : ViewModelBase
     private string? _comment;
 
     /// <summary>
+    /// The discount granted on the account, as a percentage.
+    /// </summary>
+    /// <remarks>
+    /// The discount is the account-level figure the reference system reports
+    /// in the stock take. The highest discount the operator may grant is the
+    /// ceiling the laboratory sets for that operator, and the application
+    /// layer refuses a discount above it.
+    /// </remarks>
+    [ObservableProperty]
+    private decimal _discountPercent;
+
+    /// <summary>The extra charge added to the account.</summary>
+    [ObservableProperty]
+    private decimal _extraChargeAmount;
+
+    /// <summary>The comment recorded with the extra charge.</summary>
+    [ObservableProperty]
+    private string? _extraChargeComment;
+
+    /// <summary>The payment the operator selected on the ledger.</summary>
+    [ObservableProperty]
+    private PaymentDto? _selectedPayment;
+
+    /// <summary>The operator whose production the stock take covers.</summary>
+    [ObservableProperty]
+    private string? _stockTakeOperatorName;
+
+    /// <summary>
+    /// The internal password of the laboratory, as the operator types it.
+    /// </summary>
+    /// <remarks>
+    /// The stock take is one of the windows the reference system protects with
+    /// its internal password. The password is verified once per session.
+    /// </remarks>
+    [ObservableProperty]
+    private string? _internalPassword;
+
+    /// <summary>
+    /// The currency the laboratory bills in.
+    /// </summary>
+    /// <remarks>
+    /// It is the configured currency of the laboratory, read from its
+    /// settings. The stock take is reported in it, and the account of every
+    /// order is held in it.
+    /// </remarks>
+    [ObservableProperty]
+    private string _currencyCode = LabCurrency.Code;
+
+    /// <summary>
     /// The default account type of the laboratory.
     /// </summary>
     /// <remarks>
@@ -183,6 +234,170 @@ public sealed partial class AccountingViewModel : ViewModelBase
             {
                 ReferringParties.Add(party);
             }
+
+            // The currency is the configured currency of the laboratory, so
+            // that the stock take and the accounts agree with the settings
+            // and not with a constant of the product.
+            var settings = await _executor.SendAsync(new GetLaboratorySettingsQuery());
+
+            CurrencyCode = settings.DefaultCurrencyCode;
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Grants a discount on the account of the order.
+    /// </summary>
+    [RelayCommand]
+    private async Task SetDiscountAsync()
+    {
+        if (OrderId is null)
+        {
+            ErrorMessage = "An order is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var amounts = await _executor.SendAsync(new SetOrderDiscountCommand(
+                OrderId.Value,
+                DiscountPercent));
+
+            StatusMessage =
+                $"The discount was granted. The order is worth {amounts.AmountDue} {amounts.CurrencyCode}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Adds an extra charge to the account of the order.
+    /// </summary>
+    [RelayCommand]
+    private async Task AddExtraChargeAsync()
+    {
+        if (OrderId is null)
+        {
+            ErrorMessage = "An order is required.";
+            return;
+        }
+
+        if (ExtraChargeAmount <= 0m)
+        {
+            ErrorMessage = "The extra charge must be greater than zero.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var amounts = await _executor.SendAsync(new AddAdditiveChargeCommand(
+                OrderId.Value,
+                ExtraChargeAmount,
+                ExtraChargeComment));
+
+            StatusMessage =
+                $"The extra charge was added. The order is worth {amounts.AmountDue} {amounts.CurrencyCode}.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Amends the payment the operator selected on the ledger.
+    /// </summary>
+    [RelayCommand]
+    private async Task AmendPaymentAsync()
+    {
+        if (SelectedPayment is null)
+        {
+            ErrorMessage = "Select a payment first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new AmendPaymentCommand(
+                SelectedPayment.Id,
+                Amount,
+                Comment));
+
+            await LoadAsync().ConfigureAwait(true);
+
+            StatusMessage = "The payment was amended.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Deletes the payment the operator selected on the ledger.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeletePaymentAsync()
+    {
+        if (SelectedPayment is null)
+        {
+            ErrorMessage = "Select a payment first.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new DeletePaymentCommand(SelectedPayment.Id));
+
+            await LoadAsync().ConfigureAwait(true);
+
+            StatusMessage = "The payment was deleted.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Verifies the internal password of the laboratory.
+    /// </summary>
+    [RelayCommand]
+    private async Task VerifyInternalAccessAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new VerifyInternalAccessCommand(InternalPassword ?? string.Empty));
+
+            StatusMessage = "The internal access was verified.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Runs the stock take of the production of one operator.
+    /// </summary>
+    [RelayCommand]
+    private async Task RunStockTakeByOperatorAsync()
+    {
+        if (string.IsNullOrWhiteSpace(StockTakeOperatorName))
+        {
+            ErrorMessage = "An operator is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var from = new DateTimeOffset(DateOnly.FromDateTime(StockTakeFrom.Date), TimeOnly.MinValue, TimeSpan.Zero);
+            var to = new DateTimeOffset(DateOnly.FromDateTime(StockTakeTo.Date), TimeOnly.MaxValue, TimeSpan.Zero);
+
+            StockTake = await _executor.SendAsync(new RunStockTakeByOperatorQuery(
+                from,
+                to,
+                StockTakeOperatorName.Trim()));
+
+            StatusMessage = $"{StockTake.OrderCount} order(s) in the scope.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Runs the stock take of the samples referred to another laboratory.
+    /// </summary>
+    [RelayCommand]
+    private async Task RunSentOutStockTakeAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var from = new DateTimeOffset(DateOnly.FromDateTime(StockTakeFrom.Date), TimeOnly.MinValue, TimeSpan.Zero);
+            var to = new DateTimeOffset(DateOnly.FromDateTime(StockTakeTo.Date), TimeOnly.MaxValue, TimeSpan.Zero);
+
+            StockTake = await _executor.SendAsync(new RunStockTakeForSentOutSamplesQuery(from, to));
+
+            StatusMessage = $"{StockTake.SendOutCount} sent-out sample(s) in the period.";
         }).ConfigureAwait(true);
     }
 
@@ -251,7 +466,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
             var from = new DateTimeOffset(DateOnly.FromDateTime(StockTakeFrom.Date), TimeOnly.MinValue, TimeSpan.Zero);
             var to = new DateTimeOffset(DateOnly.FromDateTime(StockTakeTo.Date), TimeOnly.MaxValue, TimeSpan.Zero);
 
-            StockTake = await _executor.SendAsync(new RunPeriodStockTakeQuery(from, to, LabCurrency.Code));
+            StockTake = await _executor.SendAsync(new RunPeriodStockTakeQuery(from, to));
 
             StatusMessage = $"{StockTake.OrderCount} order(s) in the period.";
         }).ConfigureAwait(true);
@@ -269,9 +484,9 @@ public sealed partial class AccountingViewModel : ViewModelBase
             StockTake = await _executor.SendAsync(new RunStockTakeByPhysicianOrPartyQuery(
                 from,
                 to,
-                LabCurrency.Code,
-                StockTakeReferringPartyCode,
-                StockTakeTreatingPhysicianCode));
+                CurrencyCode: null,
+                ReferringPartyCode: StockTakeReferringPartyCode,
+                TreatingPhysicianCode: StockTakeTreatingPhysicianCode));
 
             StatusMessage = $"{StockTake.OrderCount} order(s) in the scope.";
         }).ConfigureAwait(true);

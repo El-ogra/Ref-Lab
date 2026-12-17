@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Parties;
+using RefLab.Domain.Billing;
+using RefLab.Domain.Rules;
 using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation.ViewModels;
@@ -38,6 +40,49 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     [ObservableProperty]
     private TreatingPhysicianDto? _selectedPhysician;
 
+    /// <summary>The identifier of the referring party being maintained.</summary>
+    [ObservableProperty]
+    private int _partyId = 1;
+
+    /// <summary>The code of the referring party being maintained.</summary>
+    [ObservableProperty]
+    private string _partyCode = string.Empty;
+
+    /// <summary>The name of the referring party being maintained.</summary>
+    [ObservableProperty]
+    private string _partyName = string.Empty;
+
+    /// <summary>The telephone number of the referring party.</summary>
+    [ObservableProperty]
+    private string? _partyPhone;
+
+    /// <summary>The mobile number of the referring party.</summary>
+    [ObservableProperty]
+    private string? _partyMobile;
+
+    /// <summary>The name of the price list the party is contracted on.</summary>
+    /// <remarks>
+    /// The price method of a party is the name of the price list its orders
+    /// are priced from, so the field is the price-list name.
+    /// </remarks>
+    [ObservableProperty]
+    private string? _partyPriceMethod;
+
+    /// <summary>The commission rate earned by the party.</summary>
+    [ObservableProperty]
+    private decimal? _partyCommissionRate;
+
+    /// <summary>The kind of the party on the register.</summary>
+    [ObservableProperty]
+    private PartyKind _partyKind = PartyKind.ExternalParty;
+
+    /// <summary>Whether the party is active.</summary>
+    [ObservableProperty]
+    private bool _partyIsActive = true;
+
+    /// <summary>The kinds a party may carry on the register.</summary>
+    public IReadOnlyList<PartyKind> PartyKinds { get; } = Enum.GetValues<PartyKind>();
+
     /// <summary>The identifier of the treating physician being maintained.</summary>
     [ObservableProperty]
     private int _physicianId = 1;
@@ -50,7 +95,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     [ObservableProperty]
     private string _physicianName = string.Empty;
 
-    /// <summary>The telephone number of the treating physician being maintained.</summary>
+    /// <summary>The telephone number of the treating physician.</summary>
     [ObservableProperty]
     private string? _physicianPhone;
 
@@ -92,7 +137,102 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
             {
                 ReferringParties.Add(party);
             }
+
+            var physicians = await _executor.SendAsync(new GetTreatingPhysiciansQuery());
+
+            TreatingPhysicians.Clear();
+
+            foreach (var physician in physicians)
+            {
+                TreatingPhysicians.Add(physician);
+            }
+
+            var priceLists = await _executor.SendAsync(new GetPriceListsQuery());
+
+            PriceLists.Clear();
+
+            foreach (var priceList in priceLists)
+            {
+                PriceLists.Add(priceList);
+            }
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Fills the party form from the party the operator selected.
+    /// </summary>
+    partial void OnSelectedPartyChanged(ReferringPartyDto? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        PartyId = value.Id;
+        PartyCode = value.Code;
+        PartyName = value.Name;
+        PartyPhone = value.Phone;
+        PartyMobile = value.Mobile;
+        PartyPriceMethod = value.PriceMethod;
+        PartyCommissionRate = value.CommissionRate;
+        PartyKind = value.Kind;
+        PartyIsActive = value.IsActive;
+    }
+
+    /// <summary>
+    /// Generates the next free code of the register.
+    /// </summary>
+    /// <remarks>
+    /// The code of a party has to be unique and short enough to be typed at
+    /// the cash desk. The rule that generates it lives in the domain; the
+    /// screen offers it so that the operator does not have to invent a code.
+    /// </remarks>
+    [RelayCommand]
+    private void GeneratePartyCode()
+    {
+        PartyCode = ReferringPartyCodeRule.NextCode(ReferringParties.Select(party => party.Code));
+    }
+
+    /// <summary>Creates or amends the party being maintained.</summary>
+    [RelayCommand]
+    private async Task SavePartyAsync()
+    {
+        if (string.IsNullOrWhiteSpace(PartyCode) || string.IsNullOrWhiteSpace(PartyName))
+        {
+            ErrorMessage = "A party code and a party name are required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new ManageReferringPartiesCommand(
+                PartyId,
+                PartyCode.Trim(),
+                PartyName.Trim(),
+                Phone: PartyPhone,
+                Mobile: PartyMobile,
+                CommissionRate: PartyCommissionRate,
+                PriceMethod: PartyPriceMethod,
+                Kind: PartyKind));
+
+            await LoadAsync().ConfigureAwait(true);
+
+            StatusMessage = "The referring party was saved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Deactivates the party being maintained.</summary>
+    [RelayCommand]
+    private async Task DeactivatePartyAsync()
+    {
+        await SetActivationAsync(false).ConfigureAwait(true);
+    }
+
+    /// <summary>Activates the party being maintained.</summary>
+    [RelayCommand]
+    private async Task ActivatePartyAsync()
+    {
+        await SetActivationAsync(true).ConfigureAwait(true);
     }
 
     /// <summary>Maintains a treating physician.</summary>
@@ -162,6 +302,20 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
             LastPrintedPath = printed.FullPath;
 
             StatusMessage = $"The price list was written to {LastPrintedPath}.";
+        }).ConfigureAwait(true);
+    }
+
+    private async Task SetActivationAsync(bool isActive)
+    {
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new SetReferringPartyActivationCommand(PartyId, isActive));
+
+            await LoadAsync().ConfigureAwait(true);
+
+            StatusMessage = isActive
+                ? "The referring party was activated."
+                : "The referring party was deactivated.";
         }).ConfigureAwait(true);
     }
 }

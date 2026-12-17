@@ -39,6 +39,16 @@ public sealed class TestComment
     /// <returns>The comment.</returns>
     public static TestComment Create(int id, int testCode, string text)
     {
+        if (id <= 0)
+        {
+            throw new InvalidPatientOrderException("A test comment identifier must be a positive integer.");
+        }
+
+        if (testCode <= 0)
+        {
+            throw new InvalidPatientOrderException("A test comment must reference a positive test code.");
+        }
+
         if (string.IsNullOrWhiteSpace(text))
         {
             throw new InvalidPatientOrderException("A test comment must carry a text.");
@@ -50,5 +60,20 @@ public sealed class TestComment
             TestCode = testCode,
             Text = text.Trim(),
         };
+    }
+
+    /// <summary>
+    /// Amends the text of the comment.
+    /// </summary>
+    /// <param name="text">The amended text.</param>
+    /// <exception cref="InvalidPatientOrderException">The text is empty.</exception>
+    public void SetText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new InvalidPatientOrderException("A test comment must carry a text.");
+        }
+
+        Text = text.Trim();
     }
 }

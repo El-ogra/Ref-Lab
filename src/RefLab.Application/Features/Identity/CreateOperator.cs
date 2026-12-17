@@ -16,7 +16,7 @@ public sealed record CreateOperatorCommand(
     string Password,
     string? RoleCaption,
     bool IsAdministrator,
-    IReadOnlyList<string> Permissions) : IRequest<OperatorDto>, IRequirePermission
+    IReadOnlyList<string> Permissions) : IRequest<OperatorDto>, IRequirePermission, IRequireInternalAccess
 {
     /// <inheritdoc />
     public Permission Permission => Permission.ManageOperators;

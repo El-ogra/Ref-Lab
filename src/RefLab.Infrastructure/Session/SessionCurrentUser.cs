@@ -10,9 +10,10 @@ namespace RefLab.Infrastructure.Session;
 /// is held in the process. The presentation layer sets the operator at sign-in
 /// and clears it at sign-out.
 /// </remarks>
-public sealed class SessionCurrentUser : Application.Abstractions.ICurrentUser
+public sealed class SessionCurrentUser : Application.Abstractions.ICurrentUser, Application.Abstractions.IInternalAccessGate
 {
     private int? _operatorId;
+    private bool _isInternalAccessVerified;
     private string? _operatorName;
     private readonly HashSet<Permission> _permissions = new();
 
@@ -81,5 +82,15 @@ public sealed class SessionCurrentUser : Application.Abstractions.ICurrentUser
         _operatorName = null;
         SignedInAt = null;
         _permissions.Clear();
+        _isInternalAccessVerified = false;
     }
+
+    /// <inheritdoc />
+    public bool IsVerified => _isInternalAccessVerified;
+
+    /// <inheritdoc />
+    public void Verify() => _isInternalAccessVerified = true;
+
+    /// <inheritdoc />
+    public void Clear() => _isInternalAccessVerified = false;
 }

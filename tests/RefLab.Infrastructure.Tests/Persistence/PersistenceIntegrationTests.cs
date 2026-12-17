@@ -223,7 +223,7 @@ public class PersistenceIntegrationTests
         var test = OrderTest.Create(order.Id, 56, "Hgb", 1, Moment, "lab.tech");
 
         test.EnterResult(ResultValue.FromNumber(13.4m, "g/dL"), Moment, "lab.tech");
-        test.SetPrice(Money.Create(120m, "EGP"));
+        test.SetPrice(Money.Create(120m, "EGP"), Moment, "lab.tech");
         test.AttachReferenceSnapshot(ReferenceSnapshot.Capture(
             56,
             "Hgb",

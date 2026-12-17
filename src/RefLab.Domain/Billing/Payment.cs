@@ -178,9 +178,61 @@ public sealed class Payment
         };
     }
 
+    /// <summary>
+    /// The name of the operator who last amended the payment.
+    /// </summary>
+    /// <remarks>
+    /// The amendment of a payment is a money-bearing change at the cash
+    /// desk, and it is recorded on the receipt itself: the operator who took
+    /// the money and the operator who last changed it are both on the row.
+    /// </remarks>
+    public string? AmendedBy { get; private set; }
+
+    /// <summary>The identifier of the operator who last amended the payment.</summary>
+    public int? AmendedByOperatorId { get; private set; }
+
+    /// <summary>The moment the payment was last amended.</summary>
+    public DateTimeOffset? AmendedAt { get; private set; }
+
     /// <summary>Records the receipt comment.</summary>
     public void SetComment(string? comment) =>
         Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+
+    /// <summary>
+    /// Amends the amount of the payment and the comment recorded with it.
+    /// </summary>
+    /// <param name="amount">The amended amount.</param>
+    /// <param name="comment">The amended comment.</param>
+    /// <param name="at">When the payment was amended.</param>
+    /// <param name="amendedBy">Who amended the payment.</param>
+    /// <param name="amendedByOperatorId">The identifier of the operator who amended the payment.</param>
+    /// <exception cref="InvalidPaymentException">The amount is negative.</exception>
+    /// <remarks>
+    /// The receipt number of the payment is never changed by an amendment:
+    /// the number is the identity of the receipt on the paper the patient
+    /// holds.
+    /// </remarks>
+    public void Amend(
+        Money amount,
+        string? comment,
+        DateTimeOffset at,
+        string amendedBy,
+        int? amendedByOperatorId = null)
+    {
+        ArgumentNullException.ThrowIfNull(amount);
+
+        if (amount.Amount < 0m)
+        {
+            throw new InvalidPaymentException(
+                $"A payment cannot be negative. Received {amount.Amount}.");
+        }
+
+        Amount = amount;
+        Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        AmendedBy = amendedBy.Trim();
+        AmendedByOperatorId = amendedByOperatorId;
+        AmendedAt = at;
+    }
 
     /// <summary>
     /// Records the operator who took the payment.

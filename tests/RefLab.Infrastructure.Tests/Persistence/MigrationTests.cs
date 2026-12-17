@@ -77,7 +77,10 @@ public class MigrationTests
                 migration.EndsWith("_AddUniqueIndexOnPaymentsNumber", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", StringComparison.Ordinal),
+                migration.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddCommercialChain", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddPrintAuditDocumentKind", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddClinicalKnowledgeAndPatientBackground", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -105,10 +108,12 @@ public class MigrationTests
         Assert.DoesNotContain("DROP TABLE", script, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("RENAME COLUMN", script, StringComparison.OrdinalIgnoreCase);
 
-        // The one column that is altered is the age unit of a reference
-        // range, and it is only relaxed so that a band whose age unit the
-        // source never established can be carried forward. The rows of the
-        // installation are not rewritten, so no existing band changes.
+        // The columns that are altered are the age unit of a reference range
+        // and the order test of a print audit. Both are only relaxed — the
+        // age unit so that a band whose age unit the source never established
+        // can be carried forward, the order test so that the audit of a
+        // document that belongs to no order can be written. The rows of the
+        // installation are not rewritten, so no existing row changes.
         var alterations = script
             .Split('\n')
             .Where(line => line.Contains("ALTER COLUMN", StringComparison.OrdinalIgnoreCase))
@@ -116,9 +121,13 @@ public class MigrationTests
             .ToArray();
 
         Assert.All(alterations, alteration =>
-            Assert.Contains("AgeBand_Unit", alteration, StringComparison.Ordinal));
+            Assert.True(
+                alteration.Contains("AgeBand_Unit", StringComparison.Ordinal) ||
+                alteration.Contains("OrderTestId", StringComparison.Ordinal),
+                $"An unexpected column is altered: {alteration}"));
 
         Assert.Contains("ALTER COLUMN [AgeBand_Unit] int NULL", script, StringComparison.Ordinal);
+        Assert.Contains("ALTER COLUMN [OrderTestId] uniqueidentifier NULL", script, StringComparison.Ordinal);
 
         // The configuration of the laboratory.
         Assert.Contains("ADD [DefaultCurrencyCode]", script, StringComparison.Ordinal);
@@ -144,6 +153,63 @@ public class MigrationTests
         Assert.Contains("ADD [ConditionCode]", script, StringComparison.Ordinal);
         Assert.Contains("ADD [ReferenceSnapshot_ConditionCode]", script, StringComparison.Ordinal);
         Assert.Contains("ADD [ReferenceSnapshot_BandKind]", script, StringComparison.Ordinal);
+
+        // The commercial chain of the laboratory.
+        Assert.Contains("ADD [AdditiveCharge_Amount]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [AdditiveCharge_CurrencyCode]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [AdditiveChargeComment]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [CommissionAmount_Amount]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [PriceMethod]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [IsHiddenFromAccounting]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [MaximumDiscountPercent]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [IsSettlementRequiredForPrinting]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [Kind]", script, StringComparison.Ordinal);
+        Assert.Contains("ADD [AmendedBy]", script, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// No index of the chain is created twice.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// This is the permanent guard against the class of defect of F-56: a
+    /// migration whose <c>Up</c> creates an index that an earlier migration
+    /// already created stops the chain on the second occurrence, and the
+    /// deployment fails with "there is already an object named ...".
+    /// </para>
+    /// <para>
+    /// The guard reads the <em>generated script</em> rather than the class
+    /// names, because the class name is what failed to reveal the defect.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void No_index_of_the_chain_is_created_twice()
+    {
+        using var context = CreateSqlServerContext();
+
+        var migrator = context.GetService<IMigrator>();
+
+        var script = migrator.GenerateScript();
+
+        var created = script
+            .Split('\n')
+            .Select(line => line.Trim())
+            .Where(line =>
+                line.StartsWith("CREATE UNIQUE INDEX", StringComparison.OrdinalIgnoreCase) ||
+                line.StartsWith("CREATE INDEX", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        Assert.NotEmpty(created);
+
+        var duplicates = created
+            .GroupBy(line => line, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToArray();
+
+        Assert.True(
+            duplicates.Length == 0,
+            "An index is created more than once by the migration chain: " + string.Join(" | ", duplicates));
     }
 
     [Fact]
@@ -310,17 +376,20 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 11, "An additive migration is missing.");
+        Assert.True(pending.Length >= 14, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^10], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^9], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^8], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^7], StringComparison.Ordinal);
-        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^6], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPersistenceFoundations", pending[^5], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^4], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^13], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^12], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^11], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^10], StringComparison.Ordinal);
+        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^9], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPersistenceFoundations", pending[^8], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^7], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^6], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^5], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddCommercialChain", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPrintAuditDocumentKind", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddClinicalKnowledgeAndPatientBackground", pending[^1], StringComparison.Ordinal);
     }
 }

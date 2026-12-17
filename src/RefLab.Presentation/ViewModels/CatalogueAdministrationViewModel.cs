@@ -5,6 +5,7 @@ using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Configuration;
 using RefLab.Domain.Enums;
+using RefLab.Domain.Microbiology;
 using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation.ViewModels;
@@ -40,6 +41,52 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
     /// <summary>The test definitions.</summary>
     public ObservableCollection<TestDefinitionDto> TestDefinitions { get; } = new();
+
+    /// <summary>The reusable comments of the analytes.</summary>
+    public ObservableCollection<TestCommentDto> TestComments { get; } = new();
+
+    /// <summary>The correction factors of the analytes.</summary>
+    public ObservableCollection<CorrectionFactorDto> CorrectionFactors { get; } = new();
+
+    /// <summary>The identifier of the comment being maintained.</summary>
+    [ObservableProperty]
+    private int _commentId = 1;
+
+    /// <summary>The analyte the comment being maintained belongs to.</summary>
+    [ObservableProperty]
+    private int _commentTestCode;
+
+    /// <summary>The text of the comment being maintained.</summary>
+    [ObservableProperty]
+    private string _commentText = string.Empty;
+
+    /// <summary>The identifier of the correction factor being maintained.</summary>
+    [ObservableProperty]
+    private int _correctionFactorId = 1;
+
+    /// <summary>The analyte the correction factor being maintained belongs to.</summary>
+    [ObservableProperty]
+    private int _correctionFactorTestCode;
+
+    /// <summary>The name of the correction factor being maintained.</summary>
+    [ObservableProperty]
+    private string _correctionFactorName = string.Empty;
+
+    /// <summary>The expression of the correction factor being maintained.</summary>
+    [ObservableProperty]
+    private string _correctionFactorExpression = string.Empty;
+
+    /// <summary>
+    /// The antibiotic attribute the culture report prints.
+    /// </summary>
+    [ObservableProperty]
+    private AntibioticDisplayMode _antibioticDisplayMode = AntibioticDisplayMode.Susceptibility;
+
+    /// <summary>
+    /// The template the printed documents follow.
+    /// </summary>
+    [ObservableProperty]
+    private string? _reportTemplateName;
 
     /// <summary>The reference ranges.</summary>
     public ObservableCollection<ReferenceRangeDto> ReferenceRanges { get; } = new();
@@ -1103,6 +1150,111 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             ApplyPhysiologicalConditions(conditions);
 
             StatusMessage = $"The physiological condition '{code}' was amended.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Reads the comments and the correction factors of an analyte.</summary>
+    [RelayCommand]
+    private async Task LoadClinicalContentAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var comments = await _executor.SendAsync(new GetTestCommentsQuery(CommentTestCode));
+
+            TestComments.Clear();
+
+            foreach (var comment in comments)
+            {
+                TestComments.Add(comment);
+            }
+
+            var factors = await _executor.SendAsync(new GetCorrectionFactorsQuery(CorrectionFactorTestCode));
+
+            CorrectionFactors.Clear();
+
+            foreach (var factor in factors)
+            {
+                CorrectionFactors.Add(factor);
+            }
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Registers a comment, or amends the text of one.</summary>
+    [RelayCommand]
+    private async Task SaveCommentAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CommentText))
+        {
+            ErrorMessage = "The text of the comment is required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new ManageTestCommentsCommand(
+                CommentId,
+                CommentTestCode,
+                CommentText));
+
+            await LoadClinicalContentAsync().ConfigureAwait(true);
+
+            StatusMessage = "The comment was saved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Removes a comment from the register.</summary>
+    [RelayCommand]
+    private async Task DeleteCommentAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new DeleteTestCommentCommand(CommentId));
+
+            await LoadClinicalContentAsync().ConfigureAwait(true);
+
+            StatusMessage = "The comment was deleted.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Registers a correction factor, or amends its expression.</summary>
+    [RelayCommand]
+    private async Task SaveCorrectionFactorAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CorrectionFactorName) ||
+            string.IsNullOrWhiteSpace(CorrectionFactorExpression))
+        {
+            ErrorMessage = "The name and the expression of the correction factor are required.";
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new ManageCorrectionFactorsCommand(
+                CorrectionFactorId,
+                CorrectionFactorTestCode,
+                CorrectionFactorName,
+                CorrectionFactorExpression));
+
+            await LoadClinicalContentAsync().ConfigureAwait(true);
+
+            StatusMessage = "The correction factor was saved.";
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Saves the appearance of the laboratory: the antibiotic attribute the
+    /// culture report prints and the template of the documents.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveAppearanceAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await _executor.SendAsync(new ConfigureLaboratoryAppearanceCommand(
+                AntibioticDisplayMode,
+                ReportTemplateName));
+
+            StatusMessage = "The appearance of the laboratory was saved.";
         }).ConfigureAwait(true);
     }
 

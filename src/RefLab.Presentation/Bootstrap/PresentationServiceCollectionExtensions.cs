@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using RefLab.Application.Abstractions;
 using RefLab.Presentation.Common;
+using RefLab.Presentation.Printing;
 using RefLab.Presentation.Navigation;
 using RefLab.Presentation.ViewModels;
 using RefLab.Presentation.ViewModels.Panels;
@@ -38,6 +40,12 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<IViewLocator, ViewLocator>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IUiLanguageService, UiLanguageService>();
+
+        // The print service of the laboratory. It replaces the fallback the
+        // Application layer registers, because the printing APIs of the
+        // Windows Desktop framework are available to the presentation layer
+        // alone: the Infrastructure layer targets the portable framework.
+        services.AddSingleton<IPrintService, WindowsPrintService>();
 
         services.AddSingleton<ShellViewModel>();
         services.AddTransient<MethodSheetPanelViewModel>();

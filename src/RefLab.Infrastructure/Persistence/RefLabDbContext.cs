@@ -154,6 +154,7 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
         modelBuilder.ConfigureConversionFactor();
         modelBuilder.ConfigureAbbreviation();
         modelBuilder.ConfigureTestComment();
+        modelBuilder.ConfigureCorrectionFactor();
         modelBuilder.ConfigureProthrombinControlCalibration();
         modelBuilder.ConfigureTestOutcome();
         modelBuilder.ConfigureCoagulationProfile();
@@ -164,6 +165,8 @@ public sealed class RefLabDbContext : DbContext, IAppDbContext, IUnitOfWork
         modelBuilder.ConfigureOrderTest();
         modelBuilder.ConfigurePatientHistory();
         modelBuilder.ConfigurePatientPicture();
+        modelBuilder.ConfigurePatientTreatment();
+        modelBuilder.ConfigurePatientImaging();
 
         modelBuilder.ConfigurePayment();
         modelBuilder.ConfigurePriceList();

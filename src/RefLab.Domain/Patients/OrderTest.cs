@@ -146,6 +146,19 @@ public sealed class OrderTest
     /// <summary>The price charged for the test.</summary>
     public Money? Price { get; private set; }
 
+    /// <summary>
+    /// The price method the price came from.
+    /// </summary>
+    /// <remarks>
+    /// The price method records whether the test was charged from the price
+    /// list of the contracting party or from the catalogue patient price.
+    /// It is carried on the order row so that the fallback is visible on the
+    /// order, on the invoice and in the stock take, and so that a laboratory
+    /// can see at a glance which of its prices were contracted and which were
+    /// not.
+    /// </remarks>
+    public string? PriceMethod { get; private set; }
+
     /// <summary>Legacy <c>testpriceout</c> — the send-out price.</summary>
     public decimal? OutPrice { get; private set; }
 
@@ -576,30 +589,76 @@ public sealed class OrderTest
         IsSentOut = true;
     }
 
-    /// <summary>Sets the send-out destination and the send-out prices.</summary>
+    /// <summary>
+    /// Sets the send-out destination and the send-out prices.
+    /// </summary>
+    /// <param name="otherLabName">The external laboratory the sample was referred to.</param>
+    /// <param name="outPrice">The cost price of the send-out.</param>
+    /// <param name="outPriceBeforeDiscount">The cost price before the discount.</param>
+    /// <param name="at">When the prices were set.</param>
+    /// <param name="editedBy">Who set the prices.</param>
+    /// <param name="editedByOperatorId">The identifier of the operator who set the prices.</param>
     /// <exception cref="InvalidPatientOrderException">
     /// The result has already been released.
     /// </exception>
-    public void ConfigureSendOut(string? otherLabName, decimal? outPrice, decimal? outPriceBeforeDiscount)
+    /// <remarks>
+    /// The send-out prices are money-bearing, so the change records an
+    /// amendment on the row in the same way that the price of the test does.
+    /// </remarks>
+    public void ConfigureSendOut(
+        string? otherLabName,
+        decimal? outPrice,
+        decimal? outPriceBeforeDiscount,
+        DateTimeOffset at,
+        string editedBy,
+        int? editedByOperatorId = null)
     {
         RequireNotReleased();
 
         OtherLabName = string.IsNullOrWhiteSpace(otherLabName) ? null : otherLabName.Trim();
         OutPrice = outPrice;
         OutPriceBeforeDiscount = outPriceBeforeDiscount;
+
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
-    /// <summary>Sets the price charged for the test.</summary>
+    /// <summary>
+    /// Sets the price charged for the test.
+    /// </summary>
+    /// <param name="price">The price charged.</param>
+    /// <param name="at">When the price was set.</param>
+    /// <param name="editedBy">Who set the price.</param>
+    /// <param name="editedByOperatorId">
+    /// The identifier of the operator who set the price.
+    /// </param>
     /// <exception cref="InvalidPatientOrderException">
     /// The result has already been released.
     /// </exception>
-    public void SetPrice(Money price)
+    /// <remarks>
+    /// A price change is a money-bearing change, and it therefore records an
+    /// amendment on the row: who changed the price and when. The row's own
+    /// amendment trail is the laboratory's record of what was done to the
+    /// order.
+    /// </remarks>
+    public void SetPrice(
+        Money price,
+        DateTimeOffset at,
+        string editedBy,
+        int? editedByOperatorId = null,
+        string? priceMethod = null)
     {
         ArgumentNullException.ThrowIfNull(price);
 
         RequireNotReleased();
 
         Price = price;
+
+        if (priceMethod is not null)
+        {
+            PriceMethod = priceMethod.Trim();
+        }
+
+        RecordAmendment(editedBy, at, editedByOperatorId);
     }
 
     /// <summary>Sets the free-text result comment.</summary>

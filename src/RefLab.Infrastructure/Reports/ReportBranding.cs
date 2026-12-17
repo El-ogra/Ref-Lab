@@ -1,11 +1,12 @@
 using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
+using RefLab.Application.Common;
 
 namespace RefLab.Infrastructure.Reports;
 
 /// <summary>
-/// The branding that the laboratory prints on every document.
+/// The identity the laboratory prints on its documents.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -14,10 +15,11 @@ namespace RefLab.Infrastructure.Reports;
 /// presentation layer never sees them and never assembles report content.
 /// </para>
 /// <para>
-/// Every Arabic string below is transcribed from
-/// <c>Docs/ui-labels-verified.md</c>, which is the only authorised source of
-/// Arabic user-interface labels. The English strings are transcribed from the
-/// same document, section 6.2.
+/// <b>Phase 5 (P5-02): the formatter reads the identity of the laboratory
+/// from the document.</b> Nothing of the product's own identity is printed on
+/// a document any more: the laboratory's name, its strapline, its Arabic name
+/// and its contact line come from the laboratory's own settings, so that two
+/// laboratories can run the same build.
 /// </para>
 /// <para>
 /// The Arabic lines are printed with an Arabic-capable font. The font that
@@ -29,50 +31,6 @@ namespace RefLab.Infrastructure.Reports;
 /// </remarks>
 public static class ReportBranding
 {
-    /// <summary>The Arabic name of the system, as printed on every report.</summary>
-    public const string ArabicSystemName = "ريال لاب سيستم";
-
-    /// <summary>The Arabic title of the report.</summary>
-    public const string ArabicReportTitle = "التقرير المختبرى";
-
-    /// <summary>
-    /// The Arabic laboratory-name line.
-    /// </summary>
-    /// <remarks>
-    /// The source records this line as <c>[unclear]</c>: it is the name of the
-    /// laboratory rather than of the product, and the laboratory name is not a
-    /// setting of Ref Lab. The line is therefore recorded here for provenance
-    /// and is deliberately not printed on a live document.
-    /// </remarks>
-    public const string UnverifiedLaboratoryNameLine = "معمل برقياسى";
-
-    /// <summary>The English software line.</summary>
-    public const string EnglishSoftwareLine = "Computer Software";
-
-    /// <summary>The English name of the system.</summary>
-    public const string EnglishSystemName = "real lab system";
-
-    /// <summary>The English tagline.</summary>
-    public const string EnglishTagline = "For Medical Clinical Laboratory";
-
-    /// <summary>
-    /// The currency of the laboratory, as fixed by the project owner.
-    /// </summary>
-    /// <remarks>
-    /// The currency code is carried on every order by the domain, and the
-    /// presentation layer supplies it when it registers an order. The renderer
-    /// has no access to the order, because the report request carries no
-    /// currency, so the laboratory's own currency is stated in the branding
-    /// block of every document.
-    /// </remarks>
-    public const string CurrencyCode = "EGP";
-
-    /// <summary>The English branding line.</summary>
-    public static string EnglishLine { get; } = $"{EnglishSoftwareLine} | {EnglishSystemName} | {EnglishTagline}";
-
-    /// <summary>The currency line.</summary>
-    public static string CurrencyLine { get; } = $"Currency: {CurrencyCode}";
-
     /// <summary>The family name of the registered Arabic-capable font.</summary>
     public static string? ArabicFontFamily { get; }
 
@@ -137,31 +95,88 @@ public static class ReportBranding
     }
 
     /// <summary>
-    /// Applies the branding block to the top of a column.
+    /// Applies the identity of the laboratory to the top of a column.
     /// </summary>
-    /// <param name="column">The column the branding is added to.</param>
-    public static void Apply(ColumnDescriptor column)
+    /// <param name="column">The column the identity is added to.</param>
+    /// <param name="identity">
+    /// The identity of the laboratory, as it was read from its settings.
+    /// </param>
+    /// <remarks>
+    /// The identity is printed in this order: the Arabic name of the
+    /// laboratory, its name, its strapline, its contact line and the currency
+    /// it bills in. Every line is optional: a laboratory that has configured
+    /// none of them prints a document with no identity block at all, which is
+    /// the correct behaviour for an installation that has not configured its
+    /// own identity yet.
+    /// </remarks>
+    public static void Apply(ColumnDescriptor column, ReportIdentity? identity)
     {
         ArgumentNullException.ThrowIfNull(column);
 
-        if (IsArabicFontAvailable)
+        if (identity is null)
+        {
+            return;
+        }
+
+        if (IsArabicFontAvailable && !string.IsNullOrWhiteSpace(identity.LaboratoryNameArabic))
         {
             column.Item()
-                .Text(ArabicSystemName)
+                .Text(identity.LaboratoryNameArabic)
                 .FontFamily(FontFamilies)
                 .DirectionFromRightToLeft()
                 .FontSize(11)
                 .SemiBold();
-
-            column.Item()
-                .Text(ArabicReportTitle)
-                .FontFamily(FontFamilies)
-                .DirectionFromRightToLeft()
-                .FontSize(9);
         }
 
-        column.Item().Text(EnglishLine).FontSize(8);
+        if (!string.IsNullOrWhiteSpace(identity.LaboratoryName))
+        {
+            column.Item().Text(identity.LaboratoryName).FontSize(11).SemiBold();
+        }
 
-        column.Item().Text(CurrencyLine).FontSize(8);
+        if (!string.IsNullOrWhiteSpace(identity.LaboratoryStrapline))
+        {
+            column.Item().Text(identity.LaboratoryStrapline).FontSize(9);
+        }
+
+        if (!string.IsNullOrWhiteSpace(identity.LaboratoryContact))
+        {
+            column.Item().Text(identity.LaboratoryContact).FontSize(8);
+        }
+
+        if (!string.IsNullOrWhiteSpace(identity.CurrencyCode))
+        {
+            column.Item().Text("Currency: " + identity.CurrencyCode).FontSize(8);
+        }
+    }
+
+    /// <summary>
+    /// Reads a colour the laboratory configured, when it configured one.
+    /// </summary>
+    /// <param name="value">
+    /// The hexadecimal value the laboratory configured, with or without the
+    /// leading hash.
+    /// </param>
+    /// <returns>The colour, or <see langword="null"/> when there is none.</returns>
+    public static Color? ReadColour(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var hex = value.Trim();
+
+        if (hex.StartsWith("#", StringComparison.Ordinal))
+        {
+            hex = hex[1..];
+        }
+
+        if (hex.Length != 6 ||
+            !hex.All(Uri.IsHexDigit))
+        {
+            return null;
+        }
+
+        return Color.FromHex(hex);
     }
 }

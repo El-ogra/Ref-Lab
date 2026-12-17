@@ -1,6 +1,8 @@
 # RefLab — Phase 4 Execution Prompt
 
-> **This file is the execution prompt for the cloud development agent that will execute Phase 4.**
+> **This phase has been executed.** Phase 4 was delivered on 2026-12-11, together with Phases 5 and 6, in the archive `RefLab_v03.zip`. The prompt is kept as the record of what was asked and of what was decided; the prompt for the next phase is `RefLab_Phase_07_Execution_Prompt_EN.md`.
+
+> **This file was the execution prompt for the cloud development agent that executed Phase 4.**
 > It is written in English so that it can be pasted unchanged into a new conversation.
 > It is included in the archive `RefLab_v02.zip`, which is the baseline for Phase 4.
 

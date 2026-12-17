@@ -244,6 +244,39 @@ public sealed class LaboratorySettings
     /// <summary>The default account type applied to new orders.</summary>
     public string? DefaultAccountType { get; private set; }
 
+    /// <summary>
+    /// The attribute of an antibiotic that the culture report prints.
+    /// </summary>
+    /// <remarks>
+    /// The reference system lets the laboratory choose which attribute of the
+    /// antibiotic the report of the culture carries: the susceptibility, the
+    /// reference name or the commercial name.
+    /// </remarks>
+    public Microbiology.AntibioticDisplayMode AntibioticDisplayMode { get; private set; } =
+        Microbiology.AntibioticDisplayMode.Susceptibility;
+
+    /// <summary>
+    /// The template the printed documents of the laboratory follow.
+    /// </summary>
+    /// <remarks>
+    /// The template is the name of one of the templates the product knows. A
+    /// name the product does not know falls back to the general layout.
+    /// </remarks>
+    public string? ReportTemplateName { get; private set; }
+
+    /// <summary>
+    /// Whether a result may be printed before its account is settled.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The reference system can refuse to print a result whose account is not
+    /// yet settled. Ref Lab implements the gate as a setting that is
+    /// <em>off</em> by default, because a gate enabled by mistake stops the
+    /// laboratory printing.
+    /// </para>
+    /// </remarks>
+    public bool IsSettlementRequiredForPrinting { get; private set; }
+
     /// <summary>The header text of the connection receipt.</summary>
     public string? ConnectionReceiptHeader { get; private set; }
 
@@ -266,6 +299,11 @@ public sealed class LaboratorySettings
 
     /// <summary>The identifier of the singleton settings record.</summary>
     public const int SingletonId = 1;
+
+    /// <summary>
+    /// The margin, in centimetres, that a fresh installation prints with.
+    /// </summary>
+    public const decimal DefaultMargin = 2m;
 
     /// <summary>
     /// The currency an installation falls back to when it has not chosen one.
@@ -295,11 +333,17 @@ public sealed class LaboratorySettings
 
     /// <summary>Creates the laboratory settings.</summary>
     /// <exception cref="InvalidPatientOrderException">A margin is negative.</exception>
+    /// <remarks>
+    /// The margins of a fresh installation are two centimetres on every side,
+    /// which is the margin the printed documents of the product have always
+    /// carried. The margin is therefore a value the laboratory sees and can
+    /// change, rather than a value the paper engine is given behind its back.
+    /// </remarks>
     public static LaboratorySettings Create()
     {
         var settings = new LaboratorySettings { Id = SingletonId };
 
-        settings.SetMargins(0m, 0m, 0m, 0m);
+        settings.SetMargins(DefaultMargin, DefaultMargin, DefaultMargin, DefaultMargin);
 
         return settings;
     }
@@ -435,6 +479,33 @@ public sealed class LaboratorySettings
 
     /// <summary>Sets the default account type applied to new orders.</summary>
     public void SetDefaultAccountType(string? accountType) => DefaultAccountType = Normalize(accountType);
+
+    /// <summary>
+    /// Sets whether a result may be printed before its account is settled.
+    /// </summary>
+    public void SetSettlementRequiredForPrinting(bool isRequired) =>
+        IsSettlementRequiredForPrinting = isRequired;
+
+    /// <summary>
+    /// Sets the attribute of an antibiotic that the culture report prints.
+    /// </summary>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The mode is not one the product knows.
+    /// </exception>
+    public void SetAntibioticDisplayMode(Microbiology.AntibioticDisplayMode mode)
+    {
+        Microbiology.AntibioticDisplayRule.EnsureKnown(mode);
+
+        AntibioticDisplayMode = mode;
+    }
+
+    /// <summary>
+    /// Sets the template the printed documents follow.
+    /// </summary>
+    public void SetReportTemplateName(string? reportTemplateName) =>
+        ReportTemplateName = string.IsNullOrWhiteSpace(reportTemplateName)
+            ? null
+            : reportTemplateName.Trim();
 
     /// <summary>
     /// Sets the currency the laboratory bills in.

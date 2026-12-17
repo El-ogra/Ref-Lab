@@ -1,5 +1,6 @@
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
+using RefLab.Domain.Microbiology;
 
 namespace RefLab.Presentation.ViewModels;
 
@@ -37,4 +38,8 @@ public static class EnumSource
     /// <summary>The sample disposition actions.</summary>
     public static IReadOnlyList<SampleDispositionAction> SampleDispositionActionValues { get; } =
         Enum.GetValues<SampleDispositionAction>();
+
+    /// <summary>The antibiotic display modes.</summary>
+    public static IReadOnlyList<AntibioticDisplayMode> AntibioticDisplayModeValues { get; } =
+        Enum.GetValues<AntibioticDisplayMode>();
 }

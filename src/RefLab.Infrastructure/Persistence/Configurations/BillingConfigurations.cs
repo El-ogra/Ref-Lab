@@ -34,6 +34,11 @@ internal static class BillingConfigurations
             builder.Property(payment => payment.OperatorId);
             builder.Property(payment => payment.OperatorName).HasMaxLength(ColumnWidths.Name);
 
+            // The amendment of a payment is recorded on the receipt itself.
+            builder.Property(payment => payment.AmendedBy).HasMaxLength(ColumnWidths.Name);
+            builder.Property(payment => payment.AmendedByOperatorId);
+            builder.Property(payment => payment.AmendedAt);
+
             builder.HasOne<PatientOrder>()
                 .WithMany()
                 .HasForeignKey(payment => payment.OrderId)
@@ -102,6 +107,10 @@ internal static class BillingConfigurations
 
             builder.Property(party => party.SpecialLimit)
                 .HasPrecision(ColumnWidths.MoneyPrecision, ColumnWidths.MoneyScale);
+
+            // The kind of the party on the register: an external party, a
+            // laboratory or an individual physician.
+            builder.Property(party => party.Kind);
 
             builder.HasIndex(party => party.Code).IsUnique();
 

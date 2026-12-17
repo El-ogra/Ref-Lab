@@ -61,7 +61,7 @@ public class DependencyInjectionTests
                 interfaceType.GetGenericTypeDefinition() == typeof(IValidator<>)));
 
     [Fact]
-    public void The_mediator_is_resolvable_and_carries_the_four_behaviours()
+    public void The_mediator_is_resolvable_and_carries_the_five_behaviours()
     {
         using var provider = BuildProvider();
 
@@ -71,7 +71,9 @@ public class DependencyInjectionTests
 
         var behaviours = provider.GetServices<IPipelineBehavior<RegisterPatientCommand, PatientOrderDto>>().ToArray();
 
-        Assert.Equal(4, behaviours.Length);
+        // The validation, the authorisation, the internal-access, the
+        // logging and the domain-exception behaviours.
+        Assert.Equal(5, behaviours.Length);
     }
 
     [Fact]

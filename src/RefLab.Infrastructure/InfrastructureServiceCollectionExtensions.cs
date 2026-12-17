@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Features.Billing;
+using RefLab.Application.Features.Results;
 using RefLab.Infrastructure.Billing;
 using RefLab.Infrastructure.Persistence;
 using RefLab.Infrastructure.Reports;
@@ -42,8 +43,17 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<SessionCurrentUser>();
         services.AddSingleton<ICurrentUser>(provider => provider.GetRequiredService<SessionCurrentUser>());
-        services.AddSingleton<IReportRenderer, QuestPdfReportRenderer>();
-        services.AddSingleton<IPdfExporter, QuestPdfExporter>();
+        services.AddSingleton<Application.Abstractions.IInternalAccessGate>(
+            provider => provider.GetRequiredService<SessionCurrentUser>());
+        // The appearance of the laboratory is read per document, so the
+        // renderer is built with the provider of that appearance. The
+        // provider is scoped with the context it reads through, exactly as
+        // the sequence generator is.
+        services.AddScoped<IReportAppearanceProvider, ReportAppearanceProvider>();
+        services.AddSingleton<IReportRenderer>(provider =>
+            new QuestPdfReportRenderer(provider.GetService<IReportAppearanceProvider>()));
+        services.AddSingleton<IPdfExporter>(provider =>
+            new QuestPdfExporter(provider.GetService<IPrintService>()));
         // The report sequence is allocated from the database, so the generator
         // and the allocator are scoped with the context they write through.
         services.AddScoped<DatabaseSequenceAllocator>();

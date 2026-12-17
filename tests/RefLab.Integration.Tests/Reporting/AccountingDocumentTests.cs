@@ -59,8 +59,10 @@ public sealed class AccountingDocumentTests : IClassFixture<IntegrationTestHostF
             Assert.Equal(SyntheticData.PatientName(suffix), invoice.PatientName);
 
             // The order is priced at 150 and discounted to 120, so the
-            // invoice shows the total, the discount and the amount due.
-            Assert.Equal(150m, invoice.TotalPrice);
+            // invoice shows the gross total, the amount the order is worth,
+            // the discount and the amount due.
+            Assert.Equal(150m, invoice.GrossTotalPrice);
+            Assert.Equal(120m, invoice.TotalPrice);
             Assert.Equal(30m, invoice.Discount);
             Assert.Equal(0m, invoice.AmountPaid);
             Assert.Equal(120m, invoice.AmountDue);
@@ -130,7 +132,7 @@ public sealed class AccountingDocumentTests : IClassFixture<IntegrationTestHostF
         Assert.NotNull(order);
         Assert.NotNull(orderTest);
 
-        orderTest!.SetPrice(Money.Create(150m, "EGP"));
+        orderTest!.SetPrice(Money.Create(150m, "EGP"), DateTimeOffset.UtcNow, "lab.tech");
 
         order!.SetAmounts(Money.Create(150m, "EGP"), Money.Create(120m, "EGP"));
 

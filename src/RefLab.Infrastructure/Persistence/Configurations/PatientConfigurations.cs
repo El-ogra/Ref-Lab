@@ -52,6 +52,10 @@ internal static class PatientConfigurations
 
             builder.Property(patient => patient.ConditionCode).HasMaxLength(ColumnWidths.Short);
 
+            // The patient's visibility in the accounting. The clinical record
+            // is untouched by the flag.
+            builder.Property(patient => patient.IsHiddenFromAccounting);
+
             builder.Property(patient => patient.Age)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
@@ -136,6 +140,17 @@ internal static class PatientConfigurations
 
             builder.OwnsOne(order => order.Discount, percentage =>
                 percentage.ConfigurePercentage("Discount"));
+
+            // The extra charge the cash desk adds to the account and the
+            // commission the referring party earns on the order. Both are
+            // monetary amounts and both carry the currency of the order.
+            builder.OwnsOne(order => order.AdditiveCharge, money =>
+                money.ConfigureOptionalMoney("AdditiveCharge"));
+
+            builder.OwnsOne(order => order.CommissionAmount, money =>
+                money.ConfigureOptionalMoney("CommissionAmount"));
+
+            builder.Property(order => order.AdditiveChargeComment).HasMaxLength(ColumnWidths.Note);
         });
     }
 
@@ -211,6 +226,10 @@ internal static class PatientConfigurations
             builder.OwnsOne(test => test.Price, money =>
                 money.ConfigureMoney("Price"));
 
+            // The price method records whether the test was charged from the
+            // price list of the contracting party or from the catalogue.
+            builder.Property(test => test.PriceMethod).HasMaxLength(ColumnWidths.Short);
+
             builder.OwnsOne(test => test.ReferenceSnapshot, snapshot =>
             {
                 snapshot.Property(value => value.TestSimpleName)
@@ -269,6 +288,56 @@ internal static class PatientConfigurations
                 .HasForeignKey(history => history.PatientId)
                 .HasPrincipalKey(patient => patient.Id)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
+    /// <summary>Maps the treatment a patient is receiving.</summary>
+    public static void ConfigurePatientTreatment(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<PatientTreatment>(builder =>
+        {
+            builder.ToTable("PatientTreatments");
+            builder.HasKey(treatment => treatment.Id);
+            builder.Property(treatment => treatment.Id).ValueGeneratedNever();
+
+            builder.Property(treatment => treatment.PatientId).IsRequired();
+            builder.Property(treatment => treatment.Name).HasMaxLength(ColumnWidths.Name).IsRequired();
+            builder.Property(treatment => treatment.Notes).HasMaxLength(ColumnWidths.Description);
+
+            builder.HasOne<Patient>()
+                .WithMany()
+                .HasForeignKey(treatment => treatment.PatientId)
+                .HasPrincipalKey(patient => patient.Id)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasIndex(treatment => treatment.PatientId);
+        });
+    }
+
+    /// <summary>Maps the imaging examination a patient underwent.</summary>
+    public static void ConfigurePatientImaging(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<PatientImaging>(builder =>
+        {
+            builder.ToTable("PatientImaging");
+            builder.HasKey(examination => examination.Id);
+            builder.Property(examination => examination.Id).ValueGeneratedNever();
+
+            builder.Property(examination => examination.PatientId).IsRequired();
+            builder.Property(examination => examination.Description).HasMaxLength(ColumnWidths.Name).IsRequired();
+            builder.Property(examination => examination.Notes).HasMaxLength(ColumnWidths.Description);
+
+            builder.HasOne<Patient>()
+                .WithMany()
+                .HasForeignKey(examination => examination.PatientId)
+                .HasPrincipalKey(patient => patient.Id)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasIndex(examination => examination.PatientId);
         });
     }
 

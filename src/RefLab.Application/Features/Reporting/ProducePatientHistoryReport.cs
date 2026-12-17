@@ -1,6 +1,7 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Identity;
@@ -75,16 +76,19 @@ public sealed class ProducePatientHistoryReportHandler
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public ProducePatientHistoryReportHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
 
     /// <inheritdoc />
@@ -204,6 +208,8 @@ public sealed class ProducePatientHistoryReportHandler
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
 
+        await _audit.WriteAsync(null, ReportCategory.Individual, "History report");
+
         return new PatientHistoryReportDto(
             "PATIENT HISTORY",
             request.From,
@@ -211,6 +217,6 @@ public sealed class ProducePatientHistoryReportHandler
             visits.Select(visit => visit.PatientId).Distinct().Count(),
             visits.Length,
             visits,
-            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category));
+            new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print));
     }
 }

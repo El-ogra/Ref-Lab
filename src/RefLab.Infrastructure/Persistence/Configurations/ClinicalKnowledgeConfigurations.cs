@@ -24,6 +24,26 @@ namespace RefLab.Infrastructure.Persistence.Configurations;
 /// </remarks>
 internal static class ClinicalKnowledgeConfigurations
 {
+    /// <summary>Maps the correction factor of an analyte.</summary>
+    public static void ConfigureCorrectionFactor(this ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<CorrectionFactor>(builder =>
+        {
+            builder.ToTable("CorrectionFactors");
+            builder.HasKey(factor => factor.Id);
+            builder.Property(factor => factor.Id).ValueGeneratedNever();
+
+            builder.Property(factor => factor.TestCode).IsRequired();
+            builder.Property(factor => factor.Name).HasMaxLength(ColumnWidths.Name).IsRequired();
+            builder.Property(factor => factor.Expression).HasMaxLength(ColumnWidths.Description).IsRequired();
+            builder.Property(factor => factor.IsActive).IsRequired();
+
+            builder.HasIndex(factor => factor.TestCode);
+        });
+    }
+
     /// <summary>Maps the test catalogue.</summary>
     public static void ConfigureTestDefinition(this ModelBuilder modelBuilder)
     {

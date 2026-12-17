@@ -45,8 +45,8 @@ public sealed class RunPeriodStockTakeValidator : AbstractValidator<RunPeriodSto
             .WithMessage("The start of the period cannot be after its end.");
 
         RuleFor(request => request.CurrencyCode)
-            .NotEmpty()
-            .WithMessage("The currency code is required.");
+            .Must(code => code is null || code.Length == 3)
+            .WithMessage("The currency code must be three letters.");
     }
 }
 
@@ -68,8 +68,8 @@ public sealed class RunStockTakeByPhysicianOrPartyValidator
             .WithMessage("A referring party or a treating physician must be supplied.");
 
         RuleFor(request => request.CurrencyCode)
-            .NotEmpty()
-            .WithMessage("The currency code is required.");
+            .Must(code => code is null || code.Length == 3)
+            .WithMessage("The currency code must be three letters.");
     }
 }
 
@@ -122,3 +122,113 @@ public sealed class ComputeCommissionValidator : AbstractValidator<ComputeCommis
             .WithMessage("At least one order must be supplied.");
     }
 }
+
+/// <summary>
+/// Validates the stock-take of one operator.
+/// </summary>
+public sealed class RunStockTakeByOperatorValidator : AbstractValidator<RunStockTakeByOperatorQuery>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public RunStockTakeByOperatorValidator()
+    {
+        RuleFor(request => request)
+            .Must(request => request.From <= request.To)
+            .WithMessage("The start of the period cannot be after its end.");
+
+        RuleFor(request => request)
+            .Must(request => request.OperatorName is not null || request.OperatorId.HasValue)
+            .WithMessage("An operator must be supplied.");
+
+        RuleFor(request => request.CurrencyCode)
+            .Must(code => code is null || code.Length == 3)
+            .WithMessage("The currency code must be three letters.");
+    }
+}
+
+/// <summary>
+/// Validates the stock-take of the sent-out samples.
+/// </summary>
+public sealed class RunStockTakeForSentOutSamplesValidator
+    : AbstractValidator<RunStockTakeForSentOutSamplesQuery>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public RunStockTakeForSentOutSamplesValidator()
+    {
+        RuleFor(request => request)
+            .Must(request => request.From <= request.To)
+            .WithMessage("The start of the period cannot be after its end.");
+
+        RuleFor(request => request.CurrencyCode)
+            .Must(code => code is null || code.Length == 3)
+            .WithMessage("The currency code must be three letters.");
+    }
+}
+
+/// <summary>
+/// Validates the discount request.
+/// </summary>
+public sealed class SetOrderDiscountValidator : AbstractValidator<SetOrderDiscountCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public SetOrderDiscountValidator()
+    {
+        RuleFor(request => request.OrderId)
+            .NotEmpty()
+            .WithMessage("The order identifier is required.");
+
+        RuleFor(request => request.DiscountPercent)
+            .InclusiveBetween(0m, 100m)
+            .WithMessage("A discount must be between zero and one hundred per cent.");
+    }
+}
+
+/// <summary>
+/// Validates the extra-charge request.
+/// </summary>
+public sealed class AddAdditiveChargeValidator : AbstractValidator<AddAdditiveChargeCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public AddAdditiveChargeValidator()
+    {
+        RuleFor(request => request.OrderId)
+            .NotEmpty()
+            .WithMessage("The order identifier is required.");
+
+        RuleFor(request => request.Amount)
+            .GreaterThan(0m)
+            .WithMessage("An extra charge must be greater than zero.");
+    }
+}
+
+/// <summary>
+/// Validates the payment-amendment request.
+/// </summary>
+public sealed class AmendPaymentValidator : AbstractValidator<AmendPaymentCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public AmendPaymentValidator()
+    {
+        RuleFor(request => request.PaymentId)
+            .NotEmpty()
+            .WithMessage("The payment identifier is required.");
+
+        RuleFor(request => request.Amount)
+            .GreaterThanOrEqualTo(0m)
+            .WithMessage("A payment cannot be negative.");
+    }
+}
+
+/// <summary>
+/// Validates the payment-deletion request.
+/// </summary>
+public sealed class DeletePaymentValidator : AbstractValidator<DeletePaymentCommand>
+{
+    /// <summary>Initialises a new validator.</summary>
+    public DeletePaymentValidator()
+    {
+        RuleFor(request => request.PaymentId)
+            .NotEmpty()
+            .WithMessage("The payment identifier is required.");
+    }
+}
+

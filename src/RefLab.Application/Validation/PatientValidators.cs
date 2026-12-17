@@ -133,11 +133,7 @@ public sealed class RegisterPatientValidator : AbstractValidator<RegisterPatient
             .WithMessage("The patient's age must be recorded with the unit it is expressed in.");
 
         RuleFor(request => request.CurrencyCode)
-            .NotEmpty()
-            .WithMessage("The currency code is required.");
-
-        RuleFor(request => request.CurrencyCode)
-            .Matches("^[A-Za-z]{3}$")
+            .Must(code => code is null || code.Length == 3)
             .WithMessage("The currency code must be three letters.");
 
         // The legacy accession number is a fixed thirteen-character value.

@@ -2,8 +2,10 @@ using System.Reflection;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
+using RefLab.Application.Features.Reporting;
 using RefLab.Application.Security;
 
 namespace RefLab.Application;
@@ -28,11 +30,27 @@ public static class ApplicationServiceCollectionExtensions
             configuration.RegisterServicesFromAssembly(assembly);
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
             configuration.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
+            configuration.AddOpenBehavior(typeof(InternalAccessBehavior<,>));
             configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
             configuration.AddOpenBehavior(typeof(DomainExceptionBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+
+        // The internal-access gate is held in the process. The
+        // Infrastructure layer replaces this implementation with the session
+        // of the signed-in operator, so that the verification is cleared
+        // when the session ends.
+        services.TryAddSingleton<IInternalAccessGate, InMemoryInternalAccessGate>();
+
+        // The print service of an installation that has no printer of its
+        // own. The presentation layer replaces it with the implementation of
+        // the Windows Desktop framework.
+        services.TryAddSingleton<IPrintService, FileOnlyPrintService>();
+
+        // The writer of the print audit. It is scoped with the unit of work
+        // it writes through.
+        services.AddScoped<PrintAuditWriter>();
 
         // The sign-in throttle is held in the process: the laboratory is a
         // single-workstation desktop application, and a persisted counter

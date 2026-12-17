@@ -79,7 +79,9 @@ public sealed record InvoiceDto(
     decimal AmountPaid,
     decimal AmountDue,
     IReadOnlyList<string> Lines,
-    RenderedDocumentDto? Document);
+    RenderedDocumentDto? Document,
+    decimal GrossTotalPrice = 0m,
+    decimal AdditiveCharge = 0m);
 
 /// <summary>
 /// The identity card of a patient.

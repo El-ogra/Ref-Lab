@@ -1,6 +1,9 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Domain.Enums;
+using RefLab.Application.Features.Reporting;
+using RefLab.Domain.Configuration;
 using RefLab.Application.Behaviors;
 using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
@@ -28,16 +31,19 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
     private readonly IAppDbContext _db;
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
+    private readonly PrintAuditWriter _audit;
 
     /// <summary>Initialises a new handler.</summary>
     public BuildPatientGroupWorkSheetHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
-        IPdfExporter pdfExporter)
+        IPdfExporter pdfExporter,
+        PrintAuditWriter audit)
     {
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
+        _audit = audit;
     }
     /// <inheritdoc />
     public async Task<WorkSheetDto> Handle(BuildPatientGroupWorkSheetCommand request, CancellationToken cancellationToken)
@@ -116,9 +122,12 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
                 new ReportSection(
                     "Patients",
                     rows.Select(row => new ReportRow(new[] { row.Label }.Concat(row.Cells).ToArray())).ToArray()),
-            }));
+            },
+            Role: PrinterRole.WorkSheet));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
+
+        await _audit.WriteAsync(null, ReportCategory.Individual, "Work sheet");
 
         return new WorkSheetDto(
             "PATIENT GROUP WORK SHEET",

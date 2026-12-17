@@ -79,7 +79,7 @@ public class PrintingTests
         var patient = TestData.CreatePatient();
         var order = TestData.CreateOrder(patient);
         var orderTest = TestData.CreateOrderTest(order);
-        orderTest.SetPrice(Domain.ValueObjects.Money.Create(150m, "EGP"));
+        orderTest.SetPrice(Domain.ValueObjects.Money.Create(150m, "EGP"), TestData.Now, "lab.tech");
         order.SetAmounts(Domain.ValueObjects.Money.Create(150m, "EGP"), Domain.ValueObjects.Money.Create(150m, "EGP"));
         host.Db.Seed(patient, order, orderTest);
 

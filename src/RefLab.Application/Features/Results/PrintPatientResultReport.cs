@@ -2,12 +2,14 @@ using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Billing;
 using RefLab.Domain.Auditing;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
+using RefLab.Domain.Rules;
 
 namespace RefLab.Application.Features.Results;
 
@@ -41,7 +43,8 @@ public sealed record PatientResultReportDto(
     string FileName,
     string FullPath,
     string Category,
-    IReadOnlyList<PatientResultSectionDto> Sections);
+    IReadOnlyList<PatientResultSectionDto> Sections,
+    PrintOutcome? Print = null);
 
 /// <summary>
 /// Prints the result report of a patient order — every result of the order,
@@ -141,6 +144,10 @@ public sealed class PrintPatientResultReportHandler
 
         var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
 
+        // The settlement gate: the laboratory may require the account of an
+        // order to be settled before its result is printed.
+        SettlementGate.EnsureSettled(_db, order, settings);
+
         var subGroupNames = _db.Set<ClinicalSubGroup>()
             .ToDictionary(subGroup => subGroup.Code, subGroup => subGroup.Name);
 
@@ -156,7 +163,9 @@ public sealed class PrintPatientResultReportHandler
                         test.Result?.Text,
                         test.TestUnit,
                         test.ReferenceSnapshot?.Interval.RangeText,
-                        test.Classification?.ToString(),
+                        ResultFlagRenderer.Render(
+                            test.Classification,
+                            settings?.FlagRenderingMode ?? LaboratorySettings.FlagRenderingWord),
                         test.ResultCasePrint))
                     .ToArray()))
             .ToArray();
@@ -165,6 +174,8 @@ public sealed class PrintPatientResultReportHandler
         var operatorName = _currentUser.OperatorName ?? "unknown";
         var operatorId = _currentUser.OperatorId;
         var reportingDate = now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        var appearance = ReportAppearance.Of(settings);
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
             "LABORATORY REPORT",
@@ -176,7 +187,7 @@ public sealed class PrintPatientResultReportHandler
             order.RequestDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             reportingDate,
             settings?.GlobalHeaderText,
-            $"Issued on: {reportingDate}    Sent to: {patient.Name}",
+            LaboratoryReportBuilder.FooterOf(settings, reportingDate, patient.Name),
             sections
                 .Select(section => new ReportSection(
                     section.SubGroupName,
@@ -200,7 +211,10 @@ public sealed class PrintPatientResultReportHandler
             settings?.LogoWidthPx,
             settings?.LogoHeightPx,
             request.Category,
-            settings?.HeadingMode ?? ReportHeadingMode.All));
+            settings?.HeadingMode ?? ReportHeadingMode.All,
+            appearance.Layout,
+            appearance.Identity,
+            order.TreatingPhysicianCode));
 
         // The sequence number is allocated before the document is produced, so
         // that a gap in the series reveals a report that was never issued.
@@ -236,6 +250,7 @@ public sealed class PrintPatientResultReportHandler
             exported.FileName,
             exported.FullPath,
             request.Category.ToString(),
-            sections);
+            sections,
+            exported.Print);
     }
 }

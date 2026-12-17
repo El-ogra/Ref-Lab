@@ -2,6 +2,7 @@ using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Auditing;
 using RefLab.Domain.Configuration;
@@ -19,7 +20,8 @@ public sealed record PrintResultReportDto(
     long SequenceNumber,
     string FileName,
     string FullPath,
-    string Category);
+    string Category,
+    PrintOutcome? Print = null);
 
 /// <summary>
 /// Prints a laboratory report for a reviewed result.
@@ -100,6 +102,10 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
         // The laboratory settings carry the branding of the printed document.
         var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
 
+        // The settlement gate: the laboratory may require the account of an
+        // order to be settled before its result is printed.
+        SettlementGate.EnsureSettled(_db, order, settings);
+
         var document = _reportRenderer.RenderLaboratoryReport(
             LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now));
 
@@ -131,6 +137,7 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
             sequenceNumber,
             exported.FileName,
             exported.FullPath,
-            request.Category.ToString());
+            request.Category.ToString(),
+            exported.Print);
     }
 }

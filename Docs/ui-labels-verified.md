@@ -682,6 +682,7 @@ of the project owner.
 | `Field.Identifier` | Identifier | المعرف |
 | `Field.OrderId` | Order identifier | معرف الطلب |
 | `Field.PatientId` | Patient identifier | معرف المريض |
+| `Field.OrderTestId` | Order test identifier | معرف اختبار الطلب |
 | `Field.TestCodeValue` | Test code | كود الاختبار |
 | `Field.CultureId` | Culture identifier | معرف المزرعة البكتيرية |
 | `Field.Organism` | Organism | الكائن المسبب |
@@ -751,3 +752,30 @@ of the project owner.
 | `PatientPanel.RequestedTests` | Requested tests | الاختبارات المطلوبة |
 | `PatientPanel.ReferringParty` | Referring party | الجهة المحيلة |
 | `PatientPanel.Barcode` | Barcode | باركود |
+| `Field.DiscountPercent` | Discount percent | نسبة الخصم |
+| `Field.ExtraCharge` | Extra charge | مبلغ إضافي |
+| `Field.ExtraChargeComment` | Extra charge comment | تعليق المبلغ الإضافي |
+| `Field.PartyKind` | Party kind | نوع الجهة |
+| `Field.MaximumDiscount` | Maximum discount | أقصى نسبة خصم |
+| `Field.IsHiddenFromAccounting` | Hidden from accounting | مخفي من الحسابات |
+| `Field.IsSettlementRequiredForPrinting` | Settlement required before printing | يتطلب تسوية الحساب قبل الطباعة |
+| `Command.Deactivate` | Deactivate | إلغاء التفعيل |
+| `Command.Activate` | Activate | تفعيل |
+| `Field.InternalPassword` | Internal password | كلمة المرور الداخلية |
+| `Field.InstalledPrinters` | Installed printers | الطابعات المثبتة |
+| `Panel.TestComments` | Test comments | تعليقات الاختبار |
+| `Panel.MedicalBackground` | Medical background | التاريخ المرضي |
+| `Panel.ClinicalContent` | Clinical content | المحتوى السريري |
+| `Field.CommentText` | Comment text | نص التعليق |
+| `Field.CorrectionFactor` | Correction factor | عامل التصحيح |
+| `Field.CorrectionExpression` | Correction expression | معادلة التصحيح |
+| `Field.GroupCode` | Group code | كود المجموعة |
+| `Field.Treatment` | Treatment | العلاج |
+| `Field.Imaging` | Imaging | الأشعة |
+| `Field.AntibioticDisplayMode` | Antibiotic attribute | صفة المضاد الحيوي |
+| `Field.ReportTemplate` | Report template | قالب التقرير |
+| `Command.AddGroup` | Add group | إضافة المجموعة |
+| `Command.RemoveTest` | Remove test | إزالة الاختبار |
+| `Command.InsertComment` | Insert comment | إدراج التعليق |
+| `Field.DocumentKind` | Document | المستند |
+

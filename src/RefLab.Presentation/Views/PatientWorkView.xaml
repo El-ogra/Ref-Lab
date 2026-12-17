@@ -43,6 +43,12 @@
                 <Button Content="{DynamicResource PatientPanel.RequestedTests}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding ClearPatientCommand}" />
+                <CheckBox Style="{StaticResource LabCheckBoxStyle}"
+                          Content="{DynamicResource Field.IsHiddenFromAccounting}"
+                          IsChecked="{Binding IsHiddenFromAccounting}" />
+                <Button Content="{DynamicResource Command.Apply}"
+                        Style="{StaticResource ActionButtonStyle}"
+                        Command="{Binding SetAccountingVisibilityCommand}" />
                 <Button Content="{DynamicResource Command.Search}"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding SearchCommand}" />
@@ -143,6 +149,57 @@
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ResultUnit, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="{DynamicResource Field.Comment}" Style="{StaticResource BaseTextStyle}" />
                         <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding ResultComment, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!--
+                            The reusable comment of the analyte.
+
+                            The comment registered against the analyte is
+                            offered in a drop-down under the result, and it is
+                            inserted when the operator chooses it.
+                        -->
+                        <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                  ItemsSource="{Binding TestComments}"
+                                  DisplayMemberPath="Text"
+                                  SelectedItem="{Binding SelectedTestComment, Mode=TwoWay}" />
+                        <Button Content="{DynamicResource Command.Refresh}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding LoadTestCommentsCommand}" />
+                        <Button Content="{DynamicResource Command.InsertComment}"
+                                Style="{StaticResource ActionButtonStyle}"
+                                Command="{Binding InsertTestCommentCommand}" />
+
+                        <!--
+                            The group that is added in one action, and the
+                            removal of a single member of it.
+                        -->
+                        <TextBlock Text="{DynamicResource Field.GroupCode}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                 Text="{Binding SelectedGroupCode, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Content="{DynamicResource Command.AddGroup}"
+                                Style="{StaticResource ActionButtonStyle}"
+                                Command="{Binding AddGroupCommand}" />
+                        <Button Content="{DynamicResource Command.RemoveTest}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding RemoveSelectedTestCommand}" />
+
+                        <!--
+                            The medical background of the patient.
+                        -->
+                        <TextBlock Text="{DynamicResource Field.Treatment}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                 Text="{Binding TreatmentName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Content="{DynamicResource Command.Save}"
+                                Style="{StaticResource ActionButtonStyle}"
+                                Command="{Binding RecordTreatmentCommand}" />
+                        <TextBlock Text="{DynamicResource Field.Imaging}" Style="{StaticResource BaseTextStyle}" />
+                        <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                 Text="{Binding ImagingDescription, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Content="{DynamicResource Command.Save}"
+                                Style="{StaticResource ActionButtonStyle}"
+                                Command="{Binding RecordImagingCommand}" />
+                        <Button Content="{DynamicResource Command.Refresh}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding LoadMedicalBackgroundCommand}" />
 
                         <!--
                             The specimen origin.
