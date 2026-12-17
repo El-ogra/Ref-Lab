@@ -150,6 +150,55 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     [ObservableProperty]
     private string? _searchPhone;
 
+    /// <summary>The treating physician the search is scoped to.</summary>
+    [ObservableProperty]
+    private string? _searchPhysicianCode;
+
+    /// <summary>The sex the search is scoped to.</summary>
+    [ObservableProperty]
+    private Sex? _searchSex;
+
+    /// <summary>The lower bound of the age the search is scoped to.</summary>
+    [ObservableProperty]
+    private decimal? _searchAgeFrom;
+
+    /// <summary>The upper bound of the age the search is scoped to.</summary>
+    [ObservableProperty]
+    private decimal? _searchAgeTo;
+
+    /// <summary>The unit of the age the search is scoped to.</summary>
+    [ObservableProperty]
+    private AgeUnit? _searchAgeUnit;
+
+    /// <summary>The card or accession number the search is scoped to.</summary>
+    [ObservableProperty]
+    private string? _searchCardNumber;
+
+    /// <summary>The requested test the search is scoped to.</summary>
+    [ObservableProperty]
+    private int? _searchTestCode;
+
+    /// <summary>The first day of the period the search is scoped to.</summary>
+    [ObservableProperty]
+    private DateTime? _searchFrom;
+
+    /// <summary>The last day of the period the search is scoped to.</summary>
+    [ObservableProperty]
+    private DateTime? _searchTo;
+
+    /// <summary>The state of the work the search is scoped to.</summary>
+    [ObservableProperty]
+    private PatientWorkState? _searchWorkState;
+
+    /// <summary>The work states offered by the search panel.</summary>
+    public IReadOnlyList<PatientWorkState> WorkStates { get; } = Enum.GetValues<PatientWorkState>();
+
+    /// <summary>The age units offered by the search panel.</summary>
+    public IReadOnlyList<AgeUnit> AgeUnits { get; } = Enum.GetValues<AgeUnit>();
+
+    /// <summary>The sexes offered by the search panel.</summary>
+    public IReadOnlyList<Sex> Sexes { get; } = Enum.GetValues<Sex>();
+
     /// <summary>The patient found by the last search.</summary>
     [ObservableProperty]
     private PatientDto? _selectedPatient;
@@ -278,7 +327,27 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         {
             var page = PageRequest.First();
 
-            var result = await _executor.SendAsync(new SearchPatientsQuery(SearchTerm, SearchPhone, page));
+            DateTimeOffset? from = SearchFrom.HasValue
+                ? new DateTimeOffset(DateOnly.FromDateTime(SearchFrom.Value.Date), TimeOnly.MinValue, TimeSpan.Zero)
+                : null;
+            DateTimeOffset? to = SearchTo.HasValue
+                ? new DateTimeOffset(DateOnly.FromDateTime(SearchTo.Value.Date), TimeOnly.MaxValue, TimeSpan.Zero)
+                : null;
+
+            var result = await _executor.SendAsync(new SearchPatientsQuery(
+                SearchTerm,
+                SearchPhone,
+                page,
+                PhysicianCode: SearchPhysicianCode,
+                SexFilter: SearchSex,
+                AgeFrom: SearchAgeFrom,
+                AgeTo: SearchAgeTo,
+                AgeUnitFilter: SearchAgeUnit,
+                CardNumber: SearchCardNumber,
+                TestCode: SearchTestCode,
+                From: from,
+                To: to,
+                WorkState: SearchWorkState));
 
             SearchResults.Clear();
 

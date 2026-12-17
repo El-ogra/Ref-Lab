@@ -34,3 +34,25 @@ public sealed record AttendanceEntryDto(
     public static AttendanceEntryDto FromDomain(AttendanceEntry entry) =>
         new(entry.Id, entry.OperatorId, entry.OperatorName, entry.EventType, entry.OccurredAt);
 }
+
+/// <summary>
+/// The attendance figures derived for one operator on one day.
+/// </summary>
+public sealed record AttendanceDaySummaryDto(
+    int OperatorId,
+    string OperatorName,
+    DateOnly Day,
+    decimal WorkedMinutes,
+    decimal OvertimeMinutes,
+    decimal LatenessMinutes)
+{
+    /// <summary>Projects a derived day onto its DTO.</summary>
+    public static AttendanceDaySummaryDto FromDomain(AttendanceDaySummary summary) =>
+        new(
+            summary.OperatorId,
+            summary.OperatorName,
+            summary.Day,
+            summary.WorkedMinutes,
+            summary.OvertimeMinutes,
+            summary.LatenessMinutes);
+}

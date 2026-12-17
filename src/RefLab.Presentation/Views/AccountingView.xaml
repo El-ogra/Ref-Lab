@@ -145,7 +145,12 @@
                                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding OrderId, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="{DynamicResource Field.DestinationDirectory}" Style="{StaticResource BaseTextStyle}" />
                                 <TextBox Style="{StaticResource LabTextBoxStyle}" Text="{Binding DestinationDirectory, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="{DynamicResource Command.Print}" Style="{StaticResource ActionButtonStyle}" Command="{Binding PrintInvoiceCommand}" />
+                                <!-- P7-04: the compact and itemised receipt. English-only caption: no Arabic wording is invented. -->
+                                 <TextBlock Text="Receipt variant" Style="{StaticResource BaseTextStyle}" />
+                                 <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                           ItemsSource="{Binding ReceiptVariants}"
+                                           SelectedItem="{Binding ReceiptVariant, Mode=TwoWay}" />
+                                 <Button Content="{DynamicResource Command.Print}" Style="{StaticResource ActionButtonStyle}" Command="{Binding PrintInvoiceCommand}" />
                             </StackPanel>
 
                             <!-- The invoice that was printed last. -->

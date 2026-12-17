@@ -81,7 +81,8 @@ public sealed record InvoiceDto(
     IReadOnlyList<string> Lines,
     RenderedDocumentDto? Document,
     decimal GrossTotalPrice = 0m,
-    decimal AdditiveCharge = 0m);
+    decimal AdditiveCharge = 0m,
+    ReceiptVariant Variant = ReceiptVariant.Itemised);
 
 /// <summary>
 /// The identity card of a patient.

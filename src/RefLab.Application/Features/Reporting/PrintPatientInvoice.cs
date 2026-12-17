@@ -19,7 +19,10 @@ namespace RefLab.Application.Features.Reporting;
 /// <remarks>
 /// Legacy evidence: the invoice is printed from the order, with the order total, the discount and the amount settled.
 /// </remarks>
-public sealed record PrintPatientInvoiceCommand(Guid OrderId, string DestinationDirectory) : IRequest<InvoiceDto>, IRequirePermission
+public sealed record PrintPatientInvoiceCommand(
+    Guid OrderId,
+    string DestinationDirectory,
+    ReceiptVariant Variant = ReceiptVariant.Itemised) : IRequest<InvoiceDto>, IRequirePermission
 
 {
     /// <inheritdoc />
@@ -64,9 +67,17 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             .OrderBy(test => test.ArrangementNumber)
             .ToArray();
 
-        var lines = tests
-            .Select(test => $"{test.TestName ?? test.TestSimpleName}: {test.Price?.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"}")
-            .ToArray();
+        // P7-04: the compact receipt suppresses the per-test lines; the
+        // itemised receipt prints them. The money is identical in both forms.
+        var lines = request.Variant == ReceiptVariant.Compact
+            ? Array.Empty<string>()
+            : tests
+                .Select(test => $"{test.TestName ?? test.TestSimpleName}: {test.Price?.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"}")
+                .ToArray();
+
+        // The cash-desk receipt carries the header and the footer the
+        // laboratory configured for it, not a constant of the product.
+        var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
 
         var gross = order.TotalPrice?.Amount ?? tests.Sum(test => test.Price?.Amount ?? 0m);
         var discounted = order.TotalPriceAfterDiscount?.Amount ?? gross;
@@ -94,6 +105,13 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
 
         var due = Math.Max(0m, discounted - paid);
 
+        // The renderer composes a table with one column per cell of the
+        // first row. A compact receipt suppresses the per-test lines, but it
+        // still carries one total line so that the document can be composed.
+        var renderedLines = lines.Length == 0
+            ? new[] { $"Total: {total.ToString(System.Globalization.CultureInfo.InvariantCulture)} {order.CurrencyCode}" }
+            : lines;
+
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
             "INVOICE",
             null,
@@ -103,9 +121,9 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             null,
             order.RequestDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             null,
-            null,
-            null,
-            new[] { new ReportSection("Invoice", lines.Select(line => new ReportRow(new[] { line })).ToArray()) },
+            settings?.ConnectionReceiptHeader,
+            settings?.ConnectionReceiptFooter,
+            new[] { new ReportSection("Invoice", renderedLines.Select(line => new ReportRow(new[] { line })).ToArray()) },
             Role: PrinterRole.Zarf));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
@@ -124,6 +142,7 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             lines,
             new RenderedDocumentDto(exported.FileName, exported.FullPath, exported.Category, exported.Print),
             gross,
-            order.AdditiveCharge?.Amount ?? 0m);
+            order.AdditiveCharge?.Amount ?? 0m,
+            request.Variant);
     }
 }

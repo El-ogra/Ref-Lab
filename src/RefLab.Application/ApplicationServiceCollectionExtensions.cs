@@ -7,6 +7,7 @@ using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Security;
+using RefLab.Domain.Auditing;
 
 namespace RefLab.Application;
 
@@ -51,6 +52,11 @@ public static class ApplicationServiceCollectionExtensions
         // The writer of the print audit. It is scoped with the unit of work
         // it writes through.
         services.AddScoped<PrintAuditWriter>();
+
+        // The parameters of the attendance derivation. The rule holds no
+        // numbers of its own: an installation replaces this instance to set
+        // its own working day, grace and standard day (P7-03).
+        services.TryAddSingleton(AttendancePolicy.Default);
 
         // The sign-in throttle is held in the process: the laboratory is a
         // single-workstation desktop application, and a persisted counter

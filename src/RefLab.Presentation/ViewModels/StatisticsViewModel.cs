@@ -41,6 +41,15 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     /// <summary>The number of samples received in each year.</summary>
     public ObservableCollection<SampleCountDto> SamplesByYear { get; } = new();
 
+    /// <summary>The patient count by referring party.</summary>
+    public ObservableCollection<PatientCountDto> ByReferringParty { get; } = new();
+
+    /// <summary>The patient count by account type.</summary>
+    public ObservableCollection<PatientCountDto> ByAccountType { get; } = new();
+
+    /// <summary>The patient count by the operator who registered the order.</summary>
+    public ObservableCollection<PatientCountDto> ByOperator { get; } = new();
+
     /// <summary>The clinical test group the request rate is reported for.</summary>
     [ObservableProperty]
     private int? _subGroupCode;
@@ -121,6 +130,28 @@ public sealed partial class StatisticsViewModel : ViewModelBase
                 SamplesByYear.Add(item);
             }
 
+            ByReferringParty.Clear();
+
+            foreach (var item in Statistics.ByReferringParty)
+            {
+                ByReferringParty.Add(item);
+            }
+
+            ByAccountType.Clear();
+
+            foreach (var item in Statistics.ByAccountType)
+            {
+                ByAccountType.Add(item);
+            }
+
+            ByOperator.Clear();
+
+            foreach (var item in Statistics.ByOperator)
+            {
+                ByOperator.Add(item);
+            }
+
+            // DEC-21.3 = OPT-A: the breakdowns are presented as tables only.
             StatusMessage = $"{Statistics.PatientCount} patient(s) in the period.";
         }).ConfigureAwait(true);
     }

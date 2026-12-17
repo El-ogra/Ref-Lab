@@ -6,6 +6,7 @@ using RefLab.Application.Features.Configuration;
 using RefLab.Application.Features.Identity;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
+using RefLab.Domain.Enums;
 using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation.ViewModels;
@@ -54,6 +55,14 @@ public sealed partial class AccountingViewModel : ViewModelBase
     /// <summary>The file the last invoice was written to.</summary>
     [ObservableProperty]
     private string? _lastInvoicePath;
+
+    /// <summary>The two receipt variants offered by the cash desk.</summary>
+    public IReadOnlyList<ReceiptVariant> ReceiptVariants { get; } =
+        Enum.GetValues<ReceiptVariant>();
+
+    /// <summary>The variant of the receipt the operator is about to print.</summary>
+    [ObservableProperty]
+    private ReceiptVariant _receiptVariant = ReceiptVariant.Itemised;
 
     /// <summary>The file the last empty report was written to.</summary>
     [ObservableProperty]
@@ -537,7 +546,8 @@ public sealed partial class AccountingViewModel : ViewModelBase
         {
             var invoice = await _executor.SendAsync(new PrintPatientInvoiceCommand(
                 OrderId.Value,
-                DestinationDirectory));
+                DestinationDirectory,
+                ReceiptVariant));
 
             Invoice = invoice;
             LastInvoicePath = invoice.Document?.FullPath;

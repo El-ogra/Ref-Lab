@@ -1509,7 +1509,17 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Age");
+
+                    b.HasIndex("Mobile");
+
                     b.HasIndex("Name");
+
+                    b.HasIndex("Phone");
+
+                    b.HasIndex("ReferringPhysicianCode");
+
+                    b.HasIndex("Sex");
 
                     b.ToTable("Patients", (string)null);
                 });

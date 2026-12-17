@@ -28,6 +28,53 @@ public class StatisticsTests
     }
 
     [Fact]
+    public async Task The_new_breakdowns_reconcile_with_the_headline_patient_count()
+    {
+        using var host = new ApplicationTestHost();
+        var party = TestData.CreateReferringParty();
+        var first = TestData.CreatePatient("First");
+        var firstOrder = TestData.CreateOrder(first);
+        firstOrder.SetReferringParty(party.Id);
+        firstOrder.SetPriceMethod("Contract");
+        var second = TestData.CreatePatient("Second");
+        var secondOrder = TestData.CreateOrder(second);
+        secondOrder.SetPriceMethod("Cash");
+        host.Db.Seed(party, first, firstOrder, TestData.CreateOrderTest(firstOrder), second, secondOrder);
+
+        var result = await host.Sender.Send(
+            new GetLaboratoryStatisticsQuery(TestData.Now.AddDays(-1), TestData.Now.AddDays(1)),
+            CancellationToken.None);
+
+        Assert.Equal(2, result.PatientCount);
+        Assert.Contains(result.ByReferringParty, entry => entry.Period == "Clinic One");
+        Assert.Equal(2, result.ByReferringParty.Sum(entry => entry.Count));
+        Assert.Equal(2, result.ByAccountType.Sum(entry => entry.Count));
+        Assert.Equal(2, result.ByOperator.Sum(entry => entry.Count));
+        Assert.Contains(result.ByAccountType, entry => entry.Period == "Contract");
+        Assert.Contains(result.ByAccountType, entry => entry.Period == "Cash");
+    }
+
+    [Fact]
+    public async Task The_breakdowns_are_tables_only_under_OptA()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        host.Db.Seed(patient, order);
+
+        var result = await host.Sender.Send(
+            new GetLaboratoryStatisticsQuery(TestData.Now.AddDays(-1), TestData.Now.AddDays(1)),
+            CancellationToken.None);
+
+        // DEC-21.3 = OPT-A: the deliverable is these tabular series. No chart
+        // type, export or charting dependency is part of the result.
+        Assert.NotNull(result.ByReferringParty);
+        Assert.NotNull(result.ByAccountType);
+        Assert.NotNull(result.ByOperator);
+        Assert.Equal(result.PatientCount, result.ByReferringParty.Sum(entry => entry.Count));
+    }
+
+    [Fact]
     public async Task A_period_that_ends_before_it_starts_is_rejected_by_validation()
     {
         using var host = new ApplicationTestHost();

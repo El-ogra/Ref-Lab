@@ -28,7 +28,10 @@ public sealed record LaboratoryStatisticsDto(
     IReadOnlyList<PatientCountDto> ByYear,
     IReadOnlyList<PatientCountDto> ByMonthAndSex,
     IReadOnlyList<TestGroupRateDto> RequestRates,
-    IReadOnlyList<SampleCountDto> SamplesByYear);
+    IReadOnlyList<SampleCountDto> SamplesByYear,
+    IReadOnlyList<PatientCountDto> ByReferringParty,
+    IReadOnlyList<PatientCountDto> ByAccountType,
+    IReadOnlyList<PatientCountDto> ByOperator);
 
 /// <summary>
 /// The request rate of a clinical test group.

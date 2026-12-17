@@ -63,6 +63,15 @@ internal static class PatientConfigurations
                 .IsConcurrencyToken();
 
             builder.HasIndex(patient => patient.Name);
+
+            // P7-01 added the work-control filters of the reference to this
+            // query. Each of the columns a filter reads is indexed, so that a
+            // search over a large register does not scan the patient table.
+            builder.HasIndex(patient => patient.ReferringPhysicianCode);
+            builder.HasIndex(patient => patient.Sex);
+            builder.HasIndex(patient => patient.Age);
+            builder.HasIndex(patient => patient.Phone);
+            builder.HasIndex(patient => patient.Mobile);
         });
     }
 

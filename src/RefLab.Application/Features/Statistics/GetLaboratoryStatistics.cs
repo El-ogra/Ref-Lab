@@ -2,6 +2,7 @@ using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Common;
+using RefLab.Domain.Billing;
 using RefLab.Domain.Identity;
 using RefLab.Domain.Patients;
 
@@ -137,10 +138,46 @@ public sealed class GetLaboratoryStatisticsHandler : IRequestHandler<GetLaborato
                 group.Sum(order => testsByOrder.GetValueOrDefault(order.Id, 0))))
             .ToArray();
 
+        // P7-02 adds the three breakdowns the reference reports beside the
+        // existing ones: the referring party, the account type and the
+        // production of each operator. Each breakdown counts every patient of
+        // the period once, so each series sums to the headline PatientCount.
+        // Under DEC-21.3 = OPT-A these are tables only: no chart, no export
+        // and no charting dependency.
+        var patientsOfPeriod = orders
+            .Select(order => order.PatientId)
+            .Distinct()
+            .ToArray();
+
+        var ordersByPatient = patientsOfPeriod.ToDictionary(
+            patientId => patientId,
+            patientId => orders.Where(order => order.PatientId == patientId).ToArray());
+
+        var partyNames = _db.Set<ReferringParty>()
+            .ToDictionary(party => party.Id, party => party.Name);
+
+        var byReferringParty = patientsOfPeriod
+            .GroupBy(patientId => PartyOf(ordersByPatient[patientId], partyNames))
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new PatientCountDto(group.Key, group.Count()))
+            .ToArray();
+
+        var byAccountType = patientsOfPeriod
+            .GroupBy(patientId => AccountTypeOf(ordersByPatient[patientId]))
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new PatientCountDto(group.Key, group.Count()))
+            .ToArray();
+
+        var byOperator = patientsOfPeriod
+            .GroupBy(patientId => OperatorOf(ordersByPatient[patientId]))
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new PatientCountDto(group.Key, group.Count()))
+            .ToArray();
+
         return Task.FromResult<LaboratoryStatisticsDto>(new LaboratoryStatisticsDto(
             request.From,
             request.To,
-            orders.Select(order => order.PatientId).Distinct().Count(),
+            patientsOfPeriod.Length,
             orders.Length,
             tests.Length,
             byMonth,
@@ -149,6 +186,40 @@ public sealed class GetLaboratoryStatisticsHandler : IRequestHandler<GetLaborato
             byYear,
             byMonthAndSex,
             requestRates,
-            samplesByYear));
+            samplesByYear,
+            byReferringParty,
+            byAccountType,
+            byOperator));
     }
+
+    /// <summary>The referring party of a patient's period, as a readable name.</summary>
+    private static string PartyOf(
+        IReadOnlyList<PatientOrder> patientOrders,
+        IReadOnlyDictionary<int, string> partyNames)
+    {
+        var partyId = patientOrders
+            .Select(order => order.ReferringPartyId)
+            .FirstOrDefault(value => value.HasValue);
+
+        if (partyId.HasValue &&
+            partyNames.TryGetValue(partyId.Value, out var name) &&
+            !string.IsNullOrWhiteSpace(name))
+        {
+            return name;
+        }
+
+        return "No referring party";
+    }
+
+    /// <summary>The account type applied to a patient's period.</summary>
+    private static string AccountTypeOf(IReadOnlyList<PatientOrder> patientOrders) =>
+        patientOrders
+            .Select(order => order.PriceMethod)
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "Standard";
+
+    /// <summary>The operator who registered the patient's period.</summary>
+    private static string OperatorOf(IReadOnlyList<PatientOrder> patientOrders) =>
+        patientOrders
+            .Select(order => order.CreatedBy)
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "Unknown";
 }

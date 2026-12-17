@@ -99,20 +99,53 @@
             <!-- The search -->
             <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource PanelStyle}">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="2*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{DynamicResource Field.SearchTerm}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Grid.Column="2" Text="{DynamicResource Field.Phone}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="3" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchPhone, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button Grid.Column="4" Content="{DynamicResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SearchCommand}" />
-                    <DataGrid Grid.Column="5" Style="{StaticResource LabDataGridStyle}"
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Field.SearchTerm}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource Field.Phone}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="0" Grid.Column="3" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchPhone, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Grid.Row="0" Grid.Column="4" Content="{DynamicResource Command.Search}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SearchCommand}" />
+
+                    <!-- The remaining work-control criteria of the reference. Every caption is an existing key of the verified dictionaries. -->
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Field.TreatingPhysicianCode}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchPhysicianCode, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource Field.SexScope}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="3" Style="{StaticResource LabComboBoxStyle}"
+                              ItemsSource="{Binding Sexes}" SelectedItem="{Binding SearchSex, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="1" Grid.Column="4" Text="{DynamicResource Column.State}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="5" Style="{StaticResource LabComboBoxStyle}"
+                              ItemsSource="{Binding WorkStates}" SelectedItem="{Binding SearchWorkState, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Field.AgeYears}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchAgeFrom, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Row="2" Grid.Column="2" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchAgeTo, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox Grid.Row="2" Grid.Column="3" Style="{StaticResource LabComboBoxStyle}"
+                              ItemsSource="{Binding AgeUnits}" SelectedItem="{Binding SearchAgeUnit, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="2" Grid.Column="4" Text="{DynamicResource Column.Code}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="2" Grid.Column="5" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchCardNumber, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Field.TestCode}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchTestCode, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{DynamicResource Field.From}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="3" Grid.Column="3" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchFrom, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="3" Grid.Column="4" Text="{DynamicResource Field.To}" Style="{StaticResource BaseTextStyle}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="3" Grid.Column="5" Style="{StaticResource LabTextBoxStyle}" Text="{Binding SearchTo, StringFormat=yyyy-MM-dd, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <DataGrid Grid.Row="0" Grid.RowSpan="4" Grid.Column="6" Style="{StaticResource LabDataGridStyle}"
                               ItemsSource="{Binding SearchResults}"
                               SelectedItem="{Binding SelectedPatient, Mode=TwoWay}"
                               MaxHeight="120">

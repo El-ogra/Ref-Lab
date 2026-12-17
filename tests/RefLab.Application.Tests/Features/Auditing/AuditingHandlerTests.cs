@@ -74,3 +74,94 @@ public class GetPrintAuditTrailHandlerTests
         Assert.Equal(1984, result.Items[0].SequenceNumber);
     }
 }
+
+public class AttendanceRegisterHandlerTests
+{
+    [Fact]
+    public async Task The_register_is_read_back_paged_and_newest_first()
+    {
+        using var host = new ApplicationTestHost();
+        host.Db.Seed(
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.StartedWork, TestData.Now.AddHours(-2)),
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.EndedWork, TestData.Now.AddHours(-1)),
+            AttendanceEntry.Create(2, "other.tech", AttendanceEventType.StartedWork, TestData.Now));
+
+        var result = await host.Sender.Send(
+            new GetAttendanceRegisterQuery(null, null, null, new PageRequest(1, 2)),
+            CancellationToken.None);
+
+        Assert.Equal(3, result.TotalCount);
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(TestData.Now, result.Items[0].OccurredAt);
+    }
+
+    [Fact]
+    public async Task The_register_is_filtered_by_operator()
+    {
+        using var host = new ApplicationTestHost();
+        host.Db.Seed(
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.StartedWork, TestData.Now),
+            AttendanceEntry.Create(2, "other.tech", AttendanceEventType.StartedWork, TestData.Now));
+
+        var result = await host.Sender.Send(
+            new GetAttendanceRegisterQuery(null, null, 2, PageRequest.First()),
+            CancellationToken.None);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("other.tech", result.Items[0].OperatorName);
+    }
+
+    [Fact]
+    public async Task The_register_is_an_administrators_view()
+    {
+        using var host = new ApplicationTestHost(grantAllPermissions: false);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            host.Sender.Send(
+                new GetAttendanceRegisterQuery(null, null, null, PageRequest.First()),
+                CancellationToken.None));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            host.Sender.Send(
+                new GetAttendanceSummaryQuery(null, null, null),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_summary_uses_the_configurable_domain_policy()
+    {
+        using var host = new ApplicationTestHost();
+        var day = new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero);
+        host.Db.Seed(
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.StartedWork, day.AddHours(8).AddMinutes(15)),
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.StartedBreak, day.AddHours(12)),
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.EndedBreak, day.AddHours(13)),
+            AttendanceEntry.Create(1, "lab.tech", AttendanceEventType.EndedWork, day.AddHours(17).AddMinutes(30)));
+
+        var summaries = await host.Sender.Send(
+            new GetAttendanceSummaryQuery(null, null, null),
+            CancellationToken.None);
+
+        var summary = Assert.Single(summaries);
+        Assert.Equal(15m, summary.OvertimeMinutes);
+        Assert.Equal(5m, summary.LatenessMinutes);
+    }
+
+    [Fact]
+    public async Task All_four_events_are_recordable_from_the_screen()
+    {
+        using var host = new ApplicationTestHost();
+        host.Db.Seed(TestData.CreateOperator());
+
+        foreach (var type in Enum.GetValues<AttendanceEventType>())
+        {
+            var entry = await host.Sender.Send(
+                new RecordAttendanceCommand(type),
+                CancellationToken.None);
+
+            Assert.Equal(type, entry.EventType);
+        }
+
+        Assert.Equal(4, host.Db.Items<AttendanceEntry>().Count);
+    }
+}

@@ -155,6 +155,61 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+
+                <!--
+                    P7-02: the three new series. DEC-21.3 = OPT-A presents them
+                    as tables only — no chart, no export and no new dependency.
+                    Every caption is an existing key of the verified dictionaries.
+                -->
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="{DynamicResource Panel.ReferringParties}"
+                                       Style="{StaticResource MetricTileCaptionStyle}" />
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByReferringParty}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource MetricTileStyle}" Margin="0,0,4,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="{DynamicResource Field.DefaultAccountType}"
+                                       Style="{StaticResource MetricTileCaptionStyle}" />
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByAccountType}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource MetricTileStyle}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="{DynamicResource Column.Operator}"
+                                       Style="{StaticResource MetricTileCaptionStyle}" />
+                            <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ByOperator}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{DynamicResource Column.Period}" Binding="{Binding Period}" Width="*" />
+                                    <DataGridTextColumn Header="{DynamicResource Column.Count}" Binding="{Binding Count}" Width="70" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
             </DockPanel>
         </ScrollViewer>
     </DockPanel>

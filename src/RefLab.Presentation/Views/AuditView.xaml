@@ -22,7 +22,12 @@
             <DockPanel Margin="8">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
                     <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadCommand}" />
+                    <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                              ItemsSource="{Binding AttendanceEventTypes}"
+                              SelectedItem="{Binding SelectedAttendanceEventType, Mode=TwoWay}" />
                     <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding RecordAttendanceCommand}" />
+                    <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadAttendanceCommand}" />
+                    <Button Content="{DynamicResource Command.Confirm}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadAttendanceSummaryCommand}" />
                 </StackPanel>
 
                 <Grid>
@@ -45,6 +50,46 @@
                             <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding OperatorName}" Width="*" />
                             <DataGridTextColumn Header="{DynamicResource Column.EventType}" Binding="{Binding EventType}" Width="120" />
                             <DataGridTextColumn Header="{DynamicResource Column.OccurredAt}" Binding="{Binding OccurredAt}" Width="140" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!--
+                    P7-03: the paged register read back from the store, and the
+                    figures derived from it by the configurable domain rule.
+                    Captions are either existing verified keys or English-only
+                    column names; no Arabic wording is invented here.
+                -->
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0"
+                               Text="{DynamicResource Screen.Audit}"
+                               Style="{StaticResource HeadingTextStyle}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1"
+                               Text="{DynamicResource Column.State}"
+                               Style="{StaticResource HeadingTextStyle}" />
+                    <DataGrid Grid.Row="1" Grid.Column="0" Style="{StaticResource LabDataGridStyle}"
+                              ItemsSource="{Binding AttendanceRegister}" Margin="0,0,4,0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{DynamicResource Column.Operator}" Binding="{Binding OperatorName}" Width="*" />
+                            <DataGridTextColumn Header="{DynamicResource Column.EventType}" Binding="{Binding EventType}" Width="110" />
+                            <DataGridTextColumn Header="{DynamicResource Column.OccurredAt}" Binding="{Binding OccurredAt}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid Grid.Row="1" Grid.Column="1" Style="{StaticResource LabDataGridStyle}"
+                              ItemsSource="{Binding AttendanceSummaries}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Day" Binding="{Binding Day}" Width="100" />
+                            <DataGridTextColumn Header="Worked minutes" Binding="{Binding WorkedMinutes}" Width="120" />
+                            <DataGridTextColumn Header="Overtime minutes" Binding="{Binding OvertimeMinutes}" Width="130" />
+                            <DataGridTextColumn Header="Lateness minutes" Binding="{Binding LatenessMinutes}" Width="130" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
