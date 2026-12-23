@@ -9,6 +9,7 @@ using RefLab.Application.Features.Configuration;
 using RefLab.Application.Features.Patients;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Navigation;
@@ -68,13 +69,18 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         IErrorPresenter errorPresenter,
         MethodSheetPanelViewModel methodSheet,
         DerivationPanelViewModel derivation,
-        IMediator mediator)
+        IMediator mediator,
+        WorkstationConfiguration configuration)
         : base(executor)
     {
         _errorPresenter = errorPresenter ?? throw new ArgumentNullException(nameof(errorPresenter));
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         MethodSheet = methodSheet ?? throw new ArgumentNullException(nameof(methodSheet));
         Derivation = derivation ?? throw new ArgumentNullException(nameof(derivation));
+
+        // The folder the laboratory prints into is the folder the
+        // workstation is configured with; the operator may change it.
+        _destinationDirectory = configuration?.OutputFolder ?? string.Empty;
 
         // The derivation panel writes a derived value into the selected
         // result. The screen owns the result sheet, so the panel tells the
@@ -356,7 +362,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 SearchResults.Add(patient);
             }
 
-            StatusMessage = $"{result.TotalCount} patient(s) found.";
+            StatusMessage = UiText.Format("Msg.ResultTotalCountPatientSFound", result.TotalCount);
         }).ConfigureAwait(true);
     }
 
@@ -372,7 +378,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -383,8 +389,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 IsHiddenFromAccounting));
 
             StatusMessage = IsHiddenFromAccounting
-                ? "The patient is hidden from the accounting."
-                : "The patient is counted in the accounting.";
+                ? UiText.Resolve("Msg.PatientHiddenFromAccounting")
+                : UiText.Resolve("Msg.PatientCountedInAccounting");
         }).ConfigureAwait(true);
     }
 
@@ -450,7 +456,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -468,7 +474,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadOrderAsync().ConfigureAwait(true);
 
-            StatusMessage = $"{members.Length} test(s) of the group were ordered.";
+            StatusMessage = UiText.Format("Msg.MembersLengthTestSGroupOrdered", members.Length);
         }).ConfigureAwait(true);
     }
 
@@ -484,7 +490,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -495,8 +501,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             await LoadOrderAsync().ConfigureAwait(true);
 
             StatusMessage = removed.HadResult
-                ? "The test and its result were removed from the order."
-                : "The test was removed from the order.";
+                ? UiText.Resolve("Msg.TestAndResultRemovedFromOrder")
+                : UiText.Resolve("Msg.TestRemovedFromOrder");
         }).ConfigureAwait(true);
     }
 
@@ -539,7 +545,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             ? SelectedTestComment.Text
             : ResultComment + " " + SelectedTestComment.Text;
 
-        StatusMessage = "The comment was inserted.";
+        StatusMessage = UiText.Resolve("Msg.CommentInserted");
     }
 
     /// <summary>
@@ -550,13 +556,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(TreatmentName))
         {
-            ErrorMessage = "The name of the treatment is required.";
+            ErrorMessage = UiText.Resolve("Msg.NameTreatmentRequired");
             return;
         }
 
@@ -568,7 +574,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadMedicalBackgroundAsync().ConfigureAwait(true);
 
-            StatusMessage = "The treatment was recorded.";
+            StatusMessage = UiText.Resolve("Msg.TreatmentRecorded");
         }).ConfigureAwait(true);
     }
 
@@ -580,13 +586,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(ImagingDescription) || !ImagingPerformedOn.HasValue)
         {
-            ErrorMessage = "The description and the day of the examination are required.";
+            ErrorMessage = UiText.Resolve("Msg.DescriptionDayExaminationRequired");
             return;
         }
 
@@ -599,7 +605,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadMedicalBackgroundAsync().ConfigureAwait(true);
 
-            StatusMessage = "The examination was recorded.";
+            StatusMessage = UiText.Resolve("Msg.ExaminationRecorded");
         }).ConfigureAwait(true);
     }
 
@@ -640,7 +646,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (string.IsNullOrWhiteSpace(Patient.Name))
         {
-            ErrorMessage = "A patient name is required.";
+            ErrorMessage = UiText.Resolve("Msg.PatientNameRequired");
             return;
         }
 
@@ -681,7 +687,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadOrderAsync().ConfigureAwait(true);
 
-            StatusMessage = "The patient was registered.";
+            StatusMessage = UiText.Resolve("Msg.PatientRegistered");
         }).ConfigureAwait(true);
     }
 
@@ -708,13 +714,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         if (value.Length != OrderIdentifierLength)
         {
-            ErrorMessage = $"The order identifier is exactly {OrderIdentifierLength} characters long.";
+            ErrorMessage = UiText.Format("Msg.OrderIdentifierExactlyOrderIdentifierLengthCharactersLong", OrderIdentifierLength);
             return;
         }
 
         if (OrderId is null)
         {
-            ErrorMessage = "Register the patient before allocating the order identifier.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterPatientAllocatingOrderIdentifier");
             return;
         }
 
@@ -755,7 +761,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             Patient.LegacyIdentifier = attached.Value;
             IdentifierInput = attached.Value;
 
-            StatusMessage = "The order identifier was allocated.";
+            StatusMessage = UiText.Resolve("Msg.OrderIdentifierAllocated");
         }).ConfigureAwait(true);
     }
 
@@ -765,7 +771,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedPatient is null)
         {
-            ErrorMessage = "Select a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectPatient");
             return;
         }
 
@@ -793,7 +799,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             Patient.ReferringPhysicianCode = patient.ReferringPhysicianCode;
             Patient.ReceptionNote = patient.ReceptionNote;
 
-            StatusMessage = "The patient is open.";
+            StatusMessage = UiText.Resolve("Msg.PatientOpen");
         }).ConfigureAwait(true);
     }
 
@@ -833,7 +839,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -841,7 +847,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         if (codes.Length == 0)
         {
-            ErrorMessage = "Select at least one test.";
+            ErrorMessage = UiText.Resolve("Msg.SelectLeastOneTest");
             return;
         }
 
@@ -858,7 +864,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             Catalogue.ClearSelection();
 
-            StatusMessage = $"{ordered.Count} test(s) ordered.";
+            StatusMessage = UiText.Format("Msg.OrderedCountTestSOrdered", ordered.Count);
         }).ConfigureAwait(true);
     }
 
@@ -909,13 +915,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(ResultValue))
         {
-            ErrorMessage = "A result value is required.";
+            ErrorMessage = UiText.Resolve("Msg.ResultValueRequired");
             return;
         }
 
@@ -937,7 +943,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             ResultComment = updated.Comment;
             SampleTakenOutsideLab = updated.SampleTakenOutsideLab;
 
-            StatusMessage = "The result was saved.";
+            StatusMessage = UiText.Resolve("Msg.ResultSaved");
         }).ConfigureAwait(true);
     }
 
@@ -956,19 +962,19 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(ResultValue))
         {
-            ErrorMessage = "A result value is required.";
+            ErrorMessage = UiText.Resolve("Msg.ResultValueRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -987,7 +993,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadOrderAsync().ConfigureAwait(true);
 
-            StatusMessage = $"The report was written to {LastPrintedPath}.";
+            StatusMessage = UiText.Format("Msg.ReportWrittenLastPrintedPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -997,7 +1003,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -1012,7 +1018,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             AdditionalResultValue = string.Empty;
 
-            StatusMessage = "The additional result was saved.";
+            StatusMessage = UiText.Resolve("Msg.AdditionalResultSaved");
         }).ConfigureAwait(true);
     }
 
@@ -1022,7 +1028,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -1032,7 +1038,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             ReplaceTest(updated);
 
-            StatusMessage = "The result was reviewed.";
+            StatusMessage = UiText.Resolve("Msg.ResultReviewed");
         }).ConfigureAwait(true);
     }
 
@@ -1050,13 +1056,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -1070,8 +1076,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             await LoadOrderAsync().ConfigureAwait(true);
 
             StatusMessage = string.IsNullOrWhiteSpace(range.RangeText)
-                ? "The reference range was refreshed."
-                : $"The reference range is now {range.RangeText}.";
+                ? UiText.Resolve("Msg.ReferenceRangeRefreshed")
+                : UiText.Format("Msg.ReferenceRangeIsNowRange", range.RangeText);
         }).ConfigureAwait(true);
     }
 
@@ -1081,7 +1087,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -1094,7 +1100,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 ReplaceTest(test);
             }
 
-            StatusMessage = "The results were handed over.";
+            StatusMessage = UiText.Resolve("Msg.ResultsHanded");
         }).ConfigureAwait(true);
     }
 
@@ -1104,7 +1110,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -1114,7 +1120,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             Patient.Barcode = barcode.Barcode;
 
-            StatusMessage = "The barcode was generated.";
+            StatusMessage = UiText.Resolve("Msg.BarcodeGenerated");
         }).ConfigureAwait(true);
     }
 
@@ -1124,13 +1130,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(PicturePath))
         {
-            ErrorMessage = "Choose a picture file first.";
+            ErrorMessage = UiText.Resolve("Msg.ChoosePictureFile");
             return;
         }
 
@@ -1147,7 +1153,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             PicturePath = string.Empty;
 
-            StatusMessage = "The picture was attached.";
+            StatusMessage = UiText.Resolve("Msg.PictureAttached");
         }).ConfigureAwait(true);
     }
 
@@ -1163,13 +1169,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1182,8 +1188,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             LastPrintedPath = card.Document?.FullPath;
 
             StatusMessage = LastPrintedPath is null
-                ? "The identity card was produced."
-                : $"The identity card was written to {LastPrintedPath}.";
+                ? UiText.Resolve("Msg.IdentityCardProduced")
+                : UiText.Format("Msg.IdentityCardWrittenToPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1202,7 +1208,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 Cases.Add(item);
             }
 
-            StatusMessage = $"{cases.Count} open case(s).";
+            StatusMessage = UiText.Format("Msg.CasesCountOpenCaseS", cases.Count);
         }).ConfigureAwait(true);
     }
 
@@ -1219,7 +1225,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
@@ -1234,7 +1240,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 HistorySheets.Add(sheet);
             }
 
-            StatusMessage = $"{HistorySheets.Count} previous visit(s) for the patient.";
+            StatusMessage = UiText.Format("Msg.HistorySheetsCountPreviousVisitSPatient", HistorySheets.Count);
         }).ConfigureAwait(true);
     }
 
@@ -1253,19 +1259,19 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         if (candidate is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (PatientReportTests.Contains(candidate))
         {
-            ErrorMessage = "The test is already in the report.";
+            ErrorMessage = UiText.Resolve("Msg.TestAlreadyReport");
             return;
         }
 
         PatientReportTests.Add(candidate);
 
-        StatusMessage = $"{PatientReportTests.Count} test(s) in the report.";
+        StatusMessage = UiText.Format("Msg.PatientReportTestsCountTestSReport", PatientReportTests.Count);
     }
 
     /// <summary>Moves the selected entry of the report one place up.</summary>
@@ -1294,19 +1300,19 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Register or open a patient first.";
+            ErrorMessage = UiText.Resolve("Msg.RegisterOpenPatient");
             return;
         }
 
         if (PatientReportTests.Count == 0)
         {
-            ErrorMessage = "Transfer at least one test to the report.";
+            ErrorMessage = UiText.Resolve("Msg.TransferLeastOneTestReport");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1316,7 +1322,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         if (request is null)
         {
-            ErrorMessage = "The report of the patient is not available in this build.";
+            ErrorMessage = UiText.Resolve("Msg.ReportPatientAvailableBuild");
             return;
         }
 
@@ -1327,8 +1333,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             LastPrintedPath = ProducedDocumentPath(response);
 
             StatusMessage = LastPrintedPath is null
-                ? "The patient report was produced."
-                : $"The patient report was written to {LastPrintedPath}.";
+                ? UiText.Resolve("Msg.PatientReportProduced")
+                : UiText.Format("Msg.PatientReportWrittenToPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1342,13 +1348,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (OrderId is null)
         {
-            ErrorMessage = "Open the order of the patient first.";
+            ErrorMessage = UiText.Resolve("Msg.OpenOrderPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1362,8 +1368,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             LastPrintedPath = ProducedDocumentPath(response);
 
             StatusMessage = LastPrintedPath is null
-                ? "The report of the patient was produced."
-                : $"The report of the patient was written to {LastPrintedPath}.";
+                ? UiText.Resolve("Msg.PatientReportDocumentProduced")
+                : UiText.Format("Msg.PatientReportDocumentWrittenToPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1377,13 +1383,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (PatientId is null)
         {
-            ErrorMessage = "Open the patient first.";
+            ErrorMessage = UiText.Resolve("Msg.OpenPatient");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1401,8 +1407,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             LastPrintedPath = ProducedDocumentPath(response);
 
             StatusMessage = LastPrintedPath is null
-                ? "The history of the patient was produced."
-                : $"The history of the patient was written to {LastPrintedPath}.";
+                ? UiText.Resolve("Msg.PatientHistoryProduced")
+                : UiText.Format("Msg.PatientHistoryWrittenToPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1420,13 +1426,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (ConsolidatedFrom is null || ConsolidatedTo is null)
         {
-            ErrorMessage = "Choose the period of the report first.";
+            ErrorMessage = UiText.Resolve("Msg.ChoosePeriodReport");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1440,8 +1446,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             LastPrintedPath = report.Document?.FullPath;
 
             StatusMessage = LastPrintedPath is null
-                ? $"The consolidated report was produced for {report.OrderCount} order(s)."
-                : $"The consolidated report was written to {LastPrintedPath}.";
+                ? UiText.Format("Msg.ConsolidatedReportProducedForCountOrders", report.OrderCount)
+                : UiText.Format("Msg.ConsolidatedReportWrittenToPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1452,17 +1458,17 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
-        StatusMessage = $"Ready to print to {DestinationDirectory}.";
+        StatusMessage = UiText.Format("Msg.ReadyPrintDestinationDirectory", DestinationDirectory);
     }
 
     /// <summary>Prints the selected result.</summary>
@@ -1472,13 +1478,13 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -1493,7 +1499,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
             await LoadOrderAsync().ConfigureAwait(true);
 
-            StatusMessage = $"The report was written to {LastPrintedPath}.";
+            StatusMessage = UiText.Format("Msg.ReportWrittenLastPrintedPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -1519,7 +1525,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
                 Catalogue.Tests.Add(test);
             }
 
-            StatusMessage = $"{result.TotalCount} test(s) in the catalogue.";
+            StatusMessage = UiText.Format("Msg.ResultTotalCountTestSCatalogue", result.TotalCount);
         }).ConfigureAwait(true);
     }
 
@@ -1556,7 +1562,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         SelectedHistorySheet = null;
         AllocatedIdentifier = null;
 
-        StatusMessage = "The panel was cleared.";
+        StatusMessage = UiText.Resolve("Msg.PanelCleared");
     }
 
     /// <inheritdoc />
@@ -1646,7 +1652,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
             return;
         }
 
-        StatusMessage = $"The previous visit of {value.RequestDate:yyyy-MM-dd} is selected.";
+        StatusMessage = UiText.Format("Msg.PreviousVisitValueRequestDateYyyyMMDdSelected", value.RequestDate);
     }
 
     /// <summary>
@@ -1659,7 +1665,7 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
 
         if (entry is null)
         {
-            ErrorMessage = "Select a test in the report first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTestReport");
             return;
         }
 
@@ -1669,8 +1675,8 @@ public sealed partial class PatientWorkViewModel : ViewModelBase, INavigationAwa
         if (index < 0 || target < 0 || target >= PatientReportTests.Count)
         {
             ErrorMessage = offset < 0
-                ? "The test is already first in the report."
-                : "The test is already last in the report.";
+                ? UiText.Resolve("Msg.TestAlreadyFirstInReport")
+                : UiText.Resolve("Msg.TestAlreadyLastInReport");
             return;
         }
 

@@ -5,6 +5,7 @@ using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Results;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Enums;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Tests.Fakes;
 using RefLab.Presentation.ViewModels;
@@ -610,7 +611,8 @@ public sealed class PatientWorkViewModelTests
             new RecordingErrorPresenter(),
             new MethodSheetPanelViewModel(executor),
             new DerivationPanelViewModel(executor),
-            host.Services.GetRequiredService<IMediator>());
+            host.Services.GetRequiredService<IMediator>(),
+            host.Services.GetRequiredService<WorkstationConfiguration>());
     }
 
     internal static OrderTestDto CreateOrderTest(int testCode = 5001) =>

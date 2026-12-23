@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using RefLab.Application.Abstractions;
@@ -19,7 +20,11 @@ public sealed class ApplicationTestHost : IDisposable
     /// <param name="grantAllPermissions">
     /// Whether the signed-in operator holds every permission.
     /// </param>
-    public ApplicationTestHost(bool grantAllPermissions = true)
+    /// <param name="culture">
+    /// The culture the laboratory operates in. When it is absent, the
+    /// invariant culture of the Application layer is used.
+    /// </param>
+    public ApplicationTestHost(bool grantAllPermissions = true, CultureInfo? culture = null)
     {
         Db = new FakeAppDbContext();
         UnitOfWork = new FakeUnitOfWork(Db);
@@ -47,6 +52,14 @@ public sealed class ApplicationTestHost : IDisposable
         services.AddSingleton<IPdfExporter>(Pdf);
         services.AddSingleton(Sequence);
         services.AddSingleton<IPrintSequenceGenerator>(Sequence);
+
+        // The culture of the laboratory. It is registered before the
+        // Application layer is added, because the Application layer keeps the
+        // invariant culture for an installation that has chosen none.
+        if (culture is not null)
+        {
+            services.AddSingleton<ICultureProvider>(new FixedCultureProvider(culture));
+        }
 
         services.AddApplicationLayer();
 

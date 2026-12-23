@@ -46,4 +46,7 @@ public static class ScreenKeys
 
     /// <summary>The reception desk.</summary>
     public const string Reception = "Reception";
+
+    /// <summary>The about screen, which names the build and the workstation.</summary>
+    public const string About = "About";
 }

@@ -6,7 +6,6 @@
         Height="360"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
-        FlowDirection="LeftToRight"
         Background="{StaticResource SurfaceBrush}"
         FontFamily="{StaticResource UiFontFamily}"
         FontSize="{StaticResource UiFontSize}">

@@ -59,6 +59,9 @@ internal static class PatientConfigurations
             builder.Property(patient => patient.Age)
                 .HasPrecision(ColumnWidths.PercentagePrecision, ColumnWidths.PercentageScale);
 
+            // The day the recorded age was recorded.
+            builder.Property(patient => patient.AgeRecordedOn);
+
             builder.Property<Guid>("ConcurrencyToken")
                 .IsConcurrencyToken();
 

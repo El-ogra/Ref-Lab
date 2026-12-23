@@ -76,6 +76,19 @@ public sealed class TestDefinition
     /// <summary>The login group the test is filed under.</summary>
     public string? LogGroup { get; private set; }
 
+    /// <summary>
+    /// The measurement unit of the test.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The unit is the laboratory's own configuration of the analyte, and it
+    /// is the unit the report prints. The unit an operator types when a
+    /// result is entered never overrides it: the report states the unit the
+    /// laboratory configured, and no number is ever converted.
+    /// </para>
+    /// </remarks>
+    public string? Unit { get; private set; }
+
     /// <summary>Whether the test may be ordered.</summary>
     public bool IsActive { get; private set; }
 
@@ -263,6 +276,7 @@ public sealed class TestDefinition
         string? abbreviation = null,
         string? arabicName = null,
         string? sampleType = null,
+        string? unit = null,
         string? description = null,
         string? effect = null,
         string? usage = null)
@@ -292,6 +306,11 @@ public sealed class TestDefinition
         if (sampleType is not null)
         {
             SampleType = string.IsNullOrWhiteSpace(sampleType) ? null : sampleType.Trim();
+        }
+
+        if (unit is not null)
+        {
+            Unit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
         }
 
         if (description is not null)

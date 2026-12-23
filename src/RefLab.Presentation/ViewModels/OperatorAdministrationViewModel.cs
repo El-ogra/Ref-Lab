@@ -99,7 +99,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
         {
             await _executor.SendAsync(new VerifyInternalAccessCommand(InternalPassword ?? string.Empty));
 
-            StatusMessage = "The internal access was verified.";
+            StatusMessage = UiText.Resolve("Msg.InternalAccessVerified");
         }).ConfigureAwait(true);
     }
 
@@ -111,13 +111,13 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
     {
         if (SelectedOperator is null)
         {
-            ErrorMessage = "Select an operator first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOperator");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(SecurityWord))
         {
-            ErrorMessage = "The internal password is required.";
+            ErrorMessage = UiText.Resolve("Msg.InternalPasswordRequired");
             return;
         }
 
@@ -127,7 +127,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 SelectedOperator.Id,
                 SecurityWord!));
 
-            StatusMessage = "The internal password was saved.";
+            StatusMessage = UiText.Resolve("Msg.InternalPasswordSaved");
         }).ConfigureAwait(true);
     }
 
@@ -263,7 +263,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
                 SelectedOperator = Operators.FirstOrDefault(candidate => candidate.Id == selectedId.Value);
             }
 
-            StatusMessage = $"{operators.Count} operator(s).";
+            StatusMessage = UiText.Format("Msg.OperatorsCountOperatorS", operators.Count);
         }).ConfigureAwait(true);
     }
 
@@ -278,7 +278,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Password))
         {
-            ErrorMessage = "A name and a password are required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePasswordRequired");
             return;
         }
 
@@ -293,7 +293,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
             Operators.Add(created);
 
-            StatusMessage = $"The operator {created.Name} was created.";
+            StatusMessage = UiText.Format("Msg.OperatorCreatedNameCreated", created.Name);
         }).ConfigureAwait(true);
     }
 
@@ -308,14 +308,14 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (SelectedOperator is null)
         {
-            ErrorMessage = "Select an operator first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOperator");
             return;
         }
 
         if (IsSelectedOperatorProtected)
         {
             ErrorMessage =
-                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+                UiText.Format("Msg.AccountSelectedOperatorNameProtectedCannotModified", SelectedOperator.Name);
             return;
         }
 
@@ -333,7 +333,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
             Replace(updated);
 
-            StatusMessage = $"The operator {updated.Name} was updated.";
+            StatusMessage = UiText.Format("Msg.OperatorUpdatedNameUpdated", updated.Name);
         }).ConfigureAwait(true);
     }
 
@@ -348,7 +348,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (SelectedOperator is null)
         {
-            ErrorMessage = "Select an operator first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOperator");
             return;
         }
 
@@ -361,21 +361,21 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
         if (granted.Count == 0)
         {
             ErrorMessage =
-                "No permission is selected. Use the clear-all operation to remove every permission.";
+                UiText.Resolve("Msg.PermissionSelectedUseClearAllOperationRemoveEveryPermission");
             return;
         }
 
         if (IsSelectedOperatorProtected)
         {
             ErrorMessage =
-                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+                UiText.Format("Msg.AccountSelectedOperatorNameProtectedCannotModified", SelectedOperator.Name);
             return;
         }
 
         if (IsSelectedOperatorAdministrator)
         {
             ErrorMessage =
-                "An administrator holds every permission through the administrator flag. Clear the flag instead of assigning permissions.";
+                UiText.Resolve("Msg.AdministratorHoldsEveryPermissionThroughAdministratorFlagClearFlagInsteadAssigningPermissions");
             return;
         }
 
@@ -390,7 +390,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
             await ReloadSelectedOperatorAsync(operatorId).ConfigureAwait(true);
 
-            StatusMessage = $"The permissions of {operatorName} were assigned.";
+            StatusMessage = UiText.Format("Msg.PermissionsOperatorNameAssigned", operatorName);
         }).ConfigureAwait(true);
     }
 
@@ -409,27 +409,27 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (SelectedOperator is null)
         {
-            ErrorMessage = "Select an operator first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOperator");
             return;
         }
 
         if (!IsClearAllConfirmed)
         {
-            ErrorMessage = "Confirm the removal of every permission first.";
+            ErrorMessage = UiText.Resolve("Msg.ConfirmRemovalEveryPermission");
             return;
         }
 
         if (IsSelectedOperatorProtected)
         {
             ErrorMessage =
-                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+                UiText.Format("Msg.AccountSelectedOperatorNameProtectedCannotModified", SelectedOperator.Name);
             return;
         }
 
         if (IsSelectedOperatorAdministrator)
         {
             ErrorMessage =
-                "An administrator holds every permission through the administrator flag. Clear the flag instead of removing permissions.";
+                UiText.Resolve("Msg.AdministratorHoldsEveryPermissionThroughAdministratorFlagClearFlagInsteadRemovingPermissions");
             return;
         }
 
@@ -447,7 +447,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
             IsClearAllConfirmed = false;
 
-            StatusMessage = $"Every permission of {operatorName} was removed.";
+            StatusMessage = UiText.Format("Msg.EveryPermissionOperatorNameRemoved", operatorName);
         }).ConfigureAwait(true);
     }
 
@@ -466,20 +466,20 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (SelectedOperator is null)
         {
-            ErrorMessage = "Select an operator first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOperator");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NewPassword))
         {
-            ErrorMessage = "The new password is required.";
+            ErrorMessage = UiText.Resolve("Msg.NewPasswordRequired");
             return;
         }
 
         if (IsSelectedOperatorProtected)
         {
             ErrorMessage =
-                $"The account {SelectedOperator.Name} is protected and cannot be modified.";
+                UiText.Format("Msg.AccountSelectedOperatorNameProtectedCannotModified", SelectedOperator.Name);
             return;
         }
 
@@ -487,7 +487,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
 
         if (changingOwn && string.IsNullOrWhiteSpace(CurrentPassword))
         {
-            ErrorMessage = "The current password is required.";
+            ErrorMessage = UiText.Resolve("Msg.CurrentPasswordRequired");
             return;
         }
 
@@ -518,8 +518,8 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
             NewPassword = string.Empty;
 
             StatusMessage = changingOwn
-                ? "Your password was changed."
-                : $"The password of {operatorName} was reset.";
+                ? UiText.Resolve("Msg.YourPasswordChanged")
+                : UiText.Format("Msg.PasswordOfOperatorNameReset", operatorName);
         }).ConfigureAwait(true);
     }
 
@@ -606,7 +606,7 @@ public sealed partial class OperatorAdministrationViewModel : ViewModelBase
             return true;
         }
 
-        ErrorMessage = "Sign in before administering the operators of the laboratory.";
+        ErrorMessage = UiText.Resolve("Msg.SignAdministeringOperatorsLaboratory");
 
         return false;
     }

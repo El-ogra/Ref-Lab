@@ -2078,7 +2078,7 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ### Phase 8 — Complete the bilingual operation and the right-to-left layout
 
-**Status: PENDING.** Not yet assigned. It requires Phase 5, and the label owner for the Arabic strings.
+**Status: COMPLETE — delivered as `RefLab_Phases_8_9_Implementation.zip` on 2026-12-17.** All three tasks of this phase are complete: the runtime messages are carried by the dictionaries in both languages, the layout direction follows the language at run time, and the dates, the numbers and the amounts follow the culture of the workstation while the printed report carries the Arabic letterhead and the Arabic clinical data. The phase completion record is `RefLab_Phase_08_09_Completion_Record_EN.md`, which travels in the archive. The schema change of this phase is one additive migration, `AddPatientAgeRecordingDateAndTestUnit`, which was **generated and not applied**.
 
 **Objective.** Make the language switch reach the messages and the layout direction, so that the reference's bilingual operation is actually delivered. **Depends on Phase 5.**
 
@@ -2152,7 +2152,7 @@ The full record of this phase — the mandatory pre-execution completeness gate,
 
 ### Phase 9 — Deployment, production readiness and release
 
-**Status: PENDING.** Not yet assigned. It requires Phase 3 for the migrations it applies, and it is the phase that Phase 10 packages into an installer.
+**Status: COMPLETE — delivered as `RefLab_Phases_8_9_Implementation.zip` on 2026-12-17.** Four of the six tasks of this phase are complete and accepted: the per-workstation configuration file, the first-administrator provisioning, the durable diagnostic log and the identifiable build. The two tasks that need the owner's own SQL Server — **P9-02** (the migration rehearsal) and **P9-05** (the backup and restore rehearsal) — have their procedure, their tool and their runbook delivered, and their rehearsals are recorded as `LOCAL_OWNER_VALIDATION_REQUIRED`. The phase completion record is `RefLab_Phase_08_09_Completion_Record_EN.md`. The deployment runbook is `RefLab_Deployment_Runbook_EN.md` and the release notes are `RefLab_Release_Notes_EN.md`.
 
 **Objective.** Make the product installable, configurable, supportable and safe on more than one workstation. **Depends on Phase 3.**
 

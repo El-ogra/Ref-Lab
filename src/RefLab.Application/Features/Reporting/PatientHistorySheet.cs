@@ -62,7 +62,7 @@ public static class PatientHistorySheet
         sheet.SetSlot(TestCodeSlot, previousResult.TestCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
         sheet.SetSlot(TestNameSlot, previousResult.TestName ?? previousResult.TestSimpleName);
         sheet.SetSlot(ValueSlot, previousResult.Result?.Text);
-        sheet.SetSlot(UnitSlot, previousResult.Result?.Unit ?? previousResult.TestUnit);
+        sheet.SetSlot(UnitSlot, previousResult.TestUnit ?? previousResult.Result?.Unit);
     }
 
     /// <summary>

@@ -90,6 +90,8 @@ public sealed class PrintPatientResultReportHandler
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly IPrintSequenceGenerator _printSequence;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPatientResultReportHandler(
@@ -99,8 +101,11 @@ public sealed class PrintPatientResultReportHandler
         IClock clock,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        IPrintSequenceGenerator printSequence)
+        IPrintSequenceGenerator printSequence,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -173,7 +178,7 @@ public sealed class PrintPatientResultReportHandler
         var now = _clock.UtcNow;
         var operatorName = _currentUser.OperatorName ?? "unknown";
         var operatorId = _currentUser.OperatorId;
-        var reportingDate = now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var reportingDate = now.ToString("d", _culture.Current);
 
         var appearance = ReportAppearance.Of(settings);
 
@@ -183,8 +188,8 @@ public sealed class PrintPatientResultReportHandler
             patient.Name,
             order.LegacyIdentifier?.Value,
             patient.Sex.ToString(),
-            patient.Age?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            order.RequestDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            patient.Age?.ToString(_culture.Current),
+            order.RequestDate.ToString("d", _culture.Current),
             reportingDate,
             settings?.GlobalHeaderText,
             LaboratoryReportBuilder.FooterOf(settings, reportingDate, patient.Name),

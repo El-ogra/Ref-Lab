@@ -155,6 +155,17 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     [ObservableProperty]
     private string? _newTestSampleType;
 
+    /// <summary>
+    /// The measurement unit the laboratory configured for the test.
+    /// </summary>
+    /// <remarks>
+    /// The unit is the unit the report prints. It is entered here, in the
+    /// test's own configuration, and it is never overridden by the unit an
+    /// operator types when a result is entered.
+    /// </remarks>
+    [ObservableProperty]
+    private string? _newTestUnit;
+
     /// <summary>The code of a new reference range.</summary>
     [ObservableProperty]
     private int _newRangeTestCode;
@@ -428,7 +439,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(NewTestName) || string.IsNullOrWhiteSpace(NewTestSimpleName))
         {
-            ErrorMessage = "A test name and a simple name are required.";
+            ErrorMessage = UiText.Resolve("Msg.TestNameSimpleNameRequired");
             return;
         }
 
@@ -448,7 +459,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             TestDefinitions.Add(created);
 
-            StatusMessage = $"Test {created.Code} was created.";
+            StatusMessage = UiText.Format("Msg.TestCreatedCodeCreated", created.Code);
         }).ConfigureAwait(true);
     }
 
@@ -458,7 +469,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -466,19 +477,19 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
         {
             var updated = await _executor.SendAsync(new UpdateTestDefinitionCommand(
                 SelectedTest.Code,
-                NewTestName.Length == 0 ? null : NewTestName,
-                NewTestSimpleName.Length == 0 ? null : NewTestSimpleName,
-                NewTestAbbreviation,
-                NewTestArabicName,
-                NewTestSampleType,
-                null,
-                NewTestPatientPrice,
-                NewTestLabPrice,
-                NewTestOtherLabPrice));
+                Name: NewTestName.Length == 0 ? null : NewTestName,
+                SimpleName: NewTestSimpleName.Length == 0 ? null : NewTestSimpleName,
+                Abbreviation: NewTestAbbreviation,
+                ArabicName: NewTestArabicName,
+                SampleType: NewTestSampleType,
+                Unit: NewTestUnit,
+                PatientPrice: NewTestPatientPrice,
+                LabPrice: NewTestLabPrice,
+                OtherLabPrice: NewTestOtherLabPrice));
 
             Replace(TestDefinitions, updated, test => test.Code == updated.Code);
 
-            StatusMessage = $"Test {updated.Code} was updated.";
+            StatusMessage = UiText.Format("Msg.TestUpdatedCodeUpdated", updated.Code);
         }).ConfigureAwait(true);
     }
 
@@ -501,7 +512,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ReferenceRanges.Add(created);
 
-            StatusMessage = "The reference range was created.";
+            StatusMessage = UiText.Resolve("Msg.ReferenceRangeCreated");
         }).ConfigureAwait(true);
     }
 
@@ -513,7 +524,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
         if (selected is null)
         {
-            ErrorMessage = "Select a reference range first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectReferenceRange");
             return;
         }
 
@@ -526,7 +537,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             Replace(ReferenceRanges, updated, range => range.Id == updated.Id);
 
-            StatusMessage = "The reference range was updated.";
+            StatusMessage = UiText.Resolve("Msg.ReferenceRangeUpdated");
         }).ConfigureAwait(true);
     }
 
@@ -536,7 +547,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(NewSubGroupName))
         {
-            ErrorMessage = "A sub-group name is required.";
+            ErrorMessage = UiText.Resolve("Msg.SubGroupNameRequired");
             return;
         }
 
@@ -549,7 +560,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             SubGroups.Add(created);
 
-            StatusMessage = $"Sub-group {created.Code} was created.";
+            StatusMessage = UiText.Format("Msg.SubGroupCreatedCodeCreated", created.Code);
         }).ConfigureAwait(true);
     }
 
@@ -566,7 +577,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedSourceGroup is null)
         {
-            ErrorMessage = "Select a group first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectGroup");
             return;
         }
 
@@ -578,7 +589,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             }
         }
 
-        StatusMessage = $"{TestGroupTests.Count} test(s) selected.";
+        StatusMessage = UiText.Format("Msg.TestGroupTestsCountTestSSelected", TestGroupTests.Count);
     }
 
     /// <summary>
@@ -589,7 +600,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedGroupTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -611,7 +622,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             }
         }
 
-        StatusMessage = $"{TestGroupTests.Count} test(s) selected.";
+        StatusMessage = UiText.Format("Msg.TestGroupTestsCountTestSSelected", TestGroupTests.Count);
     }
 
     /// <summary>
@@ -622,13 +633,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(NewTestGroupName))
         {
-            ErrorMessage = "A test group name is required.";
+            ErrorMessage = UiText.Resolve("Msg.TestGroupNameRequired");
             return;
         }
 
         if (TestGroupTests.Count == 0)
         {
-            ErrorMessage = "Select at least one test for the group.";
+            ErrorMessage = UiText.Resolve("Msg.SelectLeastOneTestGroup");
             return;
         }
 
@@ -644,7 +655,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             TestGroupTests.Clear();
             NewTestGroupName = string.Empty;
 
-            StatusMessage = $"Test group {created.Code} was created.";
+            StatusMessage = UiText.Format("Msg.TestGroupCreatedCodeCreated", created.Code);
         }).ConfigureAwait(true);
     }
 
@@ -654,7 +665,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(NewAbbreviationText) || string.IsNullOrWhiteSpace(NewAbbreviationMeaning))
         {
-            ErrorMessage = "An abbreviation and its meaning are required.";
+            ErrorMessage = UiText.Resolve("Msg.AbbreviationMeaningRequired");
             return;
         }
 
@@ -667,7 +678,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             Abbreviations.Add(created);
 
-            StatusMessage = "The abbreviation was created.";
+            StatusMessage = UiText.Resolve("Msg.AbbreviationCreated");
         }).ConfigureAwait(true);
     }
 
@@ -689,7 +700,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
         if (!suppliesUnit && !suppliesConversion)
         {
-            ErrorMessage = "A unit name or a conversion factor must be supplied.";
+            ErrorMessage = UiText.Resolve("Msg.UnitNameConversionFactorSupplied");
             return;
         }
 
@@ -718,7 +729,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
                 Conversions.Add(conversion);
             }
 
-            StatusMessage = "The units were saved.";
+            StatusMessage = UiText.Resolve("Msg.UnitsSaved");
         }).ConfigureAwait(true);
     }
 
@@ -736,13 +747,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (OutcomeTestCode <= 0)
         {
-            ErrorMessage = "A test code is required.";
+            ErrorMessage = UiText.Resolve("Msg.TestCodeRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(OutcomeText))
         {
-            ErrorMessage = "The wording of the outcome is required.";
+            ErrorMessage = UiText.Resolve("Msg.WordingOutcomeRequired");
             return;
         }
 
@@ -756,7 +767,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyOutcomeVocabulary(vocabulary);
 
-            StatusMessage = $"The outcome '{OutcomeText}' was saved for test {OutcomeTestCode}.";
+            StatusMessage = UiText.Format("Msg.OutcomeOutcomeTextSavedTestOutcomeTestCode", OutcomeText, OutcomeTestCode);
         }).ConfigureAwait(true);
     }
 
@@ -768,7 +779,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedOutcome is null)
         {
-            ErrorMessage = "Select an outcome first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOutcome");
             return;
         }
 
@@ -783,7 +794,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyOutcomeVocabulary(vocabulary);
 
-            StatusMessage = $"The outcome '{OutcomeText}' was amended.";
+            StatusMessage = UiText.Format("Msg.OutcomeOutcomeTextAmended", OutcomeText);
         }).ConfigureAwait(true);
     }
 
@@ -801,13 +812,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedOutcome is null)
         {
-            ErrorMessage = "Select an outcome first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOutcome");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(OutcomeApprovedBy))
         {
-            ErrorMessage = "The name of the person who approves the outcome is required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePersonWhoApprovesOutcomeRequired");
             return;
         }
 
@@ -824,7 +835,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyOutcomeVocabulary(vocabulary);
 
-            StatusMessage = $"The outcome '{SelectedOutcome.OutcomeText}' was approved.";
+            StatusMessage = UiText.Format("Msg.OutcomeSelectedOutcomeOutcomeTextApproved", SelectedOutcome.OutcomeText);
         }).ConfigureAwait(true);
     }
 
@@ -841,7 +852,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedOutcome is null)
         {
-            ErrorMessage = "Select an outcome first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectOutcome");
             return;
         }
 
@@ -856,7 +867,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyOutcomeVocabulary(vocabulary);
 
-            StatusMessage = $"The outcome vocabulary of test {OutcomeTestCode} was read.";
+            StatusMessage = UiText.Format("Msg.OutcomeVocabularyTestOutcomeTestCodeRead", OutcomeTestCode);
         }).ConfigureAwait(true);
     }
 
@@ -868,7 +879,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(CoagulationName))
         {
-            ErrorMessage = "The name of the coagulation configuration is required.";
+            ErrorMessage = UiText.Resolve("Msg.NameCoagulationConfigurationRequired");
             return;
         }
 
@@ -889,7 +900,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyCoagulationProfiles(profiles.Profiles);
 
-            StatusMessage = $"The coagulation configuration '{CoagulationName}' was created.";
+            StatusMessage = UiText.Format("Msg.CoagulationConfigurationCoagulationNameCreated", CoagulationName);
         }).ConfigureAwait(true);
     }
 
@@ -902,13 +913,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedCoagulationProfile is null)
         {
-            ErrorMessage = "Select a coagulation configuration first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectCoagulationConfiguration");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(CoagulationApprovedBy))
         {
-            ErrorMessage = "The name of the person who approves the configuration is required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePersonWhoApprovesConfigurationRequired");
             return;
         }
 
@@ -921,7 +932,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyCoagulationProfiles(profiles.Profiles);
 
-            StatusMessage = $"The coagulation configuration '{SelectedCoagulationProfile.Name}' was approved.";
+            StatusMessage = UiText.Format("Msg.CoagulationConfigurationSelectedCoagulationProfileNameApproved", SelectedCoagulationProfile.Name);
         }).ConfigureAwait(true);
     }
 
@@ -933,7 +944,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedCoagulationProfile is null)
         {
-            ErrorMessage = "Select a coagulation configuration first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectCoagulationConfiguration");
             return;
         }
 
@@ -944,7 +955,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyCoagulationProfiles(profiles.Profiles);
 
-            StatusMessage = $"{profiles.Profiles.Count} coagulation configuration(s).";
+            StatusMessage = UiText.Format("Msg.ProfilesProfilesCountCoagulationConfigurationS", profiles.Profiles.Count);
         }).ConfigureAwait(true);
     }
 
@@ -956,7 +967,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(HaematocritName))
         {
-            ErrorMessage = "The name of the haematocrit configuration is required.";
+            ErrorMessage = UiText.Resolve("Msg.NameHaematocritConfigurationRequired");
             return;
         }
 
@@ -971,7 +982,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyHaematocritProfiles(profiles.Profiles);
 
-            StatusMessage = $"The haematocrit configuration '{HaematocritName}' was created.";
+            StatusMessage = UiText.Format("Msg.HaematocritConfigurationHaematocritNameCreated", HaematocritName);
         }).ConfigureAwait(true);
     }
 
@@ -984,13 +995,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedHaematocritProfile is null)
         {
-            ErrorMessage = "Select a haematocrit configuration first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectHaematocritConfiguration");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(HaematocritApprovedBy))
         {
-            ErrorMessage = "The name of the person who approves the configuration is required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePersonWhoApprovesConfigurationRequired");
             return;
         }
 
@@ -1003,7 +1014,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyHaematocritProfiles(profiles.Profiles);
 
-            StatusMessage = $"The haematocrit configuration '{SelectedHaematocritProfile.Name}' was approved.";
+            StatusMessage = UiText.Format("Msg.HaematocritConfigurationSelectedHaematocritProfileNameApproved", SelectedHaematocritProfile.Name);
         }).ConfigureAwait(true);
     }
 
@@ -1015,7 +1026,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedHaematocritProfile is null)
         {
-            ErrorMessage = "Select a haematocrit configuration first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectHaematocritConfiguration");
             return;
         }
 
@@ -1026,7 +1037,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyHaematocritProfiles(profiles.Profiles);
 
-            StatusMessage = $"{profiles.Profiles.Count} haematocrit configuration(s).";
+            StatusMessage = UiText.Format("Msg.ProfilesProfilesCountHaematocritConfigurationS", profiles.Profiles.Count);
         }).ConfigureAwait(true);
     }
 
@@ -1052,7 +1063,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
                 ClinicalRuleDefinitions.Add(definition);
             }
 
-            StatusMessage = $"{definitions.Count} clinical rule(s).";
+            StatusMessage = UiText.Format("Msg.DefinitionsCountClinicalRuleS", definitions.Count);
         }).ConfigureAwait(true);
     }
 
@@ -1068,7 +1079,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyPhysiologicalConditions(conditions);
 
-            StatusMessage = $"{conditions.Count} physiological condition(s).";
+            StatusMessage = UiText.Format("Msg.ConditionsCountPhysiologicalConditionS", conditions.Count);
         }).ConfigureAwait(true);
     }
 
@@ -1080,13 +1091,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(NewConditionCode))
         {
-            ErrorMessage = "The code of the physiological condition is required.";
+            ErrorMessage = UiText.Resolve("Msg.CodePhysiologicalConditionRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NewConditionName))
         {
-            ErrorMessage = "The name of the physiological condition is required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePhysiologicalConditionRequired");
             return;
         }
 
@@ -1108,7 +1119,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             NewConditionName = string.Empty;
             NewConditionSortOrder = 0;
 
-            StatusMessage = $"The physiological condition '{code}' was created.";
+            StatusMessage = UiText.Format("Msg.PhysiologicalConditionCodeCreated", code);
         }).ConfigureAwait(true);
     }
 
@@ -1125,13 +1136,13 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (SelectedPhysiologicalCondition is null)
         {
-            ErrorMessage = "Select a physiological condition first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectPhysiologicalCondition");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NewConditionName))
         {
-            ErrorMessage = "The name of the physiological condition is required.";
+            ErrorMessage = UiText.Resolve("Msg.NamePhysiologicalConditionRequired");
             return;
         }
 
@@ -1149,7 +1160,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             ApplyPhysiologicalConditions(conditions);
 
-            StatusMessage = $"The physiological condition '{code}' was amended.";
+            StatusMessage = UiText.Format("Msg.PhysiologicalConditionCodeAmended", code);
         }).ConfigureAwait(true);
     }
 
@@ -1185,7 +1196,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(CommentText))
         {
-            ErrorMessage = "The text of the comment is required.";
+            ErrorMessage = UiText.Resolve("Msg.TextCommentRequired");
             return;
         }
 
@@ -1198,7 +1209,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             await LoadClinicalContentAsync().ConfigureAwait(true);
 
-            StatusMessage = "The comment was saved.";
+            StatusMessage = UiText.Resolve("Msg.CommentSaved");
         }).ConfigureAwait(true);
     }
 
@@ -1212,7 +1223,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             await LoadClinicalContentAsync().ConfigureAwait(true);
 
-            StatusMessage = "The comment was deleted.";
+            StatusMessage = UiText.Resolve("Msg.CommentDeleted");
         }).ConfigureAwait(true);
     }
 
@@ -1223,7 +1234,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(CorrectionFactorName) ||
             string.IsNullOrWhiteSpace(CorrectionFactorExpression))
         {
-            ErrorMessage = "The name and the expression of the correction factor are required.";
+            ErrorMessage = UiText.Resolve("Msg.NameExpressionCorrectionFactorRequired");
             return;
         }
 
@@ -1237,7 +1248,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
 
             await LoadClinicalContentAsync().ConfigureAwait(true);
 
-            StatusMessage = "The correction factor was saved.";
+            StatusMessage = UiText.Resolve("Msg.CorrectionFactorSaved");
         }).ConfigureAwait(true);
     }
 
@@ -1254,7 +1265,7 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
                 AntibioticDisplayMode,
                 ReportTemplateName));
 
-            StatusMessage = "The appearance of the laboratory was saved.";
+            StatusMessage = UiText.Resolve("Msg.AppearanceLaboratorySaved");
         }).ConfigureAwait(true);
     }
 

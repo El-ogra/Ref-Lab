@@ -69,14 +69,14 @@ public sealed class RequestExecutor
         return exception switch
         {
             UiValidationException validation => validation.Errors.Count == 0
-                ? "The request is not valid."
+                ? UiText.Resolve("Msg.RequestValid")
                 : string.Join(" ", validation.Errors),
-            NotFoundException notFound => $"{notFound.EntityName} was not found.",
-            ForbiddenException => "The signed-in operator is not permitted to perform this action.",
+            NotFoundException notFound => UiText.Format("Msg.NotFoundEntityNameFound", notFound.EntityName),
+            ForbiddenException => UiText.Resolve("Msg.SignedOperatorPermittedPerformAction"),
             ConflictException conflict => conflict.Message,
-            ConcurrencyException => "The record was modified by another user. Reload and try again.",
+            ConcurrencyException => UiText.Resolve("Msg.RecordModifiedAnotherUserReloadTryAgain"),
             UiOperationException operation => operation.Message,
-            _ => "The operation could not be completed.",
+            _ => UiText.Resolve("Msg.OperationCouldCompleted"),
         };
     }
 }

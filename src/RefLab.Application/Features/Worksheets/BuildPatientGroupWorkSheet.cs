@@ -32,14 +32,19 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public BuildPatientGroupWorkSheetHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -96,10 +101,10 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
                     new[]
                     {
                         order.LegacyIdentifier?.Value ?? string.Empty,
-                        order.RequestDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                        orderTests.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        orderTests.Count(test => test.IsResultReviewed).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        orderTests.Count(test => test.IsGiven).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        order.RequestDate.ToString("d", _culture.Current),
+                        orderTests.Length.ToString(_culture.Current),
+                        orderTests.Count(test => test.IsResultReviewed).ToString(_culture.Current),
+                        orderTests.Count(test => test.IsGiven).ToString(_culture.Current),
                     });
             })
             .ToArray();
@@ -113,8 +118,8 @@ public sealed class BuildPatientGroupWorkSheetHandler : IRequestHandler<BuildPat
             null,
             null,
             null,
-            request.From.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            request.To.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            request.From.ToString("d", _culture.Current),
+            request.To.ToString("d", _culture.Current),
             null,
             null,
             new[]

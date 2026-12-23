@@ -35,6 +35,8 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public ProduceConsolidatedReportHandler(
@@ -42,8 +44,11 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
         IUnitOfWork unitOfWork,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _unitOfWork = unitOfWork;
         _reportRenderer = reportRenderer;
@@ -95,8 +100,8 @@ public sealed class ProduceConsolidatedReportHandler : IRequestHandler<ProduceCo
             null,
             null,
             null,
-            request.From.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            request.To.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            request.From.ToString("d", _culture.Current),
+            request.To.ToString("d", _culture.Current),
             null,
             null,
             new[]

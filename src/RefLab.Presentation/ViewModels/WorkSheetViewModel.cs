@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Features.Configuration;
 using RefLab.Application.Features.Worksheets;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation.ViewModels;
@@ -33,9 +34,12 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
 {
     /// <summary>Initialises a new view model.</summary>
     /// <param name="executor">The request executor.</param>
-    public WorkSheetViewModel(RequestExecutor executor)
+    public WorkSheetViewModel(RequestExecutor executor, WorkstationConfiguration? configuration = null)
         : base(executor)
     {
+        // The folder the laboratory prints into is the folder the
+        // workstation is configured with; the operator may change it.
+        _destinationDirectory = configuration?.OutputFolder ?? string.Empty;
     }
 
     /// <inheritdoc />
@@ -117,7 +121,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -141,7 +145,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
             LastRowCount = census.Rows.Count;
 
             StatusMessage =
-                $"{census.TestCount} test(s), {census.TotalExecutions} execution(s) in the period.";
+                UiText.Format("Msg.CensusTestCountTestSCensusTotalExecutionsExecutionSPeriod", census.TestCount, census.TotalExecutions);
         }).ConfigureAwait(true);
     }
 
@@ -166,7 +170,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -180,7 +184,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
 
             if (settings is null)
             {
-                ErrorMessage = "The laboratory settings could not be read.";
+                ErrorMessage = UiText.Resolve("Msg.LaboratorySettingsCouldRead");
                 return;
             }
 
@@ -189,7 +193,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
             if (!IsWorkSheetPrinted)
             {
                 ErrorMessage =
-                    "The laboratory does not print work sheets. Switch the setting on in the laboratory settings.";
+                    UiText.Resolve("Msg.LaboratoryDoesPrintWorkSheetsSwitchSettingLaboratorySettings");
                 return;
             }
 
@@ -211,7 +215,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
                 LastRowCount = testSheet.RowCount;
 
                 StatusMessage =
-                    $"The test work sheet was written to {DestinationDirectory} ({testSheet.RowCount} row(s)).";
+                    UiText.Format("Msg.TestWorkSheetWrittenDestinationDirectoryTestSheetRowCountRowS", DestinationDirectory, testSheet.RowCount);
 
                 return;
             }
@@ -225,7 +229,7 @@ public sealed partial class WorkSheetViewModel : ViewModelBase
             LastRowCount = patientSheet.RowCount;
 
             StatusMessage =
-                $"The patient work sheet was written to {DestinationDirectory} ({patientSheet.RowCount} row(s)).";
+                UiText.Format("Msg.PatientWorkSheetWrittenDestinationDirectoryPatientSheetRowCountRowS", DestinationDirectory, patientSheet.RowCount);
         }).ConfigureAwait(true);
     }
 

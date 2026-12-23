@@ -6,7 +6,6 @@
         Height="860"
         MinWidth="1100"
         MinHeight="700"
-        FlowDirection="LeftToRight"
         Background="{StaticResource SurfaceBrush}"
         FontFamily="{StaticResource UiFontFamily}"
         FontSize="{StaticResource UiFontSize}">
@@ -100,6 +99,18 @@
                                Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,10,0" />
+
+                    <!--
+                        The about screen names the build that is installed
+                        and the laboratory it is attached to, and it writes
+                        the support information the laboratory is asked for
+                        when it calls for help.
+                    -->
+                    <Button Content="{DynamicResource Screen.About}"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding NavigateCommand}"
+                            CommandParameter="About" />
+
                     <Button Content="{DynamicResource Command.Logout}"
                             Style="{StaticResource PrimaryActionButtonStyle}"
                             Command="{Binding SignOutCommand}" />
@@ -163,6 +174,16 @@
                     <TextBlock Text="{DynamicResource Shell.Database}"
                                Foreground="White"
                                VerticalAlignment="Center"
+                               Margin="0,0,2,0" />
+
+                    <!--
+                        The laboratory the workstation is attached to. The
+                        operator always sees which database the work is
+                        going into.
+                    -->
+                    <TextBlock Text="{Binding DatabaseText}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
                                Margin="0,0,14,0" />
 
                     <TextBlock Foreground="White"
@@ -172,6 +193,17 @@
                         <Run Text=" :" />
                     </TextBlock>
                     <TextBlock Text="{Binding TodayText}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0" />
+
+                    <!--
+                        The build that is installed. The strip of the shell
+                        names it, so that a customer can be told which build
+                        is on the machine and a support engineer can
+                        establish it without opening the about screen.
+                    -->
+                    <TextBlock Text="{Binding VersionText}"
                                Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,10,0" />

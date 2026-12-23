@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Parties;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Domain.Billing;
 using RefLab.Domain.Rules;
 using RefLab.Presentation.Common;
@@ -15,9 +16,12 @@ namespace RefLab.Presentation.ViewModels;
 public sealed partial class PartiesPricingViewModel : ViewModelBase
 {
     /// <summary>Initialises a new view model.</summary>
-    public PartiesPricingViewModel(RequestExecutor executor)
+    public PartiesPricingViewModel(RequestExecutor executor, WorkstationConfiguration? configuration = null)
         : base(executor)
     {
+        // The folder the laboratory prints into is the folder the
+        // workstation is configured with; the operator may change it.
+        _destinationDirectory = configuration?.OutputFolder ?? string.Empty;
     }
 
     /// <inheritdoc />
@@ -199,7 +203,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(PartyCode) || string.IsNullOrWhiteSpace(PartyName))
         {
-            ErrorMessage = "A party code and a party name are required.";
+            ErrorMessage = UiText.Resolve("Msg.PartyCodePartyNameRequired");
             return;
         }
 
@@ -217,7 +221,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The referring party was saved.";
+            StatusMessage = UiText.Resolve("Msg.ReferringPartySaved");
         }).ConfigureAwait(true);
     }
 
@@ -241,7 +245,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(PhysicianName))
         {
-            ErrorMessage = "A physician name is required.";
+            ErrorMessage = UiText.Resolve("Msg.PhysicianNameRequired");
             return;
         }
 
@@ -253,7 +257,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
                 PhysicianName,
                 PhysicianPhone));
 
-            StatusMessage = "The treating physician was saved.";
+            StatusMessage = UiText.Resolve("Msg.TreatingPhysicianSaved");
         }).ConfigureAwait(true);
     }
 
@@ -263,7 +267,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(PriceListName) || string.IsNullOrWhiteSpace(PriceListTestSimpleName))
         {
-            ErrorMessage = "A price list name and a test are required.";
+            ErrorMessage = UiText.Resolve("Msg.PriceListNameTestRequired");
             return;
         }
 
@@ -275,7 +279,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
                 PriceListTestSimpleName,
                 PriceListPrice));
 
-            StatusMessage = "The price list entry was saved.";
+            StatusMessage = UiText.Resolve("Msg.PriceListEntrySaved");
         }).ConfigureAwait(true);
     }
 
@@ -285,13 +289,13 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(PriceListName))
         {
-            ErrorMessage = "A price list name is required.";
+            ErrorMessage = UiText.Resolve("Msg.PriceListNameRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -301,7 +305,7 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
 
             LastPrintedPath = printed.FullPath;
 
-            StatusMessage = $"The price list was written to {LastPrintedPath}.";
+            StatusMessage = UiText.Format("Msg.PriceListWrittenLastPrintedPath", LastPrintedPath);
         }).ConfigureAwait(true);
     }
 
@@ -314,8 +318,8 @@ public sealed partial class PartiesPricingViewModel : ViewModelBase
             await LoadAsync().ConfigureAwait(true);
 
             StatusMessage = isActive
-                ? "The referring party was activated."
-                : "The referring party was deactivated.";
+                ? UiText.Resolve("Msg.ReferringPartyActivated")
+                : UiText.Resolve("Msg.ReferringPartyDeactivated");
         }).ConfigureAwait(true);
     }
 }

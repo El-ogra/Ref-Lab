@@ -8,7 +8,6 @@
              xmlns:panels="clr-namespace:RefLab.Presentation.Views.Panels"
              d:DataContext="{d:DesignInstance Type=vm:PatientWorkViewModel}"
              mc:Ignorable="d"
-             FlowDirection="LeftToRight"
              Background="{StaticResource SurfaceBrush}">
 
     <!--

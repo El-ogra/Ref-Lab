@@ -56,6 +56,8 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly IPrintSequenceGenerator _printSequence;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public PrintResultReportHandler(
@@ -65,8 +67,11 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
         IClock clock,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        IPrintSequenceGenerator printSequence)
+        IPrintSequenceGenerator printSequence,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -107,7 +112,7 @@ public sealed class PrintResultReportHandler : IRequestHandler<PrintResultReport
         SettlementGate.EnsureSettled(_db, order, settings);
 
         var document = _reportRenderer.RenderLaboratoryReport(
-            LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now));
+            LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now, _culture.Current));
 
         // The sequence number is allocated before the document is produced, so
         // that a gap in the series reveals a report that was never issued.

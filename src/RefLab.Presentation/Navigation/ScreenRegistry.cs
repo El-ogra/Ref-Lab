@@ -28,5 +28,6 @@ public static class ScreenRegistry
             [ScreenKeys.Statistics] = typeof(Views.StatisticsView),
             [ScreenKeys.Audit] = typeof(Views.AuditView),
             [ScreenKeys.Reception] = typeof(Views.ReceptionView),
+            [ScreenKeys.About] = typeof(Views.AboutView),
         };
 }

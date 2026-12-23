@@ -21,7 +21,7 @@ public sealed class UiLanguageServiceTests
     [Fact]
     public void The_interface_starts_in_english()
     {
-        var service = new UiLanguageService();
+        var service = new UiLanguageService(new UiCultureService());
 
         Assert.Equal(UiLanguage.English, service.Current);
     }
@@ -29,7 +29,7 @@ public sealed class UiLanguageServiceTests
     [Fact]
     public void Choosing_a_language_says_that_the_language_has_changed()
     {
-        var service = new UiLanguageService();
+        var service = new UiLanguageService(new UiCultureService());
 
         var raised = 0;
 
@@ -44,7 +44,7 @@ public sealed class UiLanguageServiceTests
     [Fact]
     public void Choosing_the_language_that_is_already_shown_changes_nothing()
     {
-        var service = new UiLanguageService();
+        var service = new UiLanguageService(new UiCultureService());
 
         var raised = 0;
 

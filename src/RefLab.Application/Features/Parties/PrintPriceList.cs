@@ -32,14 +32,19 @@ public sealed class PrintPriceListHandler : IRequestHandler<PrintPriceListComman
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPriceListHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -76,7 +81,7 @@ public sealed class PrintPriceListHandler : IRequestHandler<PrintPriceListComman
                     lines.Select(line => new ReportRow(new[]
                     {
                         line.TestSimpleName,
-                        line.Price.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        line.Price.ToString(_culture.Current),
                     })).ToArray()),
             }));
 

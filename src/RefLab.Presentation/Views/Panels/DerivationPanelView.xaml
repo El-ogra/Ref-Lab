@@ -6,7 +6,6 @@
              xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels.Panels"
              d:DataContext="{d:DesignInstance Type=vm:DerivationPanelViewModel}"
              mc:Ignorable="d"
-             FlowDirection="LeftToRight"
              Background="{StaticResource PanelBrush}">
 
     <!--

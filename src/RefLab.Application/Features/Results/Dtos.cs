@@ -30,7 +30,18 @@ public sealed record MethodSheetDto(
 /// <summary>
 /// A derived clinical value.
 /// </summary>
-public sealed record DerivationResultDto(string Name, decimal Value, string? Unit);
+/// <remarks>
+/// <para>
+/// A derivation that the laboratory has not approved produces no value and a
+/// reason. The value is therefore nullable, and the reason says why the
+/// number is missing: a derived value is never shown as if it were approved.
+/// </para>
+/// </remarks>
+public sealed record DerivationResultDto(string Name, decimal? Value, string? Unit, string? Problem = null)
+{
+    /// <summary>Whether a value was derived.</summary>
+    public bool HasValue => Value.HasValue;
+}
 
 /// <summary>
 /// One line of a consolidated report.

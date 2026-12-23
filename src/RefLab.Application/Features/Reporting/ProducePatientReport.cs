@@ -77,6 +77,8 @@ public sealed class ProducePatientReportHandler
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
     private readonly IClock _clock;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public ProducePatientReportHandler(
@@ -84,8 +86,11 @@ public sealed class ProducePatientReportHandler
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
         IClock clock,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -157,7 +162,8 @@ public sealed class ProducePatientReportHandler
                 settings,
                 request.Category,
                 _clock.UtcNow,
-                previousResults));
+                previousResults,
+                _culture.Current));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
 

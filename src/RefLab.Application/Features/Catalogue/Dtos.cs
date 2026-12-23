@@ -25,7 +25,8 @@ public sealed record TestDefinitionDto(
     bool IsDeleteProtected,
     bool PrintWithGroup,
     decimal? LowCriticalLimit,
-    decimal? HighCriticalLimit)
+    decimal? HighCriticalLimit,
+    string? Unit = null)
 {
     /// <summary>Projects a test definition onto its DTO.</summary>
     public static TestDefinitionDto FromDomain(TestDefinition test) =>
@@ -48,7 +49,8 @@ public sealed record TestDefinitionDto(
             test.IsDeleteProtected,
             test.PrintWithGroup,
             test.CriticalInterval.LowCriticalLimit,
-            test.CriticalInterval.HighCriticalLimit);
+            test.CriticalInterval.HighCriticalLimit,
+            test.Unit);
 }
 
 /// <summary>

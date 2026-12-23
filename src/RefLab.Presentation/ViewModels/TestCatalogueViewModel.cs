@@ -59,7 +59,7 @@ public sealed partial class TestCatalogueViewModel : ViewModelBase
                 Tests.Add(test);
             }
 
-            StatusMessage = $"{result.TotalCount} test(s) in the catalogue.";
+            StatusMessage = UiText.Format("Msg.ResultTotalCountTestSCatalogue", result.TotalCount);
         }).ConfigureAwait(true);
     }
 
@@ -69,7 +69,7 @@ public sealed partial class TestCatalogueViewModel : ViewModelBase
     {
         if (SelectedTest is null)
         {
-            ErrorMessage = "Select a test first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
             return;
         }
 
@@ -84,7 +84,7 @@ public sealed partial class TestCatalogueViewModel : ViewModelBase
                 Profile.Add(range);
             }
 
-            StatusMessage = $"{profile.ReferenceRanges.Count} reference range(s).";
+            StatusMessage = UiText.Format("Msg.ProfileReferenceRangesCountReferenceRangeS", profile.ReferenceRanges.Count);
         }).ConfigureAwait(true);
     }
 }

@@ -111,7 +111,7 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
 
             Apply(settings);
 
-            StatusMessage = "The laboratory settings were saved.";
+            StatusMessage = UiText.Resolve("Msg.LaboratorySettingsSaved");
         }).ConfigureAwait(true);
     }
 
@@ -127,7 +127,7 @@ public sealed partial class LaboratorySettingsViewModel : ViewModelBase
 
             Apply(settings);
 
-            StatusMessage = "The connection receipt was saved.";
+            StatusMessage = UiText.Resolve("Msg.ConnectionReceiptSaved");
         }).ConfigureAwait(true);
     }
 

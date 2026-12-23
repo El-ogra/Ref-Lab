@@ -6,7 +6,6 @@
              xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
              d:DataContext="{d:DesignInstance Type=vm:CatalogueAdministrationViewModel}"
              mc:Ignorable="d"
-             FlowDirection="LeftToRight"
              Background="{StaticResource SurfaceBrush}">
 
     <DockPanel>
@@ -55,8 +54,28 @@
                                 <DataGridTextColumn Header="{DynamicResource Column.SimpleName}" Binding="{Binding SimpleName}" Width="130" />
                                 <DataGridTextColumn Header="{DynamicResource Column.SubGroupCode}" Binding="{Binding SubGroupCode}" Width="80" />
                                 <DataGridTextColumn Header="{DynamicResource Column.PatientPrice}" Binding="{Binding PatientPrice}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Field.Unit}" Binding="{Binding Unit}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <!--
+                            The measurement unit of the test.
+
+                            The unit is chosen here, in the test's own
+                            configuration, from the units of the laboratory's
+                            catalogue. It is the unit the report prints, and
+                            it is never overridden by the unit an operator
+                            types when a result is entered.
+                        -->
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Field.Unit}" Style="{StaticResource BaseTextStyle}" />
+                            <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                      Width="160"
+                                      ItemsSource="{Binding Units}"
+                                      DisplayMemberPath="Name"
+                                      SelectedValuePath="Name"
+                                      SelectedValue="{Binding NewTestUnit, Mode=TwoWay}" />
+                        </StackPanel>
                     </DockPanel>
                 </TabItem>
 

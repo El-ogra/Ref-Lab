@@ -1,6 +1,7 @@
 using MediatR;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Patients;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
@@ -84,12 +85,17 @@ public sealed class GetReferenceRangeForPatientHandler
             .Where(range => range.TestCode == request.TestCode)
             .ToArray();
 
+        // The age of the patient on the day of their most recent visit: the
+        // same age semantics the ordering of a test uses.
+        var orders = _db.Set<PatientOrder>()
+            .Where(candidate => candidate.PatientId == patient.Id)
+            .ToArray();
+
         var selected = ReferenceRangeSelector.Select(
             ranges,
             request.TestCode,
             patient.Sex,
-            patient.Age,
-            patient.AgeUnit,
+            PatientAgeResolver.ForPatient(patient, orders),
             patient.ConditionCode);
 
         if (selected is null)

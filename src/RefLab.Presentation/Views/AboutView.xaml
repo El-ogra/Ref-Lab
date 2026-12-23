@@ -1,0 +1,126 @@
+<UserControl x:Class="RefLab.Presentation.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:AboutViewModel}"
+             mc:Ignorable="d"
+             Background="{StaticResource SurfaceBrush}">
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource ChromePanelStyle}">
+            <TextBlock Text="{DynamicResource Screen.About}"
+                       Foreground="White"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="8">
+
+                <!--
+                    The facts a support engineer asks for first: the build,
+                    the laboratory it is attached to, and the two paths of the
+                    workstation.
+                -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0"
+                               Text="{DynamicResource Field.Version}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="0" Grid.Column="1"
+                               Text="{Binding VersionText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0"
+                               Text="{DynamicResource Field.BuildDate}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="1"
+                               Text="{Binding BuildDateText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0"
+                               Text="{DynamicResource Field.DatabaseName}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="1"
+                               Text="{Binding DatabaseText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0"
+                               Text="{DynamicResource Field.DatabaseServer}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="1"
+                               Text="{Binding ServerText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="4" Grid.Column="0"
+                               Text="{DynamicResource Field.DiagnosticLog}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="4" Grid.Column="1"
+                               Text="{Binding LogPathText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="5" Grid.Column="0"
+                               Text="{DynamicResource Field.ConfigurationFile}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="5" Grid.Column="1"
+                               Text="{Binding ConfigurationPathText}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+
+                    <TextBlock Grid.Row="6" Grid.Column="0"
+                               Text="{DynamicResource Field.SupportFile}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,8,2" />
+                    <TextBlock Grid.Row="6" Grid.Column="1"
+                               Text="{Binding SupportFilePath}"
+                               Style="{StaticResource BaseTextStyle}"
+                               Margin="0,2,0,2" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="{DynamicResource Command.WriteSupportFile}"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding WriteSupportFileCommand}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           Style="{StaticResource BaseTextStyle}"
+                           Margin="0,8,0,0"
+                           TextWrapping="Wrap" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Style="{StaticResource BaseTextStyle}"
+                           Foreground="{StaticResource DangerBrush}"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

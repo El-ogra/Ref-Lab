@@ -7,7 +7,6 @@
              xmlns:views="clr-namespace:RefLab.Presentation.Views"
              d:DataContext="{d:DesignInstance Type=vm:AccountingViewModel}"
              mc:Ignorable="d"
-             FlowDirection="LeftToRight"
              Background="{StaticResource SurfaceBrush}">
 
     <DockPanel>

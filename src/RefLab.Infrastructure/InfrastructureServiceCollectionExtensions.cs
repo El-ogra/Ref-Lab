@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Results;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Infrastructure.Billing;
 using RefLab.Infrastructure.Persistence;
 using RefLab.Infrastructure.Reports;
@@ -40,6 +42,12 @@ public static class InfrastructureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IClock, SystemClock>();
+
+        // The configuration of the workstation. The presentation layer
+        // registers the configuration it has already read, so that the
+        // documents of the laboratory and the interface of the workstation
+        // are configured in one place.
+        services.TryAddSingleton(WorkstationConfiguration.Read());
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<SessionCurrentUser>();
         services.AddSingleton<ICurrentUser>(provider => provider.GetRequiredService<SessionCurrentUser>());
@@ -53,7 +61,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IReportRenderer>(provider =>
             new QuestPdfReportRenderer(provider.GetService<IReportAppearanceProvider>()));
         services.AddSingleton<IPdfExporter>(provider =>
-            new QuestPdfExporter(provider.GetService<IPrintService>()));
+            new QuestPdfExporter(
+                provider.GetService<IPrintService>(),
+                provider.GetService<WorkstationConfiguration>()));
         // The report sequence is allocated from the database, so the generator
         // and the allocator are scoped with the context they write through.
         services.AddScoped<DatabaseSequenceAllocator>();

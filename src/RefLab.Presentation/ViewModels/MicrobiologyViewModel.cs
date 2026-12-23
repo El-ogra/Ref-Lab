@@ -102,7 +102,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
                 Cultures.Add(culture);
             }
 
-            StatusMessage = $"{cultures.Count} culture(s).";
+            StatusMessage = UiText.Format("Msg.CulturesCountCultureS", cultures.Count);
         }).ConfigureAwait(true);
     }
 
@@ -112,13 +112,13 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
     {
         if (PatientId is null)
         {
-            ErrorMessage = "A patient is required.";
+            ErrorMessage = UiText.Resolve("Msg.PatientRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(CultureId) || string.IsNullOrWhiteSpace(Organism))
         {
-            ErrorMessage = "A culture identifier and an organism are required.";
+            ErrorMessage = UiText.Resolve("Msg.CultureIdentifierOrganismRequired");
             return;
         }
 
@@ -134,7 +134,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
 
             Susceptibilities.Clear();
 
-            StatusMessage = "The culture was recorded.";
+            StatusMessage = UiText.Resolve("Msg.CultureRecorded");
         }).ConfigureAwait(true);
     }
 
@@ -144,7 +144,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(AntibioticSymbol))
         {
-            ErrorMessage = "An antibiotic symbol is required.";
+            ErrorMessage = UiText.Resolve("Msg.AntibioticSymbolRequired");
             return;
         }
 
@@ -164,7 +164,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(AntibioticSymbol))
         {
-            ErrorMessage = "An antibiotic symbol is required.";
+            ErrorMessage = UiText.Resolve("Msg.AntibioticSymbolRequired");
             return;
         }
 
@@ -180,7 +180,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
 
             AntibioticSymbol = string.Empty;
 
-            StatusMessage = "The antibiotic was saved.";
+            StatusMessage = UiText.Resolve("Msg.AntibioticSaved");
         }).ConfigureAwait(true);
     }
 
@@ -190,7 +190,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(FarmName))
         {
-            ErrorMessage = "A farm name is required.";
+            ErrorMessage = UiText.Resolve("Msg.FarmNameRequired");
             return;
         }
 
@@ -209,7 +209,7 @@ public sealed partial class MicrobiologyViewModel : ViewModelBase
 
             FarmTransactions.Add(saved);
 
-            StatusMessage = "The farm result was recorded.";
+            StatusMessage = UiText.Resolve("Msg.FarmResultRecorded");
         }).ConfigureAwait(true);
     }
 }

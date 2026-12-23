@@ -85,7 +85,7 @@ public sealed partial class AuditViewModel : ViewModelBase
 
             TotalCount = result.TotalCount;
 
-            StatusMessage = $"{result.TotalCount} audit record(s).";
+            StatusMessage = UiText.Format("Msg.ResultTotalCountAuditRecordS", result.TotalCount);
         }).ConfigureAwait(true);
     }
 
@@ -109,7 +109,7 @@ public sealed partial class AuditViewModel : ViewModelBase
 
             AttendanceTotalCount = result.TotalCount;
 
-            StatusMessage = $"{result.TotalCount} attendance record(s).";
+            StatusMessage = UiText.Format("Msg.ResultTotalCountAttendanceRecordS", result.TotalCount);
         }).ConfigureAwait(true);
     }
 
@@ -129,7 +129,7 @@ public sealed partial class AuditViewModel : ViewModelBase
                 AttendanceSummaries.Add(summary);
             }
 
-            StatusMessage = $"{summaries.Count} attendance day(s) derived.";
+            StatusMessage = UiText.Format("Msg.SummariesCountAttendanceDaySDerived", summaries.Count);
         }).ConfigureAwait(true);
     }
 
@@ -144,7 +144,7 @@ public sealed partial class AuditViewModel : ViewModelBase
 
             Attendance.Add(entry);
 
-            StatusMessage = "The attendance event was recorded.";
+            StatusMessage = UiText.Resolve("Msg.AttendanceEventRecorded");
         }).ConfigureAwait(true);
     }
 }

@@ -8,25 +8,42 @@ namespace RefLab.Application.Tests.Features.Derivation;
 
 public class DerivationTests
 {
+    /// <summary>
+    /// The haematocrit factor is not approved, so the derivation is withheld.
+    /// </summary>
+    /// <remarks>
+    /// The owner decided on 2026-12-17 that the derived value is unavailable
+    /// until the laboratory approves the factor: no value is produced, and
+    /// the reason is reported so that the operator is told why the value is
+    /// missing rather than shown a number nobody approved.
+    /// </remarks>
     [Fact]
-    public async Task The_haematocrit_is_the_haemoglobin_multiplied_by_the_configured_factor()
+    public async Task The_haematocrit_is_withheld_until_the_laboratory_approves_the_factor()
     {
         using var host = new ApplicationTestHost();
         host.Db.Seed(TestData.CbcConstants());
 
         var result = await host.Sender.Send(new DeriveHematocritQuery(14m), CancellationToken.None);
 
-        Assert.Equal(46.2m, result.Value);
+        Assert.Null(result.Value);
         Assert.Equal("Hct", result.Name);
+        Assert.False(result.HasValue);
+        Assert.NotNull(result.Problem);
+        Assert.Contains("clinical approval is pending", result.Problem!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task A_missing_constant_group_is_rejected()
+    public async Task A_missing_constant_group_does_not_produce_a_haematocrit()
     {
         using var host = new ApplicationTestHost();
 
-        await Assert.ThrowsAsync<ConflictException>(() =>
-            host.Sender.Send(new DeriveHematocritQuery(14m), CancellationToken.None));
+        // The constant group of the legacy installation is not read while the
+        // derivation is withheld, so its absence is not an error: the query
+        // answers with the reason the value is missing.
+        var result = await host.Sender.Send(new DeriveHematocritQuery(14m), CancellationToken.None);
+
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Problem);
     }
 
     [Fact]
@@ -64,8 +81,12 @@ public class DerivationTests
         Assert.Equal(82.5m, result.Value);
     }
 
+    /// <summary>
+    /// The formula of the international sensitivity index is not approved, so
+    /// the derivation is withheld.
+    /// </summary>
     [Fact]
-    public async Task The_international_sensitivity_index_is_derived()
+    public async Task The_international_sensitivity_index_is_withheld_until_the_laboratory_approves_the_formula()
     {
         using var host = new ApplicationTestHost();
 
@@ -73,8 +94,11 @@ public class DerivationTests
             new DeriveInternationalSensitivityIndexQuery(20m, 12m, 18m, 1.33m),
             CancellationToken.None);
 
-        Assert.Equal(1.77m, result.Value);
+        Assert.Null(result.Value);
         Assert.Equal("ISI", result.Name);
+        Assert.False(result.HasValue);
+        Assert.NotNull(result.Problem);
+        Assert.Contains("clinical approval is pending", result.Problem!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

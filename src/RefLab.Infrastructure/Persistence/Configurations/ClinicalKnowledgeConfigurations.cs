@@ -75,6 +75,9 @@ internal static class ClinicalKnowledgeConfigurations
             builder.Property(test => test.Effect).HasMaxLength(ColumnWidths.Note);
             builder.Property(test => test.Usage).HasMaxLength(ColumnWidths.Note);
             builder.Property(test => test.SampleType).HasMaxLength(ColumnWidths.Name);
+
+            // The measurement unit the laboratory configured for the test.
+            builder.Property(test => test.Unit).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.SeeReport).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.NormalType).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.ReferenceRangeType).HasMaxLength(ColumnWidths.Short);

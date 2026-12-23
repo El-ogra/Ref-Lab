@@ -493,6 +493,7 @@ public sealed class ClinicalCatalogueSeeder
                 row.Abbreviation,
                 null,
                 row.SampleType,
+                SharedUnitOf(seed, row.Code),
                 row.Description,
                 row.Effect,
                 row.Usage);
@@ -1466,6 +1467,25 @@ public sealed class ClinicalCatalogueSeeder
 
     private static string DescribeConversion(string testSimpleName, string fromUnit, string toUnit) =>
         testSimpleName + ": " + fromUnit + " -> " + toUnit;
+
+    /// <summary>
+    /// The measurement unit the carried ranges of one test share.
+    /// </summary>
+    /// <remarks>
+    /// The unit of a test is the unit its reference ranges are expressed in.
+    /// When the ranges of a test disagree, the test carries no unit: the
+    /// laboratory then states the unit it wants on the test itself.
+    /// </remarks>
+    private static string? SharedUnitOf(ClinicalCatalogueSeed seed, int testCode)
+    {
+        var units = seed.ReferenceRanges
+            .Where(range => range.TestCode == testCode && !string.IsNullOrWhiteSpace(range.Unit))
+            .Select(range => range.Unit!.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        return units.Length == 1 ? units[0] : null;
+    }
 
     /// <summary>
     /// Writes the key of a carried outcome, so that a refused or a conflicting

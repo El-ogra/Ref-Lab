@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Abstractions;
+using RefLab.Presentation.Bootstrap;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Navigation;
 using RefLab.Infrastructure.Session;
@@ -33,6 +33,8 @@ public sealed partial class ShellViewModel : ViewModelBase
     private readonly OperatorSession _session;
     private readonly ICurrentUser _currentUser;
     private readonly IUiLanguageService _language;
+    private readonly ICultureProvider _culture;
+    private readonly WorkstationDatabase _database;
 
     /// <summary>Initialises a new shell view model.</summary>
     public ShellViewModel(
@@ -40,13 +42,17 @@ public sealed partial class ShellViewModel : ViewModelBase
         INavigationService navigation,
         OperatorSession session,
         ICurrentUser currentUser,
-        IUiLanguageService language)
+        IUiLanguageService language,
+        ICultureProvider culture,
+        WorkstationDatabase database)
         : base(executor)
     {
         _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         _language = language ?? throw new ArgumentNullException(nameof(language));
+        _culture = culture ?? throw new ArgumentNullException(nameof(culture));
+        _database = database ?? throw new ArgumentNullException(nameof(database));
 
         _languageValue = language.Current;
 
@@ -87,7 +93,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// </summary>
     public string LastSignInText => _session.SignedInAt is null
         ? string.Empty
-        : _session.SignedInAt.Value.ToLocalTime().ToString("ddd, dd MMM yyyy HH:mm", CultureInfo.CurrentCulture);
+        : _session.SignedInAt.Value.ToLocalTime().ToString("ddd, dd MMM yyyy HH:mm", _culture.Current);
 
     /// <summary>
     /// The workstation's current date, as it is shown in the status strip.
@@ -98,10 +104,25 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// recorded fact, so it is read from the workstation clock rather than
     /// from the laboratory's own clock.
     /// </remarks>
-    public string TodayText => DateTime.Now.ToString("ddd, dd-MMM-yyyy HH:mm", CultureInfo.CurrentCulture);
+    public string TodayText => DateTime.Now.ToString("ddd, dd-MMM-yyyy HH:mm", _culture.Current);
 
     /// <summary>The key of the current screen.</summary>
     public string? CurrentScreenKey => _navigation.CurrentScreenKey;
+
+    /// <summary>
+    /// The name of the laboratory database the workstation is attached to.
+    /// </summary>
+    /// <remarks>
+    /// The strip of the shell names the database the work is going into, so
+    /// that the operator always sees which laboratory the workstation is
+    /// attached to.
+    /// </remarks>
+    public string DatabaseText => _database.Name;
+
+    /// <summary>
+    /// The version of the build that is installed.
+    /// </summary>
+    public string VersionText => SupportInformation.VersionOf();
 
     /// <summary>Navigates to a screen.</summary>
     /// <param name="screenKey">The key of the target screen.</param>

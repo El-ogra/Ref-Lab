@@ -1,5 +1,6 @@
 using System.Globalization;
 using RefLab.Application.Common;
+using RefLab.Application.Features.Patients;
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Patients;
@@ -48,6 +49,10 @@ internal static class LaboratoryReportBuilder
     /// The patient's previous result of the same analyte, when there is one and
     /// when the laboratory shows the history.
     /// </param>
+    /// <param name="culture">
+    /// The culture the document is written in. When the laboratory has not
+    /// chosen one, the invariant form is used.
+    /// </param>
     /// <returns>The data needed to render the report.</returns>
     public static ReportRenderRequest Build(
         OrderTest orderTest,
@@ -56,8 +61,11 @@ internal static class LaboratoryReportBuilder
         LaboratorySettings? settings,
         ReportCategory category,
         DateTimeOffset now,
+        CultureInfo? culture = null,
         OrderTest? previousResult = null)
     {
+        culture ??= CultureInfo.InvariantCulture;
+
         ArgumentNullException.ThrowIfNull(orderTest);
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(patient);
@@ -104,7 +112,7 @@ internal static class LaboratoryReportBuilder
                         "Sex",
                         patient.Sex.ToString(),
                         "Age",
-                        patient.Age?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                        AgeOf(patient, order, culture),
                         "Normal range for test",
                         interval?.RangeText ?? string.Empty,
                     }),
@@ -119,12 +127,12 @@ internal static class LaboratoryReportBuilder
         // laboratory has switched the history off.
         if (ShowsPreviousResult(settings) && previousResult is not null)
         {
-            sections.Add(PreviousResultSection(previousResult));
+            sections.Add(PreviousResultSection(previousResult, culture));
         }
 
         AddComments(sections, new[] { orderTest });
 
-        var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var reportingDate = now.ToString("d", culture);
 
         var appearance = ReportAppearance.Of(settings);
 
@@ -134,8 +142,8 @@ internal static class LaboratoryReportBuilder
             patient.Name,
             order.LegacyIdentifier?.Value,
             patient.Sex.ToString(),
-            patient.Age?.ToString(CultureInfo.InvariantCulture),
-            order.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            AgeOf(patient, order, culture),
+            order.RequestDate.ToString("d", culture),
             reportingDate,
             settings?.GlobalHeaderText,
             FooterOf(settings, reportingDate, patient.Name),
@@ -170,6 +178,10 @@ internal static class LaboratoryReportBuilder
     /// The patient's previous result of the repeated analytes, keyed by the
     /// identifier of the requested test they belong to.
     /// </param>
+    /// <param name="culture">
+    /// The culture the document is written in. When the laboratory has not
+    /// chosen one, the invariant form is used.
+    /// </param>
     /// <returns>The data needed to render the report.</returns>
     public static ReportRenderRequest Build(
         IReadOnlyList<OrderTest> orderTests,
@@ -178,15 +190,18 @@ internal static class LaboratoryReportBuilder
         LaboratorySettings? settings,
         ReportCategory category,
         DateTimeOffset now,
-        IReadOnlyDictionary<Guid, OrderTest>? previousResults = null)
+        IReadOnlyDictionary<Guid, OrderTest>? previousResults = null,
+        CultureInfo? culture = null)
     {
+        culture ??= CultureInfo.InvariantCulture;
+
         ArgumentNullException.ThrowIfNull(orderTests);
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(patient);
 
         var sections = new List<ReportSection>
         {
-            PatientSection(patient, order),
+            PatientSection(patient, order, culture),
         };
 
         foreach (var orderTest in orderTests)
@@ -203,13 +218,13 @@ internal static class LaboratoryReportBuilder
                 previousResults.TryGetValue(orderTest.Id, out var previousResult) &&
                 previousResult is not null)
             {
-                sections.Add(PreviousResultSection(previousResult));
+                sections.Add(PreviousResultSection(previousResult, culture));
             }
         }
 
         AddComments(sections, orderTests);
 
-        var reportingDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var reportingDate = now.ToString("d", culture);
 
         var appearance = ReportAppearance.Of(settings);
 
@@ -219,8 +234,8 @@ internal static class LaboratoryReportBuilder
             patient.Name,
             order.LegacyIdentifier?.Value,
             patient.Sex.ToString(),
-            patient.Age?.ToString(CultureInfo.InvariantCulture),
-            order.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            AgeOf(patient, order, culture),
+            order.RequestDate.ToString("d", culture),
             reportingDate,
             settings?.GlobalHeaderText,
             FooterOf(settings, reportingDate, patient.Name),
@@ -237,6 +252,34 @@ internal static class LaboratoryReportBuilder
             appearance.Layout,
             appearance.Identity,
             order.TreatingPhysicianCode);
+    }
+
+    /// <summary>
+    /// The age of the patient on the day of the visit, as the document states
+    /// it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The document carries the age the patient **is** on the day of the
+    /// visit, not the age that was recorded on some earlier day: the recorded
+    /// age and the day it was recorded on are advanced to the day of the
+    /// encounter with calendar arithmetic, and the age that comes out of that
+    /// is the age the reference range was selected with. The number the
+    /// operator sees on the document and the number the range was chosen with
+    /// are therefore one and the same.
+    /// </para>
+    /// </remarks>
+    /// <param name="patient">The patient the document carries.</param>
+    /// <param name="order">The order the work belongs to.</param>
+    /// <param name="culture">The culture the document is written in.</param>
+    /// <returns>The age of the patient, as the document states it.</returns>
+    private static string AgeOf(Patient patient, PatientOrder order, CultureInfo culture)
+    {
+        var age = PatientAgeResolver.For(
+            patient,
+            DateOnly.FromDateTime(order.RequestDate.UtcDateTime));
+
+        return age.PresentedAge?.ToString(culture) ?? string.Empty;
     }
 
     /// <summary>
@@ -289,7 +332,7 @@ internal static class LaboratoryReportBuilder
     /// range is printed with the test it belongs to. The block therefore
     /// carries the identity of the patient alone.
     /// </remarks>
-    private static ReportSection PatientSection(Patient patient, PatientOrder order) =>
+    private static ReportSection PatientSection(Patient patient, PatientOrder order, CultureInfo culture) =>
         new(
             "PATIENT",
             new[]
@@ -299,7 +342,7 @@ internal static class LaboratoryReportBuilder
                 new ReportRow(new[]
                 {
                     "Age",
-                    patient.Age?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                    AgeOf(patient, order, culture),
                 }),
                 new ReportRow(new[]
                 {
@@ -355,7 +398,7 @@ internal static class LaboratoryReportBuilder
     /// <summary>
     /// Builds the section that carries the previous result of a repeated analyte.
     /// </summary>
-    private static ReportSection PreviousResultSection(OrderTest previousResult) =>
+    private static ReportSection PreviousResultSection(OrderTest previousResult, CultureInfo culture) =>
         new(
             PreviousResultSectionName,
             new[]
@@ -364,8 +407,12 @@ internal static class LaboratoryReportBuilder
                 {
                     previousResult.TestName ?? previousResult.TestSimpleName,
                     previousResult.Result?.Text ?? string.Empty,
-                    previousResult.Result?.Unit ?? previousResult.TestUnit ?? string.Empty,
-                    previousResult.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    // The unit of the configured test governs the document,
+                    // even for a result that was entered before the unit was
+                    // configured; the entered unit is the fallback for a test
+                    // that has no unit of its own.
+                    previousResult.TestUnit ?? previousResult.Result?.Unit ?? string.Empty,
+                    previousResult.RequestDate.ToString("d", culture),
                 }),
             });
 

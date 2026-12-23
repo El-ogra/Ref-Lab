@@ -6,6 +6,7 @@ using RefLab.Application.Features.Configuration;
 using RefLab.Application.Features.Identity;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Domain.Enums;
 using RefLab.Presentation.Common;
 
@@ -29,13 +30,16 @@ namespace RefLab.Presentation.ViewModels;
 public sealed partial class AccountingViewModel : ViewModelBase
 {
     /// <summary>Initialises a new view model.</summary>
-    public AccountingViewModel(RequestExecutor executor)
+    public AccountingViewModel(RequestExecutor executor, WorkstationConfiguration? configuration = null)
         : base(executor)
     {
+        // The folder the laboratory prints into is the folder the
+        // workstation is configured with; the operator may change it.
+        _destinationDirectory = configuration?.OutputFolder ?? string.Empty;
         // The work sheet is a tab of this workspace and not a screen of its
         // own, so its view model is built here rather than resolved from the
         // container.
-        WorkSheet = new WorkSheetViewModel(executor);
+        WorkSheet = new WorkSheetViewModel(executor, configuration);
     }
 
     /// <inheritdoc />
@@ -261,7 +265,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (OrderId is null)
         {
-            ErrorMessage = "An order is required.";
+            ErrorMessage = UiText.Resolve("Msg.OrderRequired");
             return;
         }
 
@@ -272,7 +276,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
                 DiscountPercent));
 
             StatusMessage =
-                $"The discount was granted. The order is worth {amounts.AmountDue} {amounts.CurrencyCode}.";
+                UiText.Format("Msg.DiscountGrantedOrderWorthAmountsAmountDueAmountsCurrencyCode", amounts.AmountDue, amounts.CurrencyCode);
         }).ConfigureAwait(true);
     }
 
@@ -284,13 +288,13 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (OrderId is null)
         {
-            ErrorMessage = "An order is required.";
+            ErrorMessage = UiText.Resolve("Msg.OrderRequired");
             return;
         }
 
         if (ExtraChargeAmount <= 0m)
         {
-            ErrorMessage = "The extra charge must be greater than zero.";
+            ErrorMessage = UiText.Resolve("Msg.ExtraChargeGreaterZero");
             return;
         }
 
@@ -302,7 +306,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
                 ExtraChargeComment));
 
             StatusMessage =
-                $"The extra charge was added. The order is worth {amounts.AmountDue} {amounts.CurrencyCode}.";
+                UiText.Format("Msg.ExtraChargeAddedOrderWorthAmountsAmountDueAmountsCurrencyCode", amounts.AmountDue, amounts.CurrencyCode);
         }).ConfigureAwait(true);
     }
 
@@ -314,7 +318,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (SelectedPayment is null)
         {
-            ErrorMessage = "Select a payment first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectPayment");
             return;
         }
 
@@ -327,7 +331,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The payment was amended.";
+            StatusMessage = UiText.Resolve("Msg.PaymentAmended");
         }).ConfigureAwait(true);
     }
 
@@ -339,7 +343,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (SelectedPayment is null)
         {
-            ErrorMessage = "Select a payment first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectPayment");
             return;
         }
 
@@ -349,7 +353,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The payment was deleted.";
+            StatusMessage = UiText.Resolve("Msg.PaymentDeleted");
         }).ConfigureAwait(true);
     }
 
@@ -363,7 +367,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
         {
             await _executor.SendAsync(new VerifyInternalAccessCommand(InternalPassword ?? string.Empty));
 
-            StatusMessage = "The internal access was verified.";
+            StatusMessage = UiText.Resolve("Msg.InternalAccessVerified");
         }).ConfigureAwait(true);
     }
 
@@ -375,7 +379,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(StockTakeOperatorName))
         {
-            ErrorMessage = "An operator is required.";
+            ErrorMessage = UiText.Resolve("Msg.OperatorRequired");
             return;
         }
 
@@ -389,7 +393,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
                 to,
                 StockTakeOperatorName.Trim()));
 
-            StatusMessage = $"{StockTake.OrderCount} order(s) in the scope.";
+            StatusMessage = UiText.Format("Msg.StockTakeOrderCountOrderSScope", StockTake.OrderCount);
         }).ConfigureAwait(true);
     }
 
@@ -406,7 +410,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
             StockTake = await _executor.SendAsync(new RunStockTakeForSentOutSamplesQuery(from, to));
 
-            StatusMessage = $"{StockTake.SendOutCount} sent-out sample(s) in the period.";
+            StatusMessage = UiText.Format("Msg.StockTakeSendOutCountSentOutSampleSPeriod", StockTake.SendOutCount);
         }).ConfigureAwait(true);
     }
 
@@ -416,7 +420,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (OrderId is null)
         {
-            ErrorMessage = "An order is required.";
+            ErrorMessage = UiText.Resolve("Msg.OrderRequired");
             return;
         }
 
@@ -433,7 +437,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The payment was recorded.";
+            StatusMessage = UiText.Resolve("Msg.PaymentRecorded");
         }).ConfigureAwait(true);
     }
 
@@ -445,7 +449,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
         if (orderIds.Count == 0)
         {
-            ErrorMessage = "Enter at least one order identifier.";
+            ErrorMessage = UiText.Resolve("Msg.EnterLeastOneOrderIdentifier");
             return;
         }
 
@@ -462,7 +466,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
                 CommissionReferringPartyId,
                 CommissionOrderIds.ToArray()));
 
-            StatusMessage = $"Commission: {Commission.CommissionAmount} {Commission.CurrencyCode}.";
+            StatusMessage = UiText.Format("Msg.CommissionCommissionCommissionAmountCommissionCurrencyCode", Commission.CommissionAmount, Commission.CurrencyCode);
         }).ConfigureAwait(true);
     }
 
@@ -477,7 +481,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
             StockTake = await _executor.SendAsync(new RunPeriodStockTakeQuery(from, to));
 
-            StatusMessage = $"{StockTake.OrderCount} order(s) in the period.";
+            StatusMessage = UiText.Format("Msg.StockTakeOrderCountOrderSPeriod", StockTake.OrderCount);
         }).ConfigureAwait(true);
     }
 
@@ -497,7 +501,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
                 ReferringPartyCode: StockTakeReferringPartyCode,
                 TreatingPhysicianCode: StockTakeTreatingPhysicianCode));
 
-            StatusMessage = $"{StockTake.OrderCount} order(s) in the scope.";
+            StatusMessage = UiText.Format("Msg.StockTakeOrderCountOrderSScope", StockTake.OrderCount);
         }).ConfigureAwait(true);
     }
 
@@ -507,7 +511,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(DefaultAccountType))
         {
-            ErrorMessage = "The default account type is required.";
+            ErrorMessage = UiText.Resolve("Msg.DefaultAccountTypeRequired");
             return;
         }
 
@@ -517,7 +521,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
             // the payment is a different thing and is never sent here.
             await _executor.SendAsync(new SetDefaultAccountTypeCommand(DefaultAccountType.Trim()));
 
-            StatusMessage = "The default account type was saved.";
+            StatusMessage = UiText.Resolve("Msg.DefaultAccountTypeSaved");
         }).ConfigureAwait(true);
     }
 
@@ -532,13 +536,13 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (OrderId is null)
         {
-            ErrorMessage = "An order is required.";
+            ErrorMessage = UiText.Resolve("Msg.OrderRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -553,9 +557,12 @@ public sealed partial class AccountingViewModel : ViewModelBase
             LastInvoicePath = invoice.Document?.FullPath;
 
             StatusMessage = LastInvoicePath is null
-                ? $"The invoice was produced. Amount due: {invoice.AmountDue} {invoice.CurrencyCode}."
-                : $"The invoice was written to {LastInvoicePath}. " +
-                  $"Amount due: {invoice.AmountDue} {invoice.CurrencyCode}.";
+                ? UiText.Format("Msg.InvoiceProducedAmountDueCurrencyCode", invoice.AmountDue, invoice.CurrencyCode)
+                : UiText.Format(
+                    "Msg.InvoiceWrittenToPathAmountDueCurrencyCode",
+                    LastInvoicePath,
+                    invoice.AmountDue,
+                    invoice.CurrencyCode);
         }).ConfigureAwait(true);
     }
 
@@ -570,7 +577,7 @@ public sealed partial class AccountingViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(EmptyReportTitle))
         {
-            ErrorMessage = "A report title is required.";
+            ErrorMessage = UiText.Resolve("Msg.ReportTitleRequired");
             return;
         }
 
@@ -578,13 +585,13 @@ public sealed partial class AccountingViewModel : ViewModelBase
 
         if (columnNames.Count == 0)
         {
-            ErrorMessage = "At least one column name is required.";
+            ErrorMessage = UiText.Resolve("Msg.LeastOneColumnNameRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationDirectory))
         {
-            ErrorMessage = "Choose a destination directory first.";
+            ErrorMessage = UiText.Resolve("Msg.ChooseDestinationDirectory");
             return;
         }
 
@@ -598,8 +605,8 @@ public sealed partial class AccountingViewModel : ViewModelBase
             LastEmptyReportPath = report.Document?.FullPath;
 
             StatusMessage = LastEmptyReportPath is null
-                ? "The empty report was produced."
-                : $"The empty report was written to {LastEmptyReportPath}.";
+                ? UiText.Resolve("Msg.EmptyReportProduced")
+                : UiText.Format("Msg.EmptyReportWrittenToPath", LastEmptyReportPath);
         }).ConfigureAwait(true);
     }
 

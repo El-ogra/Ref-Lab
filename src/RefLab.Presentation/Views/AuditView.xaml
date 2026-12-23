@@ -6,7 +6,6 @@
              xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
              d:DataContext="{d:DesignInstance Type=vm:AuditViewModel}"
              mc:Ignorable="d"
-             FlowDirection="LeftToRight"
              Background="{StaticResource SurfaceBrush}">
 
     <DockPanel>

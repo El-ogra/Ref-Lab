@@ -1,26 +1,33 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using RefLab.Domain.Exceptions;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Infrastructure.Persistence;
+using RefLab.Infrastructure.Persistence.Seeding;
 using RefLab.Infrastructure.Provisioning;
 using RefLab.Infrastructure.Security;
 
 namespace RefLab.Provisioning;
 
 /// <summary>
-/// The owner-run provisioning of the operator accounts of the laboratory.
+/// The owner-run deployment of the laboratory.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The laboratory is shipped without an account, because the baseline has no
-/// path that creates one: the sign-in needs an operator row and the only
-/// creation path sits behind the sign-in screen. This tool is that path. The
-/// owner runs it once, against the laboratory database, and it:
+/// The laboratory is shipped without a schema, without a clinical catalogue
+/// and without an account, because the baseline has no path that creates
+/// any of them: applying a migration and seeding the catalogue are
+/// owner-gated operations, and the sign-in needs an operator row that nothing
+/// creates. This tool is that path. The owner runs it, against the
+/// laboratory database, and it:
 /// </para>
 /// <list type="bullet">
+/// <item><description>applies the pending migrations of the schema (<c>--migrate</c>);</description></item>
+/// <item><description>reports what the catalogue seeding would do, and writes the report to a file (<c>--seed-dry-run</c>);</description></item>
+/// <item><description>writes the clinical catalogue (<c>--seed</c>);</description></item>
 /// <item><description>reports every operator account and what it would change (<c>--inspect</c>, the default);</description></item>
-/// <item><description>establishes the protected administrator account <c>developer</c> (<c>--apply</c>);</description></item>
-/// <item><description>reduces every other account to a normal user.</description></item>
+/// <item><description>establishes the protected administrator account <c>developer</c> (<c>--apply</c>).</description></item>
 /// </list>
 /// <para>
 /// The credential of the protected account is asked for at execution time,
@@ -29,51 +36,52 @@ namespace RefLab.Provisioning;
 /// variable, no log and no report.
 /// </para>
 /// <para>
-/// The tool never applies a migration and never creates a schema. It reports
-/// that the schema is missing and stops.
+/// The tool is never invoked by the application. The composition root of the
+/// shell deliberately never resolves the database initialiser, and a
+/// guard test holds that.
 /// </para>
 /// </remarks>
 public static class Program
 {
+    /// <summary>The name of the report file of a dry run.</summary>
+    public const string DefaultReportFileName = "seed-dry-run-report.txt";
+
     /// <summary>The entry point.</summary>
     /// <param name="args">The command-line arguments.</param>
     /// <returns>The exit code of the run.</returns>
     public static async Task<int> Main(string[] args)
     {
-        var apply = args.Any(argument =>
-            string.Equals(argument, "--apply", StringComparison.OrdinalIgnoreCase));
+        var options = Options.Parse(args);
 
-        foreach (var argument in args)
+        if (options is null)
         {
-            if (!string.Equals(argument, "--apply", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(argument, "--inspect", StringComparison.OrdinalIgnoreCase))
-            {
-                Console.Error.WriteLine($"Unknown argument '{argument}'.");
-                WriteUsage();
-
-                return 2;
-            }
-        }
-
-        var connectionString = Environment.GetEnvironmentVariable(
-            RefLabDbContextFactory.ConnectionStringVariable);
-
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            Console.Error.WriteLine(
-                $"The connection string is missing. Set the {RefLabDbContextFactory.ConnectionStringVariable} " +
-                "environment variable to the connection string of the laboratory database.");
+            WriteUsage();
 
             return 2;
         }
 
-        var options = new DbContextOptionsBuilder<RefLabDbContext>()
+        var configuration = WorkstationConfiguration.Read();
+
+        var connectionString = configuration.ResolveConnectionString(
+            Environment.GetEnvironmentVariable(WorkstationConfiguration.ConnectionStringVariable));
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            Console.Error.WriteLine(
+                $"The connection string is missing. Set the {WorkstationConfiguration.ConnectionStringVariable} "
+                + $"environment variable, or put the connection string into the "
+                + $"'{WorkstationConfiguration.FileName}' file next to the application.");
+
+            return 2;
+        }
+
+        var options_ = new DbContextOptionsBuilder<RefLabDbContext>()
             .UseSqlServer(
                 connectionString,
                 sql => sql.MigrationsAssembly(typeof(RefLabDbContext).Assembly.FullName))
             .Options;
 
-        await using var context = new RefLabDbContext(options);
+        await using var context = new RefLabDbContext(options_);
 
         try
         {
@@ -92,64 +100,24 @@ public static class Program
             return 3;
         }
 
-        var service = new OperatorProvisioningService(context, context, new Pbkdf2PasswordHasher());
-
         try
         {
-            if (!apply)
+            switch (options.Command)
             {
-                var report = await service.InspectAsync().ConfigureAwait(false);
+                case DeploymentCommand.Migrate:
+                    return await MigrateAsync(context).ConfigureAwait(false);
 
-                Console.WriteLine(report.ToDisplayText());
-                Console.WriteLine("Nothing was changed. Run again with --apply to write the changes.");
+                case DeploymentCommand.SeedDryRun:
+                    return await SeedAsync(context, dryRun: true, options.ReportPath).ConfigureAwait(false);
 
-                return 0;
+                case DeploymentCommand.Seed:
+                    return await SeedAsync(context, dryRun: false, options.ReportPath).ConfigureAwait(false);
+
+                default:
+                    return await ProvisionOperatorsAsync(
+                        context,
+                        options.Command == DeploymentCommand.Apply).ConfigureAwait(false);
             }
-
-            // The protected administrator account of the laboratory is
-            // never modified by this tool. Its credential is asked for only
-            // when the laboratory does not hold the account at all and the
-            // account has to be created.
-            var protectedAccountExists = await service.ProtectedAccountExistsAsync().ConfigureAwait(false);
-
-            string password = string.Empty;
-
-            if (protectedAccountExists)
-            {
-                Console.WriteLine(
-                    "The laboratory already holds the protected administrator account. " +
-                    "It is left exactly as it is, and its credential is not asked for.");
-            }
-            else
-            {
-                Console.WriteLine(
-                    "The laboratory has no protected administrator account, so one is created. " +
-                    "Its credential is asked for now; it is not written to any file and it is not shown.");
-
-                password = ReadSecret("Credential of the protected administrator account: ");
-
-                if (string.IsNullOrEmpty(password))
-                {
-                    Console.Error.WriteLine("The credential is required. Nothing was changed.");
-
-                    return 2;
-                }
-
-                var confirmation = ReadSecret("Repeat the credential: ");
-
-                if (!string.Equals(password, confirmation, StringComparison.Ordinal))
-                {
-                    Console.Error.WriteLine("The two entries do not match. Nothing was changed.");
-
-                    return 2;
-                }
-            }
-
-            var applied = await service.ApplyAsync(() => password).ConfigureAwait(false);
-
-            Console.WriteLine(applied.ToDisplayText());
-
-            return 0;
         }
         catch (WeakPasswordException exception)
         {
@@ -165,7 +133,7 @@ public static class Program
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine("The provisioning failed: " + exception.Message);
+            Console.Error.WriteLine("The deployment failed: " + exception.Message);
 
             return 3;
         }
@@ -175,16 +143,201 @@ public static class Program
         }
     }
 
+    /// <summary>
+    /// Applies the pending migrations of the schema.
+    /// </summary>
+    private static async Task<int> MigrateAsync(RefLabDbContext context)
+    {
+        var initializer = new DatabaseInitializer(context);
+
+        var applied = await initializer.MigrateAsync().ConfigureAwait(false);
+
+        Console.WriteLine(
+            applied == 0
+                ? "The schema of the laboratory database is already up to date. Nothing was applied."
+                : $"The schema of the laboratory database was brought up to date: {applied} migration(s) applied.");
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Writes the clinical catalogue, or reports what it would write.
+    /// </summary>
+    private static async Task<int> SeedAsync(RefLabDbContext context, bool dryRun, string? reportPath)
+    {
+        var seeder = new ClinicalCatalogueSeeder(context);
+
+        var report = await seeder.SeedAsync(ClinicalCatalogueSeed.Load(), dryRun).ConfigureAwait(false);
+
+        var file = reportPath ?? Path.Combine(AppContext.BaseDirectory, DefaultReportFileName);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+
+        File.WriteAllText(file, Describe(report), new UTF8Encoding(false));
+
+        Console.WriteLine(Describe(report));
+        Console.WriteLine();
+        Console.WriteLine(
+            dryRun
+                ? $"Nothing was written. The report of the dry run is at '{file}'."
+                : $"The clinical catalogue was written. The report of the run is at '{file}'.");
+
+        // A run that refused records is reported as a failure of the run, so
+        // that the deployment script stops and the owner reads the report.
+        return report.Rejections.Count == 0 ? 0 : 4;
+    }
+
+    /// <summary>
+    /// The text of the report of a catalogue run.
+    /// </summary>
+    private static string Describe(ClinicalCatalogueSeedReport report)
+    {
+        var text = new StringBuilder();
+
+        text.AppendLine("Ref Lab — clinical catalogue seeding report");
+        text.AppendLine();
+        text.AppendLine("Catalogue      received  eligible  seeded  present  rejected");
+        text.AppendLine();
+
+        AppendCounts(text, "Sub-groups", report.SubGroups);
+        AppendCounts(text, "Tests", report.Tests);
+        AppendCounts(text, "Reference ranges", report.ReferenceRanges);
+        AppendCounts(text, "Units", report.Units);
+        AppendCounts(text, "Conversions", report.Conversions);
+        AppendCounts(text, "Abbreviations", report.Abbreviations);
+        AppendCounts(text, "Constants", report.Constants);
+        AppendCounts(text, "Outcomes", report.Outcomes);
+
+        text.AppendLine();
+        text.AppendLine("Conflicts (" + report.Conflicts.Count + ")");
+
+        foreach (var conflict in report.Conflicts)
+        {
+            text.AppendLine("  " + conflict.Catalogue + " / " + conflict.Key + ": " + conflict.Difference);
+
+            if (conflict.Fields.Count > 0)
+            {
+                text.AppendLine("    fields: " + string.Join(", ", conflict.Fields));
+            }
+        }
+
+        text.AppendLine();
+        text.AppendLine("Rejections (" + report.Rejections.Count + ")");
+
+        foreach (var rejection in report.Rejections)
+        {
+            text.AppendLine("  " + rejection.Catalogue + " / " + rejection.Key + ": " + rejection.Reason);
+        }
+
+        text.AppendLine();
+        text.AppendLine("Warnings (" + report.Warnings.Count + ")");
+
+        foreach (var warning in report.Warnings)
+        {
+            text.AppendLine("  " + warning);
+        }
+
+        return text.ToString();
+    }
+
+    private static void AppendCounts(StringBuilder text, string name, ClinicalCatalogueCounts counts)
+    {
+        text.AppendLine(
+            name.PadRight(15)
+            + counts.Received.ToString(CultureInfo.InvariantCulture).PadLeft(9)
+            + counts.Eligible.ToString(CultureInfo.InvariantCulture).PadLeft(10)
+            + counts.Seeded.ToString(CultureInfo.InvariantCulture).PadLeft(8)
+            + counts.AlreadyPresent.ToString(CultureInfo.InvariantCulture).PadLeft(9)
+            + counts.Rejected.ToString(CultureInfo.InvariantCulture).PadLeft(10));
+    }
+
+    /// <summary>
+    /// Reports the operator accounts of the laboratory and establishes the
+    /// protected administrator account.
+    /// </summary>
+    private static async Task<int> ProvisionOperatorsAsync(RefLabDbContext context, bool apply)
+    {
+        var service = new OperatorProvisioningService(context, context, new Pbkdf2PasswordHasher());
+
+        if (!apply)
+        {
+            var report = await service.InspectAsync().ConfigureAwait(false);
+
+            Console.WriteLine(report.ToDisplayText());
+            Console.WriteLine("Nothing was changed. Run again with --apply to write the changes.");
+
+            return 0;
+        }
+
+        // The protected administrator account of the laboratory is never
+        // modified by this tool. Its credential is asked for only when the
+        // laboratory does not hold the account at all and the account has to
+        // be created.
+        var protectedAccountExists = await service.ProtectedAccountExistsAsync().ConfigureAwait(false);
+
+        var password = string.Empty;
+
+        if (protectedAccountExists)
+        {
+            Console.WriteLine(
+                "The laboratory already holds the protected administrator account. "
+                + "It is left exactly as it is, and its credential is not asked for.");
+        }
+        else
+        {
+            Console.WriteLine(
+                "The laboratory has no protected administrator account, so one is created. "
+                + "Its credential is asked for now; it is not written to any file and it is not shown.");
+
+            password = ReadSecret("Credential of the protected administrator account: ");
+
+            if (string.IsNullOrEmpty(password))
+            {
+                Console.Error.WriteLine("The credential is required. Nothing was changed.");
+
+                return 2;
+            }
+
+            var confirmation = ReadSecret("Repeat the credential: ");
+
+            if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("The two entries do not match. Nothing was changed.");
+
+                return 2;
+            }
+        }
+
+        var applied = await service.ApplyAsync(() => password).ConfigureAwait(false);
+
+        Console.WriteLine(applied.ToDisplayText());
+
+        Console.WriteLine();
+        Console.WriteLine(
+            "Every account that is not the protected administrator account has been reduced to a "
+            + "normal user: the administrator flag was cleared and the permission that administers "
+            + "the operators was removed. Give the accounts of the laboratory their permissions "
+            + "again on the operator administration screen.");
+
+        return 0;
+    }
+
     private static void WriteUsage()
     {
         Console.WriteLine();
-        Console.WriteLine("RefLab operator provisioning");
+        Console.WriteLine("Ref Lab — the deployment of the laboratory");
         Console.WriteLine();
-        Console.WriteLine("  --inspect   report the operator accounts and what would change (default)");
-        Console.WriteLine("  --apply     establish the protected administrator account and reduce the others");
+        Console.WriteLine("  --migrate              apply the pending migrations of the schema");
+        Console.WriteLine("  --seed-dry-run         report what the catalogue seeding would do, and write nothing");
+        Console.WriteLine("  --seed                 write the clinical catalogue");
+        Console.WriteLine("  --inspect              report the operator accounts and what would change (default)");
+        Console.WriteLine("  --apply                establish the protected administrator account and reduce the others");
+        Console.WriteLine("  --report <file>        the file the report of a catalogue run is written to");
         Console.WriteLine();
         Console.WriteLine(
-            $"The connection string is read from the {RefLabDbContextFactory.ConnectionStringVariable} environment variable.");
+            "The connection string is read from the "
+            + $"{WorkstationConfiguration.ConnectionStringVariable} environment variable, "
+            + $"and from the '{WorkstationConfiguration.FileName}' file of the workstation.");
     }
 
     private static string ReadSecret(string prompt)
@@ -223,5 +376,94 @@ public static class Program
         Console.WriteLine();
 
         return builder.ToString();
+    }
+
+    /// <summary>The command the tool was asked to carry out.</summary>
+    private enum DeploymentCommand
+    {
+        /// <summary>Report the operator accounts of the laboratory.</summary>
+        Inspect,
+
+        /// <summary>Establish the protected administrator account.</summary>
+        Apply,
+
+        /// <summary>Apply the pending migrations of the schema.</summary>
+        Migrate,
+
+        /// <summary>Report what the catalogue seeding would do.</summary>
+        SeedDryRun,
+
+        /// <summary>Write the clinical catalogue.</summary>
+        Seed,
+    }
+
+    /// <summary>The options the tool was called with.</summary>
+    private sealed record Options(DeploymentCommand Command, string? ReportPath)
+    {
+        /// <summary>
+        /// Reads the command-line arguments.
+        /// </summary>
+        /// <param name="args">The command-line arguments.</param>
+        /// <returns>The options, or <see langword="null"/> when the arguments are not understood.</returns>
+        public static Options? Parse(string[] args)
+        {
+            var command = DeploymentCommand.Inspect;
+            var reportPath = (string?)null;
+            var seen = false;
+
+            for (var index = 0; index < args.Length; index++)
+            {
+                var argument = args[index];
+
+                switch (argument.ToLowerInvariant())
+                {
+                    case "--inspect":
+                        command = DeploymentCommand.Inspect;
+                        seen = true;
+                        break;
+
+                    case "--apply":
+                        command = DeploymentCommand.Apply;
+                        seen = true;
+                        break;
+
+                    case "--migrate":
+                        command = DeploymentCommand.Migrate;
+                        seen = true;
+                        break;
+
+                    case "--seed-dry-run":
+                        command = DeploymentCommand.SeedDryRun;
+                        seen = true;
+                        break;
+
+                    case "--seed":
+                        command = DeploymentCommand.Seed;
+                        seen = true;
+                        break;
+
+                    case "--report":
+                        if (index + 1 >= args.Length)
+                        {
+                            Console.Error.WriteLine("The --report argument needs the path of the report file.");
+
+                            return null;
+                        }
+
+                        reportPath = args[index + 1];
+                        index++;
+                        break;
+
+                    default:
+                        Console.Error.WriteLine($"Unknown argument '{argument}'.");
+
+                        return null;
+                }
+            }
+
+            _ = seen;
+
+            return new Options(command, reportPath);
+        }
     }
 }

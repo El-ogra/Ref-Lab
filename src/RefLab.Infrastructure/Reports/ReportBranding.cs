@@ -150,6 +150,28 @@ public static class ReportBranding
     }
 
     /// <summary>
+    /// Whether a text carries Arabic characters.
+    /// </summary>
+    /// <param name="text">The text to examine.</param>
+    /// <returns>
+    /// <see langword="true"/> when the text carries at least one Arabic
+    /// character, and <see langword="false"/> otherwise.
+    /// </returns>
+    /// <remarks>
+    /// The clinical data of a laboratory is written in the language of the
+    /// laboratory: the name of a patient is Arabic in most installations, and
+    /// such a name has to be printed with the Arabic-capable font and read
+    /// from right to left, or it is printed as a row of disconnected
+    /// characters.
+    /// </remarks>
+    public static bool ContainsArabic(string? text) =>
+        !string.IsNullOrEmpty(text) && text.Any(character => character is >= '\u0600' and <= '\u06FF'
+            or >= '\u0750' and <= '\u077F'
+            or >= '\u08A0' and <= '\u08FF'
+            or >= '\uFB50' and <= '\uFDFF'
+            or >= '\uFE70' and <= '\uFEFF');
+
+    /// <summary>
     /// Reads a colour the laboratory configured, when it configured one.
     /// </summary>
     /// <param name="value">

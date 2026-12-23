@@ -29,7 +29,12 @@
     <Product>Ref Lab</Product>
     <Company>Ref Lab</Company>
     <Authors>Ref Lab Engineering</Authors>
-    <Version>0.1.0</Version>
+    <!--
+      The version of the build. It is incremented with the release notes:
+      0.2.0 carries the delivery of Phase 8 (the bilingual operation and the
+      right-to-left layout) and Phase 9 (deployment and release).
+    -->
+    <Version>0.2.0</Version>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en;ar</SatelliteResourceLanguages>
   </PropertyGroup>

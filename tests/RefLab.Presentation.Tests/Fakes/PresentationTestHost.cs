@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Identity;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Infrastructure.Session;
+using RefLab.Presentation.Bootstrap;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Tests.Fakes;
 using RefLab.Presentation.ViewModels;
@@ -30,6 +32,10 @@ public sealed class PresentationTestHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(mediator);
 
+        // The runtime messages are resolved through the dictionary of the
+        // interface, so that the tests read the text the operator sees.
+        TestDictionary.Register();
+
         var services = new ServiceCollection();
 
         services.AddSingleton(mediator);
@@ -38,6 +44,12 @@ public sealed class PresentationTestHost : IDisposable
         services.AddSingleton<ICurrentUser>(provider => provider.GetRequiredService<SessionCurrentUser>());
         services.AddSingleton<OperatorSession>();
         services.AddSingleton<IUiLanguageService, UiLanguageService>();
+        services.AddSingleton<ILayoutDirectionService, LayoutDirectionService>();
+        services.AddSingleton<UiCultureService>();
+        services.AddSingleton<IUiCultureService>(provider => provider.GetRequiredService<UiCultureService>());
+        services.AddSingleton<ICultureProvider>(provider => provider.GetRequiredService<UiCultureService>());
+        services.AddSingleton(new WorkstationDatabase("RefLab", "(local)"));
+        services.AddSingleton(new WorkstationConfiguration());
 
         _services = services.BuildServiceProvider();
     }
@@ -58,7 +70,9 @@ public sealed class PresentationTestHost : IDisposable
             Navigation,
             _services.GetRequiredService<OperatorSession>(),
             _services.GetRequiredService<ICurrentUser>(),
-            _services.GetRequiredService<IUiLanguageService>());
+            _services.GetRequiredService<IUiLanguageService>(),
+            _services.GetRequiredService<ICultureProvider>(),
+            _services.GetRequiredService<WorkstationDatabase>());
 
     /// <summary>The sign-in view model.</summary>
     public SignInViewModel SignIn =>

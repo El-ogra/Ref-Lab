@@ -152,7 +152,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             }
 
             // DEC-21.3 = OPT-A: the breakdowns are presented as tables only.
-            StatusMessage = $"{Statistics.PatientCount} patient(s) in the period.";
+            StatusMessage = UiText.Format("Msg.StatisticsPatientCountPatientSPeriod", Statistics.PatientCount);
         }).ConfigureAwait(true);
     }
 
@@ -167,7 +167,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
             Performance = await _executor.SendAsync(new GetPerformanceStatisticsQuery(from, to));
 
-            StatusMessage = $"{Performance.ReviewedResultCount} reviewed result(s) in the period.";
+            StatusMessage = UiText.Format("Msg.PerformanceReviewedResultCountReviewedResultSPeriod", Performance.ReviewedResultCount);
         }).ConfigureAwait(true);
     }
 }

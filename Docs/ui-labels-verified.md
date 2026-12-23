@@ -779,3 +779,255 @@ of the project owner.
 | `Command.InsertComment` | Insert comment | إدراج التعليق |
 | `Field.DocumentKind` | Document | المستند |
 
+
+### 11.3 The runtime messages
+
+The runtime messages of the application — the validation refusals, the
+status confirmations and the operator explanations — are carried by the
+dictionary under the same keys in both languages. The Arabic wording
+below is the wording the laboratory sees.
+
+| `Msg.CultureIdentifierOrganismRequired` | A culture identifier and an organism are required. | معرّف المزرعة البكتيرية والكائن المسبب مطلوبان. |
+| `Msg.DestinationLaboratoryRequired` | A destination laboratory is required. | المختبر المستلم مطلوب. |
+| `Msg.FarmNameRequired` | A farm name is required. | اسم المزرعة مطلوب. |
+| `Msg.NamePasswordRequired` | A name and a password are required. | الاسم وكلمة المرور مطلوبان. |
+| `Msg.PartyCodePartyNameRequired` | A party code and a party name are required. | كود جهة الإحالة واسمها مطلوبان. |
+| `Msg.PatientRequired` | A patient is required. | المريض مطلوب. |
+| `Msg.PatientNameRequired` | A patient name is required. | اسم المريض مطلوب. |
+| `Msg.PhysicianNameRequired` | A physician name is required. | اسم الطبيب مطلوب. |
+| `Msg.PriceListNameTestRequired` | A price list name and a test are required. | اسم قائمة الأسعار والاختبار مطلوبان. |
+| `Msg.PriceListNameRequired` | A price list name is required. | اسم قائمة الأسعار مطلوب. |
+| `Msg.ReportTitleRequired` | A report title is required. | عنوان التقرير مطلوب. |
+| `Msg.ResultValueRequired` | A result value is required. | قيمة النتيجة مطلوبة. |
+| `Msg.SubGroupNameRequired` | A sub-group name is required. | اسم المجموعة الفرعية مطلوب. |
+| `Msg.TestCodeRequired` | A test code is required. | كود الاختبار مطلوب. |
+| `Msg.TestGroupNameRequired` | A test group name is required. | اسم مجموعة الاختبارات مطلوب. |
+| `Msg.TestRequired` | A test is required. | الاختبار مطلوب. |
+| `Msg.TestNameSimpleNameRequired` | A test name and a simple name are required. | اسم الاختبار والاسم المختصر مطلوبان. |
+| `Msg.UnitNameConversionFactorSupplied` | A unit name or a conversion factor must be supplied. | يجب إدخال اسم وحدة أو عامل تحويل. |
+| `Msg.AbbreviationMeaningRequired` | An abbreviation and its meaning are required. | الاختصار ومعناه مطلوبان. |
+| `Msg.AdministratorHoldsEveryPermissionThroughAdministratorFlagClearFlagInsteadAssigningPermissions` | An administrator holds every permission through the administrator flag. Clear the flag instead of assigning permissions. | المدير يملك كل الصلاحيات من خلال علم المدير. امسح العلم بدلاً من إسناد الصلاحيات. |
+| `Msg.AdministratorHoldsEveryPermissionThroughAdministratorFlagClearFlagInsteadRemovingPermissions` | An administrator holds every permission through the administrator flag. Clear the flag instead of removing permissions. | المدير يملك كل الصلاحيات من خلال علم المدير. امسح العلم بدلاً من إزالة الصلاحيات. |
+| `Msg.AntibioticSymbolRequired` | An antibiotic symbol is required. | رمز المضاد الحيوي مطلوب. |
+| `Msg.OperatorRequired` | An operator is required. | المستخدم مطلوب. |
+| `Msg.OperatorNameRequired` | An operator name is required. | اسم المستخدم مطلوب. |
+| `Msg.OrderRequired` | An order is required. | الطلب مطلوب. |
+| `Msg.LeastOneColumnNameRequired` | At least one column name is required. | اسم عمود واحد على الأقل مطلوب. |
+| `Msg.ChooseDestinationDirectory` | Choose a destination directory first. | اختر مجلد الوجهة أولاً. |
+| `Msg.ChoosePictureFile` | Choose a picture file first. | اختر ملف صورة أولاً. |
+| `Msg.ChoosePeriodReport` | Choose the period of the report first. | اختر فترة التقرير أولاً. |
+| `Msg.CommissionCommissionCommissionAmountCommissionCurrencyCode` | Commission: {0} {1}. | العمولة: {0} {1}. |
+| `Msg.ConfirmRemovalEveryPermission` | Confirm the removal of every permission first. | أكّد إزالة كل الصلاحيات أولاً. |
+| `Msg.EnterLeastOneOrderIdentifier` | Enter at least one order identifier. | أدخل معرّف طلب واحداً على الأقل. |
+| `Msg.EnterCodesTwoTestsValueDerived` | Enter the codes of the two tests the value is derived from. | أدخل كودَي الاختبارين المشتقة منهما القيمة. |
+| `Msg.EveryPermissionOperatorNameRemoved` | Every permission of {0} was removed. | تمت إزالة كل صلاحيات {0}. |
+| `Msg.PermissionSelectedUseClearAllOperationRemoveEveryPermission` | No permission is selected. Use the clear-all operation to remove every permission. | لم يتم اختيار أي صلاحية. استخدم عملية مسح الكل لإزالة كل الصلاحيات. |
+| `Msg.OpenOrderPatient` | Open the order of the patient first. | افتح طلب المريض أولاً. |
+| `Msg.OpenPatient` | Open the patient first. | افتح المريض أولاً. |
+| `Msg.ReadyPrintDestinationDirectory` | Ready to print to {0}. | جاهز للطباعة في {0}. |
+| `Msg.RegisterOpenPatient` | Register or open a patient first. | سجّل المريض أو افتحه أولاً. |
+| `Msg.RegisterPatientAllocatingOrderIdentifier` | Register the patient before allocating the order identifier. | سجّل المريض قبل تخصيص معرّف الطلب. |
+| `Msg.SelectCoagulationConfiguration` | Select a coagulation configuration first. | اختر إعداد تخثر أولاً. |
+| `Msg.SelectGroup` | Select a group first. | اختر مجموعة أولاً. |
+| `Msg.SelectHaematocritConfiguration` | Select a haematocrit configuration first. | اختر إعداد هيماتوكريت أولاً. |
+| `Msg.SelectPatient` | Select a patient first. | اختر مريضاً أولاً. |
+| `Msg.SelectPayment` | Select a payment first. | اختر دفعة أولاً. |
+| `Msg.SelectPhysiologicalCondition` | Select a physiological condition first. | اختر حالة فسيولوجية أولاً. |
+| `Msg.SelectReferenceRange` | Select a reference range first. | اختر نطاقاً مرجعياً أولاً. |
+| `Msg.SelectRequest` | Select a request first. | اختر طلباً أولاً. |
+| `Msg.SelectTest` | Select a test first. | اختر اختباراً أولاً. |
+| `Msg.SelectTestReport` | Select a test in the report first. | اختر اختباراً في التقرير أولاً. |
+| `Msg.SelectOperator` | Select an operator first. | اختر مستخدماً أولاً. |
+| `Msg.SelectOutcome` | Select an outcome first. | اختر نتيجة أولاً. |
+| `Msg.SelectLeastOneTestGroup` | Select at least one test for the group. | اختر اختباراً واحداً على الأقل للمجموعة. |
+| `Msg.SelectLeastOneTest` | Select at least one test. | اختر اختباراً واحداً على الأقل. |
+| `Msg.SelectResultDerivedValueWritten` | Select the result the derived value is written into. | اختر النتيجة التي تُكتب فيها القيمة المشتقة. |
+| `Msg.SignAdministeringOperatorsLaboratory` | Sign in before administering the operators of the laboratory. | سجّل الدخول قبل إدارة مستخدمي المختبر. |
+| `Msg.Signed` | Signed in. | تم تسجيل الدخول. |
+| `Msg.SubGroupCreatedCodeCreated` | Sub-group {0} was created. | تم إنشاء المجموعة الفرعية {0}. |
+| `Msg.TestGroupCreatedCodeCreated` | Test group {0} was created. | تم إنشاء مجموعة الاختبارات {0}. |
+| `Msg.TestCreatedCodeCreated` | Test {0} was created. | تم إنشاء الاختبار {0}. |
+| `Msg.TestUpdatedCodeUpdated` | Test {0} was updated. | تم تعديل الاختبار {0}. |
+| `Msg.AbbreviationCreated` | The abbreviation was created. | تم إنشاء الاختصار. |
+| `Msg.AccountSelectedOperatorNameProtectedCannotModified` | The account {0} is protected and cannot be modified. | الحساب {0} محمي ولا يمكن تعديله. |
+| `Msg.AdditionalResultSaved` | The additional result was saved. | تم حفظ النتيجة الإضافية. |
+| `Msg.AntibioticSaved` | The antibiotic was saved. | تم حفظ المضاد الحيوي. |
+| `Msg.AppearanceLaboratorySaved` | The appearance of the laboratory was saved. | تم حفظ مظهر المختبر. |
+| `Msg.AttendanceEventRecorded` | The attendance event was recorded. | تم تسجيل حدث الحضور. |
+| `Msg.BarcodeGenerated` | The barcode was generated. | تم توليد الباركود. |
+| `Msg.CoagulationConfigurationCoagulationNameCreated` | The coagulation configuration '{0}' was created. | تم إنشاء إعداد التخثر '{0}'. |
+| `Msg.CoagulationConfigurationSelectedCoagulationProfileNameApproved` | The coagulation configuration '{0}' was approved. | تمت الموافقة على إعداد التخثر '{0}'. |
+| `Msg.CodePhysiologicalConditionRequired` | The code of the physiological condition is required. | كود الحالة الفسيولوجية مطلوب. |
+| `Msg.CommentDeleted` | The comment was deleted. | تم حذف التعليق. |
+| `Msg.CommentInserted` | The comment was inserted. | تم إدراج التعليق. |
+| `Msg.CommentSaved` | The comment was saved. | تم حفظ التعليق. |
+| `Msg.ConnectionReceiptSaved` | The connection receipt was saved. | تم حفظ إيصال الاستلام. |
+| `Msg.CorrectionFactorSaved` | The correction factor was saved. | تم حفظ عامل التصحيح. |
+| `Msg.CultureRecorded` | The culture was recorded. | تم تسجيل المزرعة البكتيرية. |
+| `Msg.CurrentPasswordRequired` | The current password is required. | كلمة المرور الحالية مطلوبة. |
+| `Msg.DefaultAccountTypeRequired` | The default account type is required. | نوع الحساب الافتراضي مطلوب. |
+| `Msg.DefaultAccountTypeSaved` | The default account type was saved. | تم حفظ نوع الحساب الافتراضي. |
+| `Msg.DerivedValueWrittenResult` | The derived value was written into the result. | تمكتابة القيمة المشتقة في النتيجة. |
+| `Msg.DescriptionDayExaminationRequired` | The description and the day of the examination are required. | وصف الفحص ويوم إجرائه مطلوبان. |
+| `Msg.DiscountGrantedOrderWorthAmountsAmountDueAmountsCurrencyCode` | The discount was granted. The order is worth {0} {1}. | تم منح الخصم. قيمة الطلب {0} {1}. |
+| `Msg.DispositionRecorded` | The disposition was recorded. | تم تسجيل التصرف. |
+| `Msg.ExaminationRecorded` | The examination was recorded. | تم تسجيل الفحص. |
+| `Msg.ExtraChargeGreaterZero` | The extra charge must be greater than zero. | يجب أن يكون المبلغ الإضافي أكبر من صفر. |
+| `Msg.ExtraChargeAddedOrderWorthAmountsAmountDueAmountsCurrencyCode` | The extra charge was added. The order is worth {0} {1}. | تمت إضافة المبلغ الإضافي. قيمة الطلب {0} {1}. |
+| `Msg.FarmResultRecorded` | The farm result was recorded. | تم تسجيل نتيجة المزرعة. |
+| `Msg.HaematocritConfigurationHaematocritNameCreated` | The haematocrit configuration '{0}' was created. | تم إنشاء إعداد الهيماتوكريت '{0}'. |
+| `Msg.HaematocritConfigurationSelectedHaematocritProfileNameApproved` | The haematocrit configuration '{0}' was approved. | تمت الموافقة على إعداد الهيماتوكريت '{0}'. |
+| `Msg.HeaderFooterSaved` | The header and footer were saved. | تم حفظ الترويسة والتذييل. |
+| `Msg.InternalAccessVerified` | The internal access was verified. | تم التحقق من الدخول الداخلي. |
+| `Msg.InternalPasswordRequired` | The internal password is required. | كلمة المرور الداخلية مطلوبة. |
+| `Msg.InternalPasswordSaved` | The internal password was saved. | تم حفظ كلمة المرور الداخلية. |
+| `Msg.InternationalNormalisedRatioRatioValueValue` | The international normalised ratio is {0}. | النسبة المعيارية الدولية {0}. |
+| `Msg.LaboratoryDoesPrintWorkSheetsSwitchSettingLaboratorySettings` | The laboratory does not print work sheets. Switch the setting on in the laboratory settings. | لا يطبع المختبر أوراق العمل. فعّل هذا الإعداد من إعدادات المختبر. |
+| `Msg.LaboratorySettingsCouldRead` | The laboratory settings could not be read. | تعذّرت قراءة إعدادات المختبر. |
+| `Msg.LaboratorySettingsSaved` | The laboratory settings were saved. | تم حفظ إعدادات المختبر. |
+| `Msg.NameExpressionCorrectionFactorRequired` | The name and the expression of the correction factor are required. | اسم عامل التصحيح ومعادلته مطلوبان. |
+| `Msg.NameCoagulationConfigurationRequired` | The name of the coagulation configuration is required. | اسم إعداد التخثر مطلوب. |
+| `Msg.NameHaematocritConfigurationRequired` | The name of the haematocrit configuration is required. | اسم إعداد الهيماتوكريت مطلوب. |
+| `Msg.NamePersonWhoApprovesConfigurationRequired` | The name of the person who approves the configuration is required. | اسم من يوافق على الإعداد مطلوب. |
+| `Msg.NamePersonWhoApprovesOutcomeRequired` | The name of the person who approves the outcome is required. | اسم من يوافق على النتيجة مطلوب. |
+| `Msg.NamePhysiologicalConditionRequired` | The name of the physiological condition is required. | اسم الحالة الفسيولوجية مطلوب. |
+| `Msg.NameTreatmentRequired` | The name of the treatment is required. | اسم العلاج مطلوب. |
+| `Msg.NewPasswordRequired` | The new password is required. | كلمة المرور الجديدة مطلوبة. |
+| `Msg.OperationCouldCompleted` | The operation could not be completed. | تعذّر إتمام العملية. |
+| `Msg.OperatorCreatedNameCreated` | The operator {0} was created. | تم إنشاء المستخدم {0}. |
+| `Msg.OperatorUpdatedNameUpdated` | The operator {0} was updated. | تم تعديل المستخدم {0}. |
+| `Msg.OrderIdentifierExactlyOrderIdentifierLengthCharactersLong` | The order identifier is exactly {0} characters long. | معرّف الطلب طوله {0} حرفاً بالضبط. |
+| `Msg.OrderIdentifierAllocated` | The order identifier was allocated. | تم تخصيص معرّف الطلب. |
+| `Msg.OutcomeOutcomeTextAmended` | The outcome '{0}' was amended. | تم تعديل النتيجة '{0}'. |
+| `Msg.OutcomeOutcomeTextSavedTestOutcomeTestCode` | The outcome '{0}' was saved for test {1}. | تم حفظ النتيجة '{0}' للاختبار {1}. |
+| `Msg.OutcomeSelectedOutcomeOutcomeTextApproved` | The outcome '{0}' was approved. | تمت الموافقة على النتيجة '{0}'. |
+| `Msg.OutcomeVocabularyTestOutcomeTestCodeRead` | The outcome vocabulary of test {0} was read. | تم قراءة مفردات نتائج الاختبار {0}. |
+| `Msg.PanelCleared` | The panel was cleared. | تم مسح اللوحة. |
+| `Msg.PatientOpen` | The patient is open. | تم فتح المريض. |
+| `Msg.PatientRegistered` | The patient was registered. | تم تسجيل المريض. |
+| `Msg.PatientWorkSheetWrittenDestinationDirectoryPatientSheetRowCountRowS` | The patient work sheet was written to {0} ({1} row(s)). | تمت كتابة ورقة عمل المريض في {0} ({1} صف). |
+| `Msg.PaymentAmended` | The payment was amended. | تم تعديل الدفعة. |
+| `Msg.PaymentDeleted` | The payment was deleted. | تم حذف الدفعة. |
+| `Msg.PaymentRecorded` | The payment was recorded. | تم تسجيل الدفعة. |
+| `Msg.PermissionsOperatorNameAssigned` | The permissions of {0} were assigned. | تم إسناد صلاحيات {0}. |
+| `Msg.PhysiologicalConditionCodeAmended` | The physiological condition '{0}' was amended. | تم تعديل الحالة الفسيولوجية '{0}'. |
+| `Msg.PhysiologicalConditionCodeCreated` | The physiological condition '{0}' was created. | تم إنشاء الحالة الفسيولوجية '{0}'. |
+| `Msg.PictureAttached` | The picture was attached. | تم إرفاق الصورة. |
+| `Msg.PreviousVisitValueRequestDateYyyyMMDdSelected` | The previous visit of {0:yyyy-MM-dd} is selected. | تم اختيار الزيارة السابقة بتاريخ {0:yyyy-MM-dd}. |
+| `Msg.PriceListEntrySaved` | The price list entry was saved. | تم حفظ مُدخل قائمة الأسعار. |
+| `Msg.PriceListWrittenLastPrintedPath` | The price list was written to {0}. | تمت كتابة قائمة الأسعار في {0}. |
+| `Msg.RecordModifiedAnotherUserReloadTryAgain` | The record was modified by another user. Reload and try again. | عُدِّل السجل من مستخدم آخر. أعد التحميل ثم أعد المحاولة. |
+| `Msg.ReferenceRangeCreated` | The reference range was created. | تم إنشاء النطاق المرجعي. |
+| `Msg.ReferenceRangeUpdated` | The reference range was updated. | تم تعديل النطاق المرجعي. |
+| `Msg.ReferringPartySaved` | The referring party was saved. | تم حفظ جهة الإحالة. |
+| `Msg.ReportLayoutSaved` | The report layout was saved. | تم حفظ تخطيط التقرير. |
+| `Msg.ReportPatientAvailableBuild` | The report of the patient is not available in this build. | تقرير المريض غير متاح في هذه النسخة. |
+| `Msg.ReportWrittenLastPrintedPath` | The report was written to {0}. | تمت كتابة التقرير في {0}. |
+| `Msg.RequestValid` | The request is not valid. | الطلب غير صالح. |
+| `Msg.RequestSettled` | The request was settled. | تم تسوية الطلب. |
+| `Msg.ResultReviewed` | The result was reviewed. | تمت مراجعة النتيجة. |
+| `Msg.ResultSaved` | The result was saved. | تم حفظ النتيجة. |
+| `Msg.ResultsHanded` | The results were handed over. | تم تسليم النتائج. |
+| `Msg.SampleDispatched` | The sample was dispatched. | تم إرسال العينة. |
+| `Msg.SendOutRequestCreated` | The send-out request was created. | تم إنشاء طلب الإرسال للخارج. |
+| `Msg.SignedOperatorPermittedPerformAction` | The signed-in operator is not permitted to perform this action. | المستخدم المسجَّل الدخول غير مصرّح له بتنفيذ هذا الإجراء. |
+| `Msg.TestAlreadyReport` | The test is already in the report. | الاختبار موجود في التقرير بالفعل. |
+| `Msg.TestWorkSheetWrittenDestinationDirectoryTestSheetRowCountRowS` | The test work sheet was written to {0} ({1} row(s)). | تمت كتابة ورقة عمل الاختبارات في {0} ({1} صف). |
+| `Msg.TextCommentRequired` | The text of the comment is required. | نص التعليق مطلوب. |
+| `Msg.TreatingPhysicianSaved` | The treating physician was saved. | تم حفظ الطبيب المعالج. |
+| `Msg.TreatmentRecorded` | The treatment was recorded. | تم تسجيل العلاج. |
+| `Msg.UnitsSaved` | The units were saved. | تم حفظ الوحدات. |
+| `Msg.WordingOutcomeRequired` | The wording of the outcome is required. | صياغة النتيجة مطلوبة. |
+| `Msg.SelectedRolePrinterBound` | The {0} printer was bound. | تم ربط طابعة {0}. |
+| `Msg.TransferLeastOneTestReport` | Transfer at least one test to the report. | انقل اختباراً واحداً على الأقل إلى التقرير. |
+| `Msg.CasesCountCaseSPeriod` | {0} case(s) in the period. | {0} حالة في الفترة. |
+| `Msg.HistorySheetsCountPreviousVisitSPatient` | {0} previous visit(s) for the patient. | {0} زيارة سابقة للمريض. |
+| `Msg.InstalledPrintersCountPrinterSInstalledWorkstation` | {0} printer(s) installed on this workstation. | {0} طابعة مثبتة على هذا الجهاز. |
+| `Msg.PatientReportTestsCountTestSReport` | {0} test(s) in the report. | {0} اختبار في التقرير. |
+| `Msg.PerformanceReviewedResultCountReviewedResultSPeriod` | {0} reviewed result(s) in the period. | {0} نتيجة تمت مراجعتها في الفترة. |
+| `Msg.StatisticsPatientCountPatientSPeriod` | {0} patient(s) in the period. | {0} مريض في الفترة. |
+| `Msg.StockTakeOrderCountOrderSPeriod` | {0} order(s) in the period. | {0} طلب في الفترة. |
+| `Msg.StockTakeOrderCountOrderSScope` | {0} order(s) in the scope. | {0} طلب في النطاق. |
+| `Msg.StockTakeSendOutCountSentOutSampleSPeriod` | {0} sent-out sample(s) in the period. | {0} عينة مرسلة للخارج في الفترة. |
+| `Msg.TestGroupTestsCountTestSSelected` | {0} test(s) selected. | تم اختيار {0} اختبار. |
+| `Msg.CasesCountOpenCaseS` | {0} open case(s). | {0} حالة مفتوحة. |
+| `Msg.CensusTestCountTestSCensusTotalExecutionsExecutionSPeriod` | {0} test(s), {1} execution(s) in the period. | {0} اختبار، {1} تنفيذ في الفترة. |
+| `Msg.ConditionsCountPhysiologicalConditionS` | {0} physiological condition(s). | {0} حالة فسيولوجية. |
+| `Msg.CulturesCountCultureS` | {0} culture(s). | {0} مزرعة بكتيرية. |
+| `Msg.DefinitionsCountClinicalRuleS` | {0} clinical rule(s). | {0} قاعدة سريرية. |
+| `Msg.MembersLengthTestSGroupOrdered` | {0} test(s) of the group were ordered. | تم طلب {0} اختبار من المجموعة. |
+| `Msg.NotFoundEntityNameFound` | {0} was not found. | لم يتم العثور على {0}. |
+| `Msg.OperatorsCountOperatorS` | {0} operator(s). | {0} مستخدم. |
+| `Msg.OrderedCountTestSOrdered` | {0} test(s) ordered. | تم طلب {0} اختبار. |
+| `Msg.ProfileReferenceRangesCountReferenceRangeS` | {0} reference range(s). | {0} نطاق مرجعي. |
+| `Msg.ProfilesProfilesCountCoagulationConfigurationS` | {0} coagulation configuration(s). | {0} إعداد تخثر. |
+| `Msg.ProfilesProfilesCountHaematocritConfigurationS` | {0} haematocrit configuration(s). | {0} إعداد هيماتوكريت. |
+| `Msg.RequestsCountSendOutRequestS` | {0} send-out request(s). | {0} طلب إرسال للخارج. |
+| `Msg.ResultTotalCountAttendanceRecordS` | {0} attendance record(s). | {0} سجل حضور. |
+| `Msg.ResultTotalCountAuditRecordS` | {0} audit record(s). | {0} سجل تدقيق. |
+| `Msg.ResultTotalCountPatientSFound` | {0} patient(s) found. | تم العثور على {0} مريض. |
+| `Msg.ResultTotalCountTestSCatalogue` | {0} test(s) in the catalogue. | {0} اختبار في الفهرس. |
+| `Msg.SummariesCountAttendanceDaySDerived` | {0} attendance day(s) derived. | تم استخراج {0} يوم حضور. |
+
+### 11.4 The about screen and the support information of the workstation
+
+Phase 9 (P9-01, P9-04, P9-06) added the screen that names the build and the
+workstation, and the message the operator sees when the workstation is not
+configured well enough to be used. The wording below is the wording the
+laboratory sees.
+
+| Key | English | Arabic |
+|---|---|---|
+| `Screen.About` | About this build | حول هذه النسخة |
+| `Field.Version` | Version | الإصدار |
+| `Field.BuildDate` | Build date | تاريخ البناء |
+| `Field.DatabaseName` | Laboratory database | قاعدة بيانات المعمل |
+| `Field.DatabaseServer` | Database server | خادم قاعدة البيانات |
+| `Field.DiagnosticLog` | Diagnostic log | سجل التشخيص |
+| `Field.ConfigurationFile` | Configuration file | ملف الإعداد |
+| `Field.SupportFile` | Support file | ملف الدعم |
+| `Command.WriteSupportFile` | Write support information | كتابة معلومات الدعم |
+| `Msg.SupportInformationWritten` | The support information was written to {0}. | تمت كتابة معلومات الدعم في {0}. |
+| `Msg.SupportInformationFailed` | The support information could not be written: {0} | تعذّر كتابة معلومات الدعم: {0} |
+| `Msg.ConfigurationInvalid` | The laboratory is not configured | المعمل غير مُعد |
+
+### 11.5 The messages of the branches of a status confirmation
+
+The status confirmation of a screen is sometimes one of two sentences, depending on what the
+operator did. Each of those branches is a message of its own, and each of them is carried by
+the dictionary in both languages.
+
+| Key | English | Arabic |
+|---|---|---|
+| `Msg.InvoiceProducedAmountDueCurrencyCode` | The invoice was produced. Amount due: {0} {1}. | تم إصدار الفاتورة. المبلغ المستحق: {0} {1}. |
+| `Msg.InvoiceWrittenToPath` | The invoice was written to {0}. | تمت كتابة الفاتورة في {0}. |
+| `Msg.EmptyReportProduced` | The empty report was produced. | تم إصدار التقرير الفارغ. |
+| `Msg.EmptyReportWrittenToPath` | The empty report was written to {0}. | تمت كتابة التقرير الفارغ في {0}. |
+| `Msg.YourPasswordChanged` | Your password was changed. | تم تغيير كلمة المرور الخاصة بك. |
+| `Msg.PasswordOfOperatorNameReset` | The password of {0} was reset. | تمت إعادة تعيين كلمة المرور الخاصة بـ {0}. |
+| `Msg.ReferringPartyActivated` | The referring party was activated. | تم تنشيط جهة الإحالة. |
+| `Msg.ReferringPartyDeactivated` | The referring party was deactivated. | تم إلغاء تنشيط جهة الإحالة. |
+| `Msg.PatientHiddenFromAccounting` | The patient is hidden from the accounting. | المريض مخفي من الحسابات. |
+| `Msg.PatientCountedInAccounting` | The patient is counted in the accounting. | المريض محتسب في الحسابات. |
+| `Msg.TestAndResultRemovedFromOrder` | The test and its result were removed from the order. | تم حذف الاختبار ونتيجته من الطلب. |
+| `Msg.TestRemovedFromOrder` | The test was removed from the order. | تم حذف الاختبار من الطلب. |
+| `Msg.ReferenceRangeRefreshed` | The reference range was refreshed. | تم تحديث النطاق المرجعي. |
+| `Msg.ReferenceRangeIsNowRange` | The reference range is now {0}. | النطاق المرجعي الآن {0}. |
+| `Msg.IdentityCardProduced` | The identity card was produced. | تم إصدار بطاقة التعريف. |
+| `Msg.IdentityCardWrittenToPath` | The identity card was written to {0}. | تمت كتابة بطاقة التعريف في {0}. |
+| `Msg.PatientReportProduced` | The patient report was produced. | تم إصدار تقرير المريض. |
+| `Msg.PatientReportWrittenToPath` | The patient report was written to {0}. | تمت كتابة تقرير المريض في {0}. |
+| `Msg.PatientReportDocumentProduced` | The report of the patient was produced. | تم إصدار تقرير نتيجة المريض. |
+| `Msg.PatientReportDocumentWrittenToPath` | The report of the patient was written to {0}. | تمت كتابة تقرير نتيجة المريض في {0}. |
+| `Msg.PatientHistoryProduced` | The history of the patient was produced. | تم إصدار سجل المريض. |
+| `Msg.PatientHistoryWrittenToPath` | The history of the patient was written to {0}. | تمت كتابة سجل المريض في {0}. |
+| `Msg.ConsolidatedReportProducedForCountOrders` | The consolidated report was produced for {0} order(s). | تم إصدار التقرير الموحّد لـ {0} طلب. |
+| `Msg.ConsolidatedReportWrittenToPath` | The consolidated report was written to {0}. | تمت كتابة التقرير الموحّد في {0}. |
+| `Msg.TestAlreadyFirstInReport` | The test is already first in the report. | الاختبار هو الأول في التقرير بالعي. |
+| `Msg.TestAlreadyLastInReport` | The test is already last in the report. | الاختبار هو الأخير في التقرير بالعي. |
+| `Msg.InvoiceWrittenToPathAmountDueCurrencyCode` | The invoice was written to {0}. Amount due: {1} {2}. | تمت كتابة الفاتورة في {0}. المبلغ المستحق: {1} {2}. |
+| `Msg.SignInFailed` | The operator name or the password is incorrect. | اسم المستخدم أو كلمة المرور غير صحيحة. |
+| `Msg.DerivationAwaitingClinicalApproval` | This derived value is unavailable: the laboratory has not yet approved the formula or the constant it depends on, and clinical approval is pending. | هذه القيمة المشتقة غير متاحة: لم يعتمد المعمل بعد المعادلة أو الثابت الذي تعتمد عليه، والاعتماد السريري قيد الانتظار. |
+| `Msg.CoagulationConfigurationPending` | No approved coagulation configuration of this laboratory applies to the result, and the formula and the constant the ratio depends on are pending clinical approval. | لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة، والمعادلة والثابت اللذان تعتمد عليهما النسبة بانتظار الاعتماد السريري. |
+| `Msg.CoagulationConfigurationMissing` | No approved coagulation configuration of this laboratory applies to the result. The laboratory has to approve a configuration that carries the sensitivity index and the mean normal prothrombin time. | لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة. يجب أن يعتمد المعمل إعداداً يتضمن مؤشر الحساسية ومتوسط زمن البروثرومبين الطبيعي. |
+| `Msg.CoagulationConfigurationsDisagree` | {0} approved coagulation configurations apply to the result and they disagree about the sensitivity index or the mean normal prothrombin time. The laboratory has to say which lot produced the result. | يوجد {0} من إعدادات التجلط المعتمدة تنطبق على النتيجة، وهي تختلف في مؤشر الحساسية أو متوسط زمن البروثرومبين الطبيعي. يجب أن يحدد المعمل أي تشغيلة أنتجت النتيجة. |

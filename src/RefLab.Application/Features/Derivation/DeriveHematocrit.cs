@@ -32,14 +32,17 @@ public sealed class DeriveHematocritHandler : IRequestHandler<DeriveHematocritQu
     /// <inheritdoc />
     public Task<DerivationResultDto> Handle(DeriveHematocritQuery request, CancellationToken cancellationToken)
     {
-        var constants = _db.Set<ClinicalConstant>().ToArray();
+        // The haematocrit factor is not approved: the constant table of the
+        // legacy installation and the documentation of the laboratory disagree
+        // about it, and the owner decided on 2026-12-17 that the derived
+        // value is withheld until the laboratory approves the factor. No
+        // value is produced, and the reason is reported.
+        return Task.FromResult<DerivationResultDto>(
+            new DerivationResultDto(
+                "Hct",
+                null,
+                "%",
+                UnapprovedClinicalDerivations.Reason));
 
-        var group = ClinicalConstantResolver.Resolve(constants, ClinicalConstant.CbcGroupName)
-            ?? throw new ConflictException(
-                $"The constant group '{ClinicalConstant.CbcGroupName}' is not configured.");
-
-        var value = ClinicalDerivationPolicy.DeriveHematocrit(request.Hemoglobin, group);
-
-        return Task.FromResult<DerivationResultDto>(new DerivationResultDto("Hct", value, "%"));
     }
 }

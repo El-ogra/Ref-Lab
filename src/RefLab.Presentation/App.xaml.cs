@@ -1,7 +1,9 @@
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RefLab.Infrastructure.Configuration;
 using RefLab.Presentation.Bootstrap;
+using RefLab.Presentation.Common;
 
 namespace RefLab.Presentation;
 
@@ -32,7 +34,34 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        _host = CompositionRoot.BuildHost();
+        // The runtime messages are read from the dictionary of the running
+        // application, so that they follow the language the operator chose.
+        var application = System.Windows.Application.Current;
+
+        if (application is not null)
+        {
+            Common.UiText.Use(application.Resources);
+        }
+
+        try
+        {
+            _host = CompositionRoot.BuildHost();
+        }
+        catch (WorkstationConfigurationException exception)
+        {
+            // The workstation is not configured well enough to be used. The
+            // operator is told what to do about it, rather than being shown
+            // the stack trace of an exception they cannot act on.
+            System.Windows.MessageBox.Show(
+                exception.Message,
+                UiText.Resolve("Msg.ConfigurationInvalid"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+
+            Shutdown(2);
+
+            return;
+        }
 
         var signInWindow = _host.Services.GetRequiredService<SignInWindow>();
         System.Windows.Application.Current.MainWindow = signInWindow;

@@ -34,14 +34,19 @@ public sealed class PrintPatientIdCardHandler : IRequestHandler<PrintPatientIdCa
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPatientIdCardHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -67,7 +72,7 @@ public sealed class PrintPatientIdCardHandler : IRequestHandler<PrintPatientIdCa
             patient.Name,
             null,
             patient.Sex.ToString(),
-            patient.Age?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            patient.Age?.ToString(_culture.Current),
             null,
             null,
             null,

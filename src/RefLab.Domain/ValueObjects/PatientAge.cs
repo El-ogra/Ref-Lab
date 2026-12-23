@@ -76,6 +76,148 @@ public sealed class PatientAge
         new(null, null, null, null, null);
 
     /// <summary>
+    /// The age of a patient on a date, advanced from the age the operator
+    /// recorded on the day the operator recorded it.
+    /// </summary>
+    /// <param name="age">The age the operator recorded.</param>
+    /// <param name="unit">The unit the operator recorded it in.</param>
+    /// <param name="recordedOn">The day the age was recorded.</param>
+    /// <param name="asOfDate">
+    /// The day the age is wanted on — the registration date or the date of the
+    /// visit.
+    /// </param>
+    /// <returns>The age of the patient on the day.</returns>
+    /// <exception cref="InvalidPatientOrderException">
+    /// The age is negative, the unit is not one the product knows, or the day
+    /// wanted is before the day the age was recorded.
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The age an operator records is an age <em>on a day</em>, and the day
+    /// matters: a patient recorded as one month old on the fifteenth may be
+    /// two months old on the fifteenth of the next month. The rule therefore
+    /// reads the recorded age as an <b>anchor date</b> — the day on which the
+    /// patient had that age — and advances that date to the day wanted with
+    /// calendar arithmetic.
+    /// </para>
+    /// <para>
+    /// The arithmetic is the calendar's own: a month is added by month-end
+    /// clamping and a year by the leap-year rule, and no month is ever
+    /// assumed to be thirty days long and no year to be three hundred and
+    /// sixty-five. The anchor date is <em>not</em> a date of birth: the
+    /// product never invents one, and the recorded age and its unit are
+    /// preserved beside the age they produce.
+    /// </para>
+    /// <para>
+    /// <b>The known limit of the anchor.</b> The anchor is the date the
+    /// calendar produces when the recorded age is taken back from the day it
+    /// was recorded, and the calendar clamps it: the thirty-first of January
+    /// two months back is the thirtieth of November, and the twenty-ninth of
+    /// February five years back is the twenty-eighth of February of a common
+    /// year. A patient whose age in years was recorded on a leap day is
+    /// therefore one day older than the calendar would say, and a patient
+    /// whose age in months was recorded on the last day of a month is one
+    /// day older in the same way. The limit is one day, it only reaches an
+    /// age recorded in months or years on a clamped day, and it errs towards
+    /// the patient being older rather than younger.
+    /// </para>
+    /// </remarks>
+    public static PatientAge FromRecordedAgeOn(
+        decimal age,
+        AgeUnit unit,
+        DateOnly recordedOn,
+        DateOnly asOfDate)
+    {
+        if (age < 0m)
+        {
+            throw new InvalidPatientOrderException("A patient's age cannot be negative.");
+        }
+
+        if (asOfDate < recordedOn)
+        {
+            throw new InvalidPatientOrderException(
+                "The age cannot be stated on a day that is before the day it was recorded.");
+        }
+
+        var wholeUnits = decimal.Truncate(age);
+
+        var anchor = unit switch
+        {
+            AgeUnit.Days => recordedOn.AddDays(-(int)wholeUnits),
+            AgeUnit.Months => recordedOn.AddMonths(-(int)wholeUnits),
+            AgeUnit.Years => recordedOn.AddYears(-(int)wholeUnits),
+            _ => throw new InvalidPatientOrderException(
+                "The age was recorded in a unit the product does not know."),
+        };
+
+        var advanced = FromBirthDate(anchor, asOfDate);
+
+        return new PatientAge(
+            advanced.AgeInDays,
+            advanced.AgeInMonths,
+            advanced.AgeInYears,
+            age,
+            unit);
+    }
+
+    /// <summary>
+    /// The unit the age of the patient is presented in.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The laboratory records a patient's age in days below one month, in
+    /// months below one year and in years from one year. The unit is therefore
+    /// not chosen by the operator but read from the age itself.
+    /// </para>
+    /// <para>
+    /// The boundaries are calendar boundaries and not fixed ratios: a patient
+    /// whose age is zero complete calendar months is presented in days, and a
+    /// patient whose age is zero complete calendar years is presented in
+    /// months.
+    /// </para>
+    /// </remarks>
+    public AgeUnit? PresentationUnit
+    {
+        get
+        {
+            if (!HasExactAge)
+            {
+                return RecordedAgeUnit;
+            }
+
+            if (AgeInYears.GetValueOrDefault() > 0m)
+            {
+                return AgeUnit.Years;
+            }
+
+            if (AgeInMonths.GetValueOrDefault() > 0m)
+            {
+                return AgeUnit.Months;
+            }
+
+            return AgeUnit.Days;
+        }
+    }
+
+    /// <summary>
+    /// The age of the patient in the unit it is presented in.
+    /// </summary>
+    public decimal? PresentedAge
+    {
+        get
+        {
+            var unit = PresentationUnit;
+
+            if (unit is null)
+            {
+                return null;
+            }
+
+            return AgeIn(unit.Value) ?? RecordedAge;
+        }
+    }
+
+    /// <summary>
     /// The age of a patient on a date, read from the date of birth.
     /// </summary>
     /// <param name="birthDate">The date of birth.</param>

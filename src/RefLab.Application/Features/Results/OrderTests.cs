@@ -112,6 +112,11 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
         var operatorId = _currentUser.OperatorId;
         var arrangement = order.Tests.Count;
 
+        // The age of the patient on the day of this visit.
+        var patientAge = PatientAgeResolver.For(
+            patient,
+            DateOnly.FromDateTime(order.RequestDate.UtcDateTime));
+
         var created = new List<OrderTest>();
 
         foreach (var definition in definitions.OrderBy(definition => definition.Code))
@@ -127,7 +132,10 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 request.GroupMembers?.TryGetValue(definition.Code, out var mainTestCode) == true ? mainTestCode : null,
                 operatorId);
 
-            // The patient's age is passed exactly as it is recorded. A
+            // The age of the patient is read on the day of the visit: the
+            // age the operator recorded is advanced from the day it was
+            // recorded with calendar arithmetic, so that the ranges of a
+            // paediatric patient are the ones that apply on that day. A
             // patient whose age is unknown gets no age-scoped range rather
             // than an infant range, so nothing is frozen onto the order that
             // was never applicable to that patient.
@@ -135,8 +143,7 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 ranges,
                 definition.Code,
                 patient.Sex,
-                patient.Age,
-                patient.AgeUnit,
+                patientAge,
                 patient.ConditionCode);
 
             if (range is not null)
@@ -157,11 +164,15 @@ public sealed class OrderTestsHandler : IRequestHandler<OrderTestsCommand, IRead
                 operatorId,
                 resolved.PriceMethod);
 
+            // The unit printed on the report is the unit the laboratory
+            // configured for the test. The unit of the reference range is
+            // used only when the test carries no configured unit, and no
+            // number is ever converted.
             orderTest.SetReportingSnapshots(
                 definition.Name,
                 definition.Abbreviation,
                 definition.HistoryName,
-                range?.Interval.Unit,
+                definition.Unit ?? range?.Interval.Unit,
                 definition.LogGroup);
 
             order.AddTest(orderTest);

@@ -161,7 +161,7 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
                 InstalledPrinters.Add(printer);
             }
 
-            StatusMessage = $"{InstalledPrinters.Count} printer(s) installed on this workstation.";
+            StatusMessage = UiText.Format("Msg.InstalledPrintersCountPrinterSInstalledWorkstation", InstalledPrinters.Count);
         }).ConfigureAwait(true);
     }
 
@@ -175,7 +175,7 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
 
             Apply(settings);
 
-            StatusMessage = $"The {SelectedRole} printer was bound.";
+            StatusMessage = UiText.Format("Msg.SelectedRolePrinterBound", SelectedRole);
         }).ConfigureAwait(true);
     }
 
@@ -193,7 +193,7 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
 
             Apply(settings);
 
-            StatusMessage = "The header and footer were saved.";
+            StatusMessage = UiText.Resolve("Msg.HeaderFooterSaved");
         }).ConfigureAwait(true);
     }
 
@@ -221,7 +221,7 @@ public sealed partial class ReportSetupViewModel : ViewModelBase
 
             Apply(settings);
 
-            StatusMessage = "The report layout was saved.";
+            StatusMessage = UiText.Resolve("Msg.ReportLayoutSaved");
         }).ConfigureAwait(true);
     }
 

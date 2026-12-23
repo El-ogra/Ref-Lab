@@ -65,6 +65,8 @@ public sealed class EnterResultAndIssueReportHandler
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly IPrintSequenceGenerator _printSequence;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public EnterResultAndIssueReportHandler(
@@ -74,8 +76,11 @@ public sealed class EnterResultAndIssueReportHandler
         IClock clock,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        IPrintSequenceGenerator printSequence)
+        IPrintSequenceGenerator printSequence,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -135,7 +140,7 @@ public sealed class EnterResultAndIssueReportHandler
         orderTest.ConfirmReviewed(now, operatorName, operatorId);
 
         var document = _reportRenderer.RenderLaboratoryReport(
-            LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now));
+            LaboratoryReportBuilder.Build(orderTest, order, patient, settings, request.Category, now, _culture.Current));
 
         var sequenceNumber = _printSequence.Next();
 

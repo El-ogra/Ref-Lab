@@ -35,7 +35,7 @@ public class ScreenWiringTests
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(14, views.Length);
+        Assert.Equal(15, views.Length);
 
         var failures = new List<string>();
 

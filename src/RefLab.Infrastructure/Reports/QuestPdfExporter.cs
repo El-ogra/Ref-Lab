@@ -4,6 +4,7 @@ using QuestPDF.Infrastructure;
 using RefLab.Application.Abstractions;
 using RefLab.Application.Common;
 using RefLab.Domain.Configuration;
+using RefLab.Infrastructure.Configuration;
 
 namespace RefLab.Infrastructure.Reports;
 
@@ -46,6 +47,8 @@ public sealed class QuestPdfExporter : IPdfExporter
     /// </summary>
     private readonly IPrintService? _printService;
 
+    private readonly WorkstationConfiguration? _configuration;
+
     /// <summary>
     /// Initialises a new exporter.
     /// </summary>
@@ -53,11 +56,18 @@ public sealed class QuestPdfExporter : IPdfExporter
     /// The print service of the installation. When it is absent, the document
     /// is written and not printed.
     /// </param>
-    public QuestPdfExporter(IPrintService? printService = null)
+    /// <param name="configuration">
+    /// The configuration of the workstation. It carries the identity the
+    /// laboratory falls back on when its own settings name none.
+    /// </param>
+    public QuestPdfExporter(
+        IPrintService? printService = null,
+        WorkstationConfiguration? configuration = null)
     {
         QuestPDF.Settings.License = LicenseType.Community;
 
         _printService = printService;
+        _configuration = configuration;
     }
 
     /// <inheritdoc />
@@ -81,7 +91,7 @@ public sealed class QuestPdfExporter : IPdfExporter
 
         var layout = document.Layout ?? new ReportLayout();
 
-        var identity = document.Identity;
+        var identity = WithConfiguredIdentity(document.Identity);
 
         var bytes = QuestPDF.Fluent.Document
             .Create(container => container.Page(page =>
@@ -143,6 +153,23 @@ public sealed class QuestPdfExporter : IPdfExporter
                         column.Item().Text(document.Title).FontSize(16).SemiBold();
                     }
 
+                    // The Arabic title of the document. The reference product
+                    // printed the Arabic title of the laboratory report beside
+                    // the English headings of the clinical report, and the
+                    // printed output of the laboratory keeps it. The line is
+                    // written with the Arabic-capable font and read from right
+                    // to left; when no such font can be found the line is
+                    // omitted rather than printed as replacement characters.
+                    if (ReportBranding.IsArabicFontAvailable)
+                    {
+                        column.Item()
+                            .Text(ReportText.ArabicReportTitle)
+                            .FontFamily(ReportBranding.FontFamilies)
+                            .DirectionFromRightToLeft()
+                            .FontSize(16)
+                            .SemiBold();
+                    }
+
                     if (!string.IsNullOrWhiteSpace(document.Subtitle))
                     {
                         column.Item().Text(document.Subtitle).FontSize(11);
@@ -159,7 +186,11 @@ public sealed class QuestPdfExporter : IPdfExporter
                     // can still be attributed.
                     if (!string.IsNullOrWhiteSpace(document.PatientLine))
                     {
-                        column.Item().Text(document.PatientLine).FontSize(9);
+                        var patientLine = column.Item().Text(document.PatientLine);
+
+                        ApplyArabic(patientLine, document.PatientLine);
+
+                        patientLine.FontSize(9);
                     }
 
                     foreach (var section in document.Sections)
@@ -180,7 +211,11 @@ public sealed class QuestPdfExporter : IPdfExporter
                             {
                                 foreach (var cell in row.Cells)
                                 {
-                                    table.Cell().Text(cell ?? string.Empty);
+                                    var text = cell ?? string.Empty;
+
+                                    var descriptor = table.Cell().Text(text);
+
+                                    ApplyArabic(descriptor, text);
                                 }
                             }
                         });
@@ -188,7 +223,11 @@ public sealed class QuestPdfExporter : IPdfExporter
 
                     if (!string.IsNullOrWhiteSpace(document.FooterText))
                     {
-                        column.Item().Text(document.FooterText).FontSize(8);
+                        var footer = column.Item().Text(document.FooterText);
+
+                        ApplyArabic(footer, document.FooterText);
+
+                        footer.FontSize(8);
                     }
 
                     // The signature block. The reference system prints three
@@ -205,12 +244,20 @@ public sealed class QuestPdfExporter : IPdfExporter
 
                     if (!string.IsNullOrWhiteSpace(doctorName))
                     {
-                        column.Item().Text(doctorName).FontSize(9);
+                        var name = column.Item().Text(doctorName);
+
+                        ApplyArabic(name, doctorName);
+
+                        name.FontSize(9);
                     }
 
                     if (!string.IsNullOrWhiteSpace(thanksText))
                     {
-                        column.Item().Text(thanksText).FontSize(9);
+                        var thanks = column.Item().Text(thanksText);
+
+                        ApplyArabic(thanks, thanksText);
+
+                        thanks.FontSize(9);
                     }
                 });
             }))
@@ -228,6 +275,77 @@ public sealed class QuestPdfExporter : IPdfExporter
         // to guess it.
         return Task.FromResult(new ExportedDocument(fileName, path, bytes, document.Category.ToString(), print));
     }
+
+    /// <summary>
+    /// Writes a text that carries Arabic characters in the Arabic-capable
+    /// font and reads it from right to left.
+    /// </summary>
+    /// <param name="descriptor">The text of the document.</param>
+    /// <param name="text">The text the descriptor carries.</param>
+    /// <remarks>
+    /// The clinical data of the laboratory is written in the language of the
+    /// laboratory, and the name of a patient is Arabic in most installations.
+    /// Such a name has to be printed with a font that carries the Arabic
+    /// glyphs and read from right to left, or it is printed as a row of
+    /// disconnected characters. A text that carries no Arabic character is
+    /// left exactly as it is.
+    /// </remarks>
+    private static void ApplyArabic(TextSpanDescriptor descriptor, string? text)
+    {
+        if (!ReportBranding.IsArabicFontAvailable || !ReportBranding.ContainsArabic(text))
+        {
+            return;
+        }
+
+        descriptor.FontFamily(ReportBranding.FontFamilies);
+
+        descriptor.DirectionFromRightToLeft();
+    }
+
+    /// <summary>
+    /// The identity of the laboratory, with the identity the workstation is
+    /// configured with as its fallback.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory names itself in its own settings, and those settings
+    /// always win. The workstation configuration carries the identity of the
+    /// laboratory as its **default**, so that a fresh installation prints the
+    /// name of the laboratory before anybody has opened the settings screen.
+    /// </remarks>
+    /// <param name="identity">The identity the document carries.</param>
+    /// <returns>The identity the document is printed with.</returns>
+    private ReportIdentity? WithConfiguredIdentity(ReportIdentity? identity)
+    {
+        if (_configuration is null)
+        {
+            return identity;
+        }
+
+        if (identity is null)
+        {
+            return new ReportIdentity(
+                _configuration.LaboratoryName,
+                _configuration.LaboratoryStrapline,
+                _configuration.LaboratoryNameArabic,
+                _configuration.LaboratoryContact,
+                CurrencyCode: _configuration.CurrencyCode);
+        }
+
+        return identity with
+        {
+            LaboratoryName = Coalesce(identity.LaboratoryName, _configuration.LaboratoryName),
+            LaboratoryStrapline = Coalesce(identity.LaboratoryStrapline, _configuration.LaboratoryStrapline),
+            LaboratoryNameArabic = Coalesce(identity.LaboratoryNameArabic, _configuration.LaboratoryNameArabic),
+            LaboratoryContact = Coalesce(identity.LaboratoryContact, _configuration.LaboratoryContact),
+            CurrencyCode = Coalesce(identity.CurrencyCode, _configuration.CurrencyCode),
+        };
+    }
+
+    /// <summary>
+    /// The first of two texts that carries one.
+    /// </summary>
+    private static string? Coalesce(string? first, string? second) =>
+        string.IsNullOrWhiteSpace(first) ? second : first;
 
     /// <summary>
     /// The paper size the laboratory configured.

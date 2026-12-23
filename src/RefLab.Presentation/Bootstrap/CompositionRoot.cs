@@ -1,8 +1,13 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using RefLab.Application;
 using RefLab.Infrastructure;
+using RefLab.Infrastructure.Configuration;
+using RefLab.Infrastructure.Logging;
+using RefLab.Presentation.Common;
 using RefLab.Presentation.Navigation;
 
 namespace RefLab.Presentation.Bootstrap;
@@ -33,25 +38,90 @@ namespace RefLab.Presentation.Bootstrap;
 /// is deliberately never resolved: applying a migration to a laboratory
 /// database is an owner-gated operation performed from the command line.
 /// </para>
+/// <para>
+/// <b>Phase 9 (P9-01, P9-04): the workstation is configured by a file.</b>
+/// The configuration of the workstation — the laboratory database, the folder
+/// the documents are written to and the path of the diagnostic log — is read
+/// from the configuration file next to the application, and it is validated
+/// before the host is built, so that a wrong configuration fails with a
+/// message the operator can act on rather than with a stack trace. The
+/// environment variable still overrides the connection string, which is what
+/// a developer and an automated run use.
+/// </para>
 /// </remarks>
 public static class CompositionRoot
 {
     /// <summary>The name of the environment variable that carries the connection string.</summary>
-    public const string ConnectionStringVariable = "REFLAB_CONNECTION_STRING";
+    public const string ConnectionStringVariable = WorkstationConfiguration.ConnectionStringVariable;
 
     /// <summary>Builds the host and shows the main window.</summary>
     /// <param name="connectionString">
     /// The SQL Server connection string. When <see langword="null"/>, the
-    /// <see cref="ConnectionStringVariable"/> environment variable is used.
+    /// <see cref="ConnectionStringVariable"/> environment variable is used,
+    /// and the configuration file of the workstation after it.
     /// </param>
     /// <returns>The host that owns the application's services.</returns>
+    /// <exception cref="WorkstationConfigurationException">
+    /// The workstation is not configured well enough to be used.
+    /// </exception>
     public static IHost BuildHost(string? connectionString = null)
     {
+        var configuration = WorkstationConfiguration.Read();
+
+        var resolved = connectionString;
+
+        if (string.IsNullOrWhiteSpace(resolved))
+        {
+            resolved = Environment.GetEnvironmentVariable(ConnectionStringVariable);
+        }
+
+        if (string.IsNullOrWhiteSpace(resolved))
+        {
+            resolved = configuration.ConnectionString;
+        }
+
+        if (string.IsNullOrWhiteSpace(resolved))
+        {
+            // The workstation has no laboratory database. The failure is
+            // reported before the host is built, so that the operator reads
+            // what to do about it rather than a stack trace.
+            throw new WorkstationConfigurationException(
+                "No laboratory database is configured. Put the connection string of the laboratory "
+                + $"database into the '{WorkstationConfiguration.FileName}' file next to the application, "
+                + $"or set the {ConnectionStringVariable} environment variable.");
+        }
+
+        configuration.Validate(resolved);
+
         var builder = Host.CreateApplicationBuilder();
+
+        // The diagnostic log of the workstation. The provider writes to the
+        // file the configuration names, or to the file under the application
+        // data directory when the configuration names none.
+        builder.Logging.AddProvider(
+            new FileLoggerProvider(LogPathOf(configuration)));
+
+        // The culture of the workstation is applied before the first
+        // message is formatted, so that a number or a date in a message is
+        // written in the culture of the operator rather than in the culture
+        // of the operating system of the machine.
+        var culture = new UiCultureService();
+
+        culture.Apply(UiLanguage.English);
+
+        builder.Services.AddSingleton(configuration);
+        builder.Services.AddSingleton<IUiCultureService>(culture);
+        builder.Services.AddSingleton(new WorkstationPaths(
+            LogPathOf(configuration),
+            Path.Combine(AppContext.BaseDirectory, WorkstationConfiguration.FileName)));
+
+        builder.Services.AddSingleton<WorkstationDatabase>(new WorkstationDatabase(
+            WorkstationConfiguration.DatabaseNameOf(resolved),
+            WorkstationConfiguration.ServerNameOf(resolved)));
 
         builder.Services.AddApplicationLayer();
         builder.Services.AddInfrastructureLayer();
-        builder.Services.AddPersistenceLayer(ResolveConnectionString(connectionString));
+        builder.Services.AddPersistenceLayer(resolved);
         builder.Services.AddPresentationLayer();
 
         return builder.Build();
@@ -74,23 +144,17 @@ public static class CompositionRoot
         host.Services.GetRequiredService<INavigationService>().NavigateTo(ScreenKeys.SignIn);
     }
 
-    private const string FallbackConnectionString =
-        "Server=(localdb)\\mssqllocaldb;Database=RefLab;Trusted_Connection=True;TrustServerCertificate=True";
-
-    private static string ResolveConnectionString(string? connectionString)
+    /// <summary>
+    /// The file the diagnostic log of the workstation is written to.
+    /// </summary>
+    /// <param name="configuration">The configuration of the workstation.</param>
+    /// <returns>The path of the log file.</returns>
+    public static string LogPathOf(WorkstationConfiguration configuration)
     {
-        var resolved = connectionString;
+        ArgumentNullException.ThrowIfNull(configuration);
 
-        if (string.IsNullOrWhiteSpace(resolved))
-        {
-            resolved = Environment.GetEnvironmentVariable(ConnectionStringVariable);
-        }
-
-        if (string.IsNullOrWhiteSpace(resolved))
-        {
-            resolved = FallbackConnectionString;
-        }
-
-        return resolved;
+        return string.IsNullOrWhiteSpace(configuration.LogPath)
+            ? FileLoggerProvider.DefaultPath()
+            : configuration.LogPath!;
     }
 }

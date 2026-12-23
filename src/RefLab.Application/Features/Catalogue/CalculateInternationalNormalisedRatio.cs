@@ -47,6 +47,10 @@ public sealed record CalculateInternationalNormalisedRatioQuery(
 public sealed class CalculateInternationalNormalisedRatioHandler
     : IRequestHandler<CalculateInternationalNormalisedRatioQuery, InternationalNormalisedRatioDto>
 {
+    /// <summary>Reported when the selector gives no reason of its own.</summary>
+    public const string NoApplicableConfiguration =
+        "No approved coagulation configuration of this laboratory applies to the result, and the formula and the constant the ratio depends on are pending clinical approval.";
+
     private readonly IAppDbContext _db;
 
     /// <summary>Initialises a new handler.</summary>
@@ -71,7 +75,7 @@ public sealed class CalculateInternationalNormalisedRatioHandler
                 null,
                 null,
                 selection.ConfigurationProblem ??
-                "No approved coagulation configuration of this laboratory applies to the result."));
+                NoApplicableConfiguration));
         }
 
         var profile = selection.Profile;

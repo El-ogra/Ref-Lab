@@ -80,7 +80,7 @@ public sealed partial class SignInViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(OperatorName))
         {
-            ErrorMessage = "An operator name is required.";
+            ErrorMessage = UiText.Resolve("Msg.OperatorNameRequired");
             return;
         }
 
@@ -109,7 +109,7 @@ public sealed partial class SignInViewModel : ViewModelBase
         if (succeeded)
         {
             Password = string.Empty;
-            StatusMessage = "Signed in.";
+            StatusMessage = UiText.Resolve("Msg.Signed");
             return;
         }
 
@@ -117,7 +117,7 @@ public sealed partial class SignInViewModel : ViewModelBase
         {
             // The refusal replaces the generic description of the exception,
             // so that the screen shows the same text for every cause.
-            ErrorMessage = SignInRequest.FailureMessage;
+            ErrorMessage = UiText.Resolve("Msg.SignInFailed");
         }
     }
 }

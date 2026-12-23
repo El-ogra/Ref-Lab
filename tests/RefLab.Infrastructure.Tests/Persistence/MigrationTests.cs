@@ -81,7 +81,8 @@ public class MigrationTests
                 migration.EndsWith("_AddCommercialChain", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddPrintAuditDocumentKind", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddClinicalKnowledgeAndPatientBackground", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddPatientSearchIndexes", StringComparison.Ordinal),
+                migration.EndsWith("_AddPatientSearchIndexes", StringComparison.Ordinal) ||
+                migration.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
@@ -384,21 +385,22 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 15, "An additive migration is missing.");
+        Assert.True(pending.Length >= 16, "An additive migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^14], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^13], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^12], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^11], StringComparison.Ordinal);
-        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^10], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPersistenceFoundations", pending[^9], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^8], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^7], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^6], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^5], StringComparison.Ordinal);
-        Assert.EndsWith("_AddCommercialChain", pending[^4], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPrintAuditDocumentKind", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddClinicalKnowledgeAndPatientBackground", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPatientSearchIndexes", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^15], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^14], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^13], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^12], StringComparison.Ordinal);
+        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^11], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPersistenceFoundations", pending[^10], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^9], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^8], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^7], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^6], StringComparison.Ordinal);
+        Assert.EndsWith("_AddCommercialChain", pending[^5], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPrintAuditDocumentKind", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddClinicalKnowledgeAndPatientBackground", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPatientSearchIndexes", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", pending[^1], StringComparison.Ordinal);
     }
 }

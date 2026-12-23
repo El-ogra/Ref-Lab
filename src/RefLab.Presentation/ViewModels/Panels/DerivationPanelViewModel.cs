@@ -150,7 +150,7 @@ public sealed partial class DerivationPanelViewModel : ViewModelBase
                 ControlIndex)).ConfigureAwait(true);
 
             Results.Clear();
-            Results.Add(sensitivity);
+            Results.Add(sensitivity with { Problem = DerivationProblemText.Localize(sensitivity.Problem) });
 
             RatioProblem = null;
 
@@ -167,13 +167,13 @@ public sealed partial class DerivationPanelViewModel : ViewModelBase
             {
                 Results.Add(new DerivationResultDto("INR", ratio.Value.Value, null));
 
-                StatusMessage = $"The international normalised ratio is {ratio.Value.Value}.";
+                StatusMessage = UiText.Format("Msg.InternationalNormalisedRatioRatioValueValue", ratio.Value.Value);
             }
             else
             {
-                RatioProblem = ratio.Problem;
+                RatioProblem = DerivationProblemText.Localize(ratio.Problem);
 
-                StatusMessage = ratio.Problem;
+                StatusMessage = RatioProblem;
             }
         }).ConfigureAwait(true);
     }
@@ -197,13 +197,13 @@ public sealed partial class DerivationPanelViewModel : ViewModelBase
     {
         if (SelectedResult is null)
         {
-            ErrorMessage = "Select the result the derived value is written into.";
+            ErrorMessage = UiText.Resolve("Msg.SelectResultDerivedValueWritten");
             return;
         }
 
         if (NumeratorTestCode == 0 || DenominatorTestCode == 0)
         {
-            ErrorMessage = "Enter the codes of the two tests the value is derived from.";
+            ErrorMessage = UiText.Resolve("Msg.EnterCodesTwoTestsValueDerived");
             return;
         }
 
@@ -217,7 +217,7 @@ public sealed partial class DerivationPanelViewModel : ViewModelBase
 
             DerivedValueWritten?.Invoke(this, written);
 
-            StatusMessage = "The derived value was written into the result.";
+            StatusMessage = UiText.Resolve("Msg.DerivedValueWrittenResult");
         }).ConfigureAwait(true);
     }
 
@@ -228,7 +228,7 @@ public sealed partial class DerivationPanelViewModel : ViewModelBase
             var result = await _executor.SendAsync(factory());
 
             Results.Clear();
-            Results.Add(result);
+            Results.Add(result with { Problem = DerivationProblemText.Localize(result.Problem) });
         }).ConfigureAwait(true);
     }
 }

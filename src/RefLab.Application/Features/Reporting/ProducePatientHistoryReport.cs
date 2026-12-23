@@ -77,14 +77,19 @@ public sealed class ProducePatientHistoryReportHandler
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public ProducePatientHistoryReportHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -167,7 +172,7 @@ public sealed class ProducePatientHistoryReportHandler
                 visits.Select(visit => new ReportRow(new[]
                 {
                     visit.PatientName,
-                    visit.VisitDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    visit.VisitDate.ToString("d", _culture.Current),
                     visit.TestName,
                     visit.Value ?? string.Empty,
                     visit.Unit ?? string.Empty,
@@ -200,8 +205,8 @@ public sealed class ProducePatientHistoryReportHandler
             null,
             null,
             null,
-            request.From.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            request.To.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            request.From.ToString("d", _culture.Current),
+            request.To.ToString("d", _culture.Current),
             null,
             null,
             sections));

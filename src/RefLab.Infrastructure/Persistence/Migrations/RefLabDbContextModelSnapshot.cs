@@ -771,6 +771,10 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<int?>("TestTime")
                         .HasColumnType("int");
 
+                    b.Property<string>("Unit")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<string>("Usage")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
@@ -1457,6 +1461,9 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("Age")
                         .HasPrecision(9, 4)
                         .HasColumnType("decimal(9,4)");
+
+                    b.Property<DateOnly?>("AgeRecordedOn")
+                        .HasColumnType("date");
 
                     b.Property<int?>("AgeUnit")
                         .HasColumnType("int");

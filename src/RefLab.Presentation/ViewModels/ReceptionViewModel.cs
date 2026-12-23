@@ -81,7 +81,7 @@ public sealed partial class ReceptionViewModel : ViewModelBase
                 await LoadAuditAsync(SelectedCase).ConfigureAwait(true);
             }
 
-            StatusMessage = $"{Cases.Count} case(s) in the period.";
+            StatusMessage = UiText.Format("Msg.CasesCountCaseSPeriod", Cases.Count);
         }).ConfigureAwait(true);
     }
 

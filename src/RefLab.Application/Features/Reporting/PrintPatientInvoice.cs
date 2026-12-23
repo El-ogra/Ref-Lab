@@ -38,14 +38,19 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
     private readonly IReportRenderer _reportRenderer;
     private readonly IPdfExporter _pdfExporter;
     private readonly PrintAuditWriter _audit;
+    private readonly ICultureProvider _culture;
+
 
     /// <summary>Initialises a new handler.</summary>
     public PrintPatientInvoiceHandler(
         IAppDbContext db,
         IReportRenderer reportRenderer,
         IPdfExporter pdfExporter,
-        PrintAuditWriter audit)
+        PrintAuditWriter audit,
+        ICultureProvider culture)
     {
+        _culture = culture;
+
         _db = db;
         _reportRenderer = reportRenderer;
         _pdfExporter = pdfExporter;
@@ -72,7 +77,7 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
         var lines = request.Variant == ReceiptVariant.Compact
             ? Array.Empty<string>()
             : tests
-                .Select(test => $"{test.TestName ?? test.TestSimpleName}: {test.Price?.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"}")
+                .Select(test => $"{test.TestName ?? test.TestSimpleName}: {test.Price?.Amount.ToString(_culture.Current) ?? "0"}")
                 .ToArray();
 
         // The cash-desk receipt carries the header and the footer the
@@ -109,7 +114,7 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
         // first row. A compact receipt suppresses the per-test lines, but it
         // still carries one total line so that the document can be composed.
         var renderedLines = lines.Length == 0
-            ? new[] { $"Total: {total.ToString(System.Globalization.CultureInfo.InvariantCulture)} {order.CurrencyCode}" }
+            ? new[] { $"Total: {total.ToString(_culture.Current)} {order.CurrencyCode}" }
             : lines;
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
@@ -119,7 +124,7 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             order.LegacyIdentifier?.Value,
             null,
             null,
-            order.RequestDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            order.RequestDate.ToString("d", _culture.Current),
             null,
             settings?.ConnectionReceiptHeader,
             settings?.ConnectionReceiptFooter,

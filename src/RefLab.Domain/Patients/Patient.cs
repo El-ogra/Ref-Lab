@@ -42,6 +42,23 @@ public sealed class Patient
     /// <summary>The unit in which <see cref="Age"/> is expressed.</summary>
     public AgeUnit? AgeUnit { get; private set; }
 
+    /// <summary>
+    /// The day the recorded age was recorded.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An age is an age <em>on a day</em>. The day the operator recorded it is
+    /// therefore part of the record: without it, the age cannot be advanced to
+    /// the day of the visit, and the reference ranges of a paediatric patient
+    /// could never be selected.
+    /// </para>
+    /// <para>
+    /// The day is never a date of birth: the product does not invent one, and
+    /// the recorded age and its unit are preserved beside this day.
+    /// </para>
+    /// </remarks>
+    public DateOnly? AgeRecordedOn { get; private set; }
+
     /// <summary>The patient's date of birth, when known.</summary>
     public DateOnly? BirthDate { get; private set; }
 
@@ -115,7 +132,8 @@ public sealed class Patient
         decimal? age = null,
         AgeUnit? ageUnit = null,
         DateOnly? birthDate = null,
-        string? conditionCode = null)
+        string? conditionCode = null,
+        DateOnly? ageRecordedOn = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -135,6 +153,7 @@ public sealed class Patient
             Age = age,
             AgeUnit = ageUnit,
             BirthDate = birthDate,
+            AgeRecordedOn = ageRecordedOn,
             ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim(),
         };
     }
@@ -181,7 +200,17 @@ public sealed class Patient
         ConditionCode = string.IsNullOrWhiteSpace(conditionCode) ? null : conditionCode.Trim();
 
     /// <summary>Records the patient's age as captured on the order.</summary>
-    public void SetAge(decimal? age, AgeUnit? ageUnit)
+    /// <summary>
+    /// Records the age of the patient, the unit it was recorded in and the day
+    /// it was recorded.
+    /// </summary>
+    /// <param name="age">The recorded age.</param>
+    /// <param name="ageUnit">The unit the age was recorded in.</param>
+    /// <param name="recordedOn">
+    /// The day the age was recorded. When it is absent, the day is left as it
+    /// was, so that an amendment of the age never destroys the day.
+    /// </param>
+    public void SetAge(decimal? age, AgeUnit? ageUnit, DateOnly? recordedOn = null)
     {
         if (age is < 0)
         {
@@ -190,6 +219,11 @@ public sealed class Patient
 
         Age = age;
         AgeUnit = ageUnit;
+
+        if (recordedOn.HasValue)
+        {
+            AgeRecordedOn = recordedOn.Value;
+        }
     }
 
     /// <summary>Records the code of the referring physician.</summary>

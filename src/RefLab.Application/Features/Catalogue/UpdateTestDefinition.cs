@@ -13,7 +13,7 @@ namespace RefLab.Application.Features.Catalogue;
 /// <remarks>
 /// Legacy evidence: the vendor guide documents the capability of amending a test; the test number 4 — the urine analysis — may not be renumbered or renamed.
 /// </remarks>
-public sealed record UpdateTestDefinitionCommand(int Code, string? Name = null, string? SimpleName = null, string? Abbreviation = null, string? ArabicName = null, string? SampleType = null, string? Description = null, decimal? PatientPrice = null, decimal? LabPrice = null, decimal? OtherLabPrice = null, bool? IsActive = null) : IRequest<TestDefinitionDto>, IRequirePermission
+public sealed record UpdateTestDefinitionCommand(int Code, string? Name = null, string? SimpleName = null, string? Abbreviation = null, string? ArabicName = null, string? SampleType = null, string? Unit = null, string? Description = null, decimal? PatientPrice = null, decimal? LabPrice = null, decimal? OtherLabPrice = null, bool? IsActive = null) : IRequest<TestDefinitionDto>, IRequirePermission
 
 {
     /// <inheritdoc />
@@ -53,6 +53,7 @@ public sealed class UpdateTestDefinitionHandler : IRequestHandler<UpdateTestDefi
             abbreviation: request.Abbreviation,
             arabicName: request.ArabicName,
             sampleType: request.SampleType,
+            unit: request.Unit,
             description: request.Description);
 
         if (request.PatientPrice.HasValue || request.LabPrice.HasValue || request.OtherLabPrice.HasValue)

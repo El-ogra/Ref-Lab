@@ -5,8 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:RefLab.Presentation.ViewModels"
              d:DataContext="{d:DesignInstance Type=vm:PatientWorkViewModel}"
-             mc:Ignorable="d"
-             FlowDirection="LeftToRight">
+             mc:Ignorable="d">
 
     <!--
         The results grid.

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RefLab.Application.Abstractions;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Printing;
@@ -40,6 +41,17 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<IViewLocator, ViewLocator>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IUiLanguageService, UiLanguageService>();
+        services.AddSingleton<ILayoutDirectionService, LayoutDirectionService>();
+
+        // The culture of the workstation follows the language the operator has
+        // chosen, and it is the culture the documents of the laboratory are
+        // written in. The registration replaces the invariant culture the
+        // Application layer provides by default.
+        services.AddSingleton<UiCultureService>();
+        services.AddSingleton<IUiCultureService>(provider => provider.GetRequiredService<UiCultureService>());
+        services.Replace(
+            ServiceDescriptor.Singleton<ICultureProvider>(
+                provider => provider.GetRequiredService<UiCultureService>()));
 
         // The print service of the laboratory. It replaces the fallback the
         // Application layer registers, because the printing APIs of the
@@ -64,6 +76,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<StatisticsViewModel>();
         services.AddTransient<AuditViewModel>();
         services.AddTransient<ReceptionViewModel>();
+        services.AddTransient<AboutViewModel>();
 
         services.AddTransient<MainWindow>();
         services.AddTransient<SignInWindow>();
@@ -81,6 +94,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<StatisticsView>();
         services.AddTransient<AuditView>();
         services.AddTransient<ReceptionView>();
+        services.AddTransient<AboutView>();
         services.AddTransient<MethodSheetPanelView>();
         services.AddTransient<DerivationPanelView>();
 

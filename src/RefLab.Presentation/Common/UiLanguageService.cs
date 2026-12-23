@@ -20,6 +20,13 @@ namespace RefLab.Presentation.Common;
 /// sizes are the same in both languages, and the clinical data is not part of
 /// the dictionaries at all.
 /// </para>
+/// <para>
+/// The language also carries the culture of the workstation and the direction
+/// of the layout. The service hands the chosen language to the culture
+/// service, which writes the dates, the numbers and the amounts of the
+/// laboratory in that form, and the window that carries the direction lays
+/// the interface out right to left in Arabic and left to right in English.
+/// </para>
 /// </remarks>
 public sealed class UiLanguageService : IUiLanguageService
 {
@@ -27,7 +34,16 @@ public sealed class UiLanguageService : IUiLanguageService
     public const string ArabicDictionaryAddress =
         "pack://application:,,,/RefLab.Presentation;component/Resources/Strings.ar.xaml";
 
+    private readonly IUiCultureService _culture;
+
     private ResourceDictionary? _arabic;
+
+    /// <summary>Initialises a new language service.</summary>
+    /// <param name="culture">The service that carries the culture of the workstation.</param>
+    public UiLanguageService(IUiCultureService culture)
+    {
+        _culture = culture ?? throw new ArgumentNullException(nameof(culture));
+    }
 
     /// <inheritdoc />
     public UiLanguage Current { get; private set; } = UiLanguage.English;
@@ -74,6 +90,12 @@ public sealed class UiLanguageService : IUiLanguageService
         }
 
         Current = language;
+
+        // The language carries the culture of the workstation with it: the
+        // dates, the numbers and the amounts are written in the form of the
+        // language the operator has chosen, and the interface reverses the
+        // moment the operator chooses.
+        _culture.Apply(language);
 
         LanguageChanged?.Invoke(this, EventArgs.Empty);
     }

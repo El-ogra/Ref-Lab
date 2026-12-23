@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RefLab.Application.Abstractions;
+using RefLab.Application.Common;
 using RefLab.Application.Behaviors;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Security;
@@ -48,6 +49,11 @@ public static class ApplicationServiceCollectionExtensions
         // own. The presentation layer replaces it with the implementation of
         // the Windows Desktop framework.
         services.TryAddSingleton<IPrintService, FileOnlyPrintService>();
+
+        // The culture of an installation that has not chosen one. The
+        // presentation layer replaces it with the culture of the language the
+        // operator has chosen.
+        services.TryAddSingleton<ICultureProvider, InvariantCultureProvider>();
 
         // The writer of the print audit. It is scoped with the unit of work
         // it writes through.

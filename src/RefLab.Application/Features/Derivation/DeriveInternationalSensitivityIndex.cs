@@ -31,12 +31,15 @@ public sealed class DeriveInternationalSensitivityIndexHandler : IRequestHandler
     /// <inheritdoc />
     public Task<DerivationResultDto> Handle(DeriveInternationalSensitivityIndexQuery request, CancellationToken cancellationToken)
     {
-        var value = ClinicalDerivationPolicy.DeriveInternationalSensitivityIndex(
-            request.PatientProthrombinTime,
-            request.ControlProthrombinTime,
-            request.NormalProthrombinTime,
-            request.ControlIndex);
-
-        return Task.FromResult<DerivationResultDto>(new DerivationResultDto("ISI", value, null));
+        // The international sensitivity index is not approved: the formula of
+        // the reference system was not recoverable, and the owner decided on
+        // 2026-12-17 that the derived value is withheld until the laboratory
+        // approves it. No value is produced, and the reason is reported.
+        return Task.FromResult<DerivationResultDto>(
+            new DerivationResultDto(
+                "ISI",
+                null,
+                null,
+                UnapprovedClinicalDerivations.Reason));
     }
 }

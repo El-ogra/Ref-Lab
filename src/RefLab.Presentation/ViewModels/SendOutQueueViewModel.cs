@@ -74,7 +74,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
                 Requests.Add(request);
             }
 
-            StatusMessage = $"{requests.Count} send-out request(s).";
+            StatusMessage = UiText.Format("Msg.RequestsCountSendOutRequestS", requests.Count);
         }).ConfigureAwait(true);
     }
 
@@ -84,13 +84,13 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
     {
         if (OrderTestId is null)
         {
-            ErrorMessage = "A test is required.";
+            ErrorMessage = UiText.Resolve("Msg.TestRequired");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DestinationLabName))
         {
-            ErrorMessage = "A destination laboratory is required.";
+            ErrorMessage = UiText.Resolve("Msg.DestinationLaboratoryRequired");
             return;
         }
 
@@ -104,7 +104,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The send-out request was created.";
+            StatusMessage = UiText.Resolve("Msg.SendOutRequestCreated");
         }).ConfigureAwait(true);
     }
 
@@ -114,7 +114,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
     {
         if (SelectedRequest is null)
         {
-            ErrorMessage = "Select a request first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectRequest");
             return;
         }
 
@@ -124,7 +124,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The sample was dispatched.";
+            StatusMessage = UiText.Resolve("Msg.SampleDispatched");
         }).ConfigureAwait(true);
     }
 
@@ -134,7 +134,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
     {
         if (SelectedRequest is null)
         {
-            ErrorMessage = "Select a request first.";
+            ErrorMessage = UiText.Resolve("Msg.SelectRequest");
             return;
         }
 
@@ -144,7 +144,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
 
             await LoadAsync().ConfigureAwait(true);
 
-            StatusMessage = "The request was settled.";
+            StatusMessage = UiText.Resolve("Msg.RequestSettled");
         }).ConfigureAwait(true);
     }
 
@@ -154,7 +154,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
     {
         if (OrderTestId is null)
         {
-            ErrorMessage = "A test is required.";
+            ErrorMessage = UiText.Resolve("Msg.TestRequired");
             return;
         }
 
@@ -167,7 +167,7 @@ public sealed partial class SendOutQueueViewModel : ViewModelBase
 
             Dispositions.Add(disposition);
 
-            StatusMessage = "The disposition was recorded.";
+            StatusMessage = UiText.Resolve("Msg.DispositionRecorded");
         }).ConfigureAwait(true);
     }
 }

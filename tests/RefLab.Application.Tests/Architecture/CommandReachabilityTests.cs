@@ -32,6 +32,7 @@ public class CommandReachabilityTests
     private static readonly IReadOnlyDictionary<string, string> HostViews =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["AboutViewModel"] = "Views/AboutView.xaml",
             ["AccountingViewModel"] = "Views/AccountingView.xaml",
             ["AuditViewModel"] = "Views/AuditView.xaml",
             ["CatalogueAdministrationViewModel"] = "Views/CatalogueAdministrationView.xaml",

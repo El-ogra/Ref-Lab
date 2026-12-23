@@ -44,6 +44,14 @@ public sealed record CoagulationProfileSelection
 /// </remarks>
 public static class CoagulationProfileSelector
 {
+    /// <summary>Reported when no approved configuration applies.</summary>
+    public const string NoApprovedConfiguration =
+        "No approved coagulation configuration of this laboratory applies to the result. The laboratory has to approve a configuration that carries the sensitivity index and the mean normal prothrombin time.";
+
+    /// <summary>Follows the number of configurations that disagree.</summary>
+    public const string ConflictingConfigurationsSuffix =
+        " approved coagulation configurations apply to the result and they disagree about the sensitivity index or the mean normal prothrombin time. The laboratory has to say which lot produced the result.";
+
     /// <summary>
     /// Chooses the configuration that applies at the given moment.
     /// </summary>
@@ -79,8 +87,7 @@ public static class CoagulationProfileSelector
             return new CoagulationProfileSelection
             {
                 ConfigurationProblem =
-                    "No approved coagulation configuration of this laboratory applies to the result. "
-                    + "The laboratory has to approve a configuration that carries the sensitivity index and the mean normal prothrombin time.",
+                    NoApprovedConfiguration,
             };
         }
 
@@ -114,8 +121,7 @@ public static class CoagulationProfileSelector
             Candidates = applicable.OrderBy(profile => profile.Id).ToArray(),
             IsAmbiguous = true,
             ConfigurationProblem =
-                $"{applicable.Length} approved coagulation configurations apply to the result and they disagree about "
-                + "the sensitivity index or the mean normal prothrombin time. The laboratory has to say which lot produced the result.",
+                $"{applicable.Length}{ConflictingConfigurationsSuffix}",
         };
     }
 }
