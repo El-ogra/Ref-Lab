@@ -45,13 +45,14 @@ public sealed class ClinicalCatalogueSeederTests
     }
 
     [Fact]
-    public void The_seed_invents_no_arabic_sub_group_name()
+    public void The_seed_carries_an_arabic_sub_group_name_for_every_record()
     {
         var seed = ClinicalCatalogueSeed.Load();
 
-        Assert.All(seed.SubGroups, group => Assert.True(
+        Assert.Equal(48, seed.SubGroups.Count);
+        Assert.All(seed.SubGroups, group => Assert.False(
             string.IsNullOrWhiteSpace(group.ArabicName),
-            $"The sub-group {group.Code} must not carry an Arabic name the laboratory has not supplied."));
+            $"The sub-group {group.Code} must carry the approved Arabic name."));
     }
 
     [Fact]
@@ -162,16 +163,15 @@ public sealed class ClinicalCatalogueSeederTests
     }
 
     [Fact]
-    public async Task The_seeder_reports_the_missing_arabic_sub_group_names()
+    public async Task The_seeder_reports_no_missing_arabic_sub_group_names()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("Arabic name", StringComparison.Ordinal) &&
-            warning.Contains("48", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("clinical sub-groups carry no Arabic name", StringComparison.Ordinal));
     }
 
     [Fact]

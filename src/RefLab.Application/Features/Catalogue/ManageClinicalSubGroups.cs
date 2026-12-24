@@ -11,7 +11,7 @@ namespace RefLab.Application.Features.Catalogue;
 /// Adds a clinical sub-group to the catalogue, or amends the name of an existing one.
 /// </summary>
 /// <remarks>
-/// Legacy evidence: the sub-group catalogue holds 46 rows, three of which are not protected against deletion because they are the most recently added.
+/// Legacy evidence: the sub-group catalogue holds 48 rows, five of which are not protected against deletion because they are the most recently added.
 /// </remarks>
 public sealed record ManageClinicalSubGroupsCommand(int Code, string Name, string? ArabicName = null, bool? IsDeleteProtected = null) : IRequest<ClinicalSubGroupDto>, IRequirePermission
 

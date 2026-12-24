@@ -18,289 +18,289 @@
   {
    "code": 1,
    "name": "BLOOD GLUCOSE",
-   "arabicName": null,
+   "arabicName": "سكر الدم",
    "isDeleteProtected": true
   },
   {
    "code": 2,
    "name": "KIDNEY FUNCTIONS",
-   "arabicName": null,
+   "arabicName": "وظائف الكلى",
    "isDeleteProtected": true
   },
   {
    "code": 3,
    "name": "LIVER FUNCTIONS",
-   "arabicName": null,
+   "arabicName": "وظائف الكبد",
    "isDeleteProtected": true
   },
   {
    "code": 4,
    "name": "LIPIDS PROFILE",
-   "arabicName": null,
+   "arabicName": "صورة الدهون",
    "isDeleteProtected": true
   },
   {
    "code": 5,
    "name": "URINE EXAMINATION",
-   "arabicName": null,
+   "arabicName": "فحص البول",
    "isDeleteProtected": true
   },
   {
    "code": 6,
    "name": "STOOL EXAMINATION",
-   "arabicName": null,
+   "arabicName": "فحص البراز",
    "isDeleteProtected": true
   },
   {
    "code": 7,
    "name": "Autoimmune diseases",
-   "arabicName": null,
+   "arabicName": "أمراض المناعة الذاتية",
    "isDeleteProtected": true
   },
   {
    "code": 8,
    "name": "BLOOD GROUP",
-   "arabicName": null,
+   "arabicName": "فصيلة الدم",
    "isDeleteProtected": true
   },
   {
    "code": 9,
    "name": "Erythrocyte Sedimentation Rate",
-   "arabicName": null,
+   "arabicName": "سرعة ترسيب الدم",
    "isDeleteProtected": true
   },
   {
    "code": 10,
    "name": "CULTURE AND SENSITIVITY",
-   "arabicName": null,
+   "arabicName": "المزرعة والحساسية",
    "isDeleteProtected": true
   },
   {
    "code": 11,
    "name": "BLOOD PICTURE",
-   "arabicName": null,
+   "arabicName": "صورة الدم",
    "isDeleteProtected": true
   },
   {
    "code": 12,
    "name": "SERODIAGNOSIS",
-   "arabicName": null,
+   "arabicName": "التشخيص المصلي",
    "isDeleteProtected": true
   },
   {
    "code": 13,
    "name": "Hepatitis Markers",
-   "arabicName": null,
+   "arabicName": "دلالات الالتهاب الكبدي الفيروسي",
    "isDeleteProtected": true
   },
   {
    "code": 14,
    "name": "TOXOPLASMOSOIS",
-   "arabicName": null,
+   "arabicName": "داء المقوسات (التوكسوبلازما)",
    "isDeleteProtected": true
   },
   {
    "code": 15,
    "name": "HEMATOLOGY",
-   "arabicName": null,
+   "arabicName": "أمراض الدم",
    "isDeleteProtected": true
   },
   {
    "code": 16,
    "name": "Thyroid Hormones",
-   "arabicName": null,
+   "arabicName": "هرمونات الغدة الدرقية",
    "isDeleteProtected": true
   },
   {
    "code": 17,
    "name": "Antiphospholipid antibody syndrome",
-   "arabicName": null,
+   "arabicName": "متلازمة أضداد الفوسفوليبيد",
    "isDeleteProtected": true
   },
   {
    "code": 18,
    "name": "Cardiac Markers",
-   "arabicName": null,
+   "arabicName": "دلالات القلب",
    "isDeleteProtected": true
   },
   {
    "code": 19,
    "name": "TORCH Screen",
-   "arabicName": null,
+   "arabicName": "فحص التورش",
    "isDeleteProtected": true
   },
   {
    "code": 20,
    "name": "Coagulation Profile",
-   "arabicName": null,
+   "arabicName": "ملف التجلط",
    "isDeleteProtected": true
   },
   {
    "code": 21,
    "name": "Pancreas Hormones",
-   "arabicName": null,
+   "arabicName": "هرمونات البنكرياس",
    "isDeleteProtected": true
   },
   {
    "code": 22,
    "name": "Separate",
-   "arabicName": null,
+   "arabicName": "تحاليل منفصلة",
    "isDeleteProtected": true
   },
   {
    "code": 23,
    "name": "Semen Examination",
-   "arabicName": null,
+   "arabicName": "تحليل السائل المنوي",
    "isDeleteProtected": true
   },
   {
    "code": 24,
    "name": "Tumors Markers",
-   "arabicName": null,
+   "arabicName": "دلالات الأورام",
    "isDeleteProtected": true
   },
   {
    "code": 25,
    "name": "Serum Electrolytes",
-   "arabicName": null,
+   "arabicName": "أملاح المصل",
    "isDeleteProtected": true
   },
   {
    "code": 26,
    "name": "Urine Electrolytes",
-   "arabicName": null,
+   "arabicName": "أملاح البول",
    "isDeleteProtected": true
   },
   {
    "code": 27,
    "name": "CSF Electrolytes",
-   "arabicName": null,
+   "arabicName": "أملاح السائل النخاعي",
    "isDeleteProtected": true
   },
   {
    "code": 28,
    "name": "Vitamins",
-   "arabicName": null,
+   "arabicName": "الفيتامينات",
    "isDeleteProtected": true
   },
   {
    "code": 29,
    "name": "Trace Elements",
-   "arabicName": null,
+   "arabicName": "العناصر النزرة",
    "isDeleteProtected": true
   },
   {
    "code": 30,
    "name": "Iron Tests",
-   "arabicName": null,
+   "arabicName": "تحاليل الحديد",
    "isDeleteProtected": true
   },
   {
    "code": 31,
    "name": "Pregnancy Tests",
-   "arabicName": null,
+   "arabicName": "اختبارات الحمل",
    "isDeleteProtected": true
   },
   {
    "code": 32,
    "name": "Fertlity Hormones",
-   "arabicName": null,
+   "arabicName": "هرمونات الخصوبة",
    "isDeleteProtected": true
   },
   {
    "code": 33,
    "name": "Suprarenal Hormones",
-   "arabicName": null,
+   "arabicName": "هرمونات الغدة الكظرية",
    "isDeleteProtected": true
   },
   {
    "code": 34,
    "name": "VIROLOGY",
-   "arabicName": null,
+   "arabicName": "علم الفيروسات",
    "isDeleteProtected": true
   },
   {
    "code": 35,
    "name": "MOLECULAR BIOLOGY",
-   "arabicName": null,
+   "arabicName": "البيولوجيا الجزيئية",
    "isDeleteProtected": true
   },
   {
    "code": 37,
    "name": "Drug Monitoring",
-   "arabicName": null,
+   "arabicName": "مراقبة تركيز الأدوية",
    "isDeleteProtected": true
   },
   {
    "code": 38,
    "name": "Drugs of Abuse",
-   "arabicName": null,
+   "arabicName": "الكشف عن المواد المخدرة",
    "isDeleteProtected": true
   },
   {
    "code": 39,
    "name": "Coagulation Factors",
-   "arabicName": null,
+   "arabicName": "عوامل التجلط",
    "isDeleteProtected": true
   },
   {
    "code": 40,
    "name": "Immunoglobulins",
-   "arabicName": null,
+   "arabicName": "الغلوبولينات المناعية",
    "isDeleteProtected": true
   },
   {
    "code": 41,
    "name": "Blood Gases",
-   "arabicName": null,
+   "arabicName": "غازات الدم",
    "isDeleteProtected": true
   },
   {
    "code": 42,
    "name": "Hemoglobin electrophoresis",
-   "arabicName": null,
+   "arabicName": "الرحلان الكهربائي للهيموغلوبين",
    "isDeleteProtected": true
   },
   {
    "code": 43,
    "name": "Protein electrophoresis",
-   "arabicName": null,
+   "arabicName": "الرحلان الكهربائي للبروتينات",
    "isDeleteProtected": true
   },
   {
    "code": 44,
    "name": "Aminogram",
-   "arabicName": null,
+   "arabicName": "ملف الأحماض الأمينية",
    "isDeleteProtected": true
   },
   {
    "code": 45,
    "name": "WBCs function",
-   "arabicName": null,
+   "arabicName": "وظائف كرات الدم البيضاء",
    "isDeleteProtected": false
   },
   {
    "code": 47,
    "name": "Renal Failure",
-   "arabicName": null,
+   "arabicName": "الفشل الكلوي",
    "isDeleteProtected": false
   },
   {
    "code": 48,
    "name": "Diabetes profile",
-   "arabicName": null,
+   "arabicName": "ملف السكري",
    "isDeleteProtected": false
   },
   {
    "code": 49,
    "name": "Allergy Screen",
-   "arabicName": null,
+   "arabicName": "فحص الحساسية",
    "isDeleteProtected": false
   },
   {
    "code": 50,
    "name": "CYTOPATHOLOGY",
-   "arabicName": null,
+   "arabicName": "الباثولوجيا الخلوية",
    "isDeleteProtected": false
   }
  ],

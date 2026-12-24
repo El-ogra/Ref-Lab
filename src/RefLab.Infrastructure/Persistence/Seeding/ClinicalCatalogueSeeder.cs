@@ -19,7 +19,11 @@ public sealed record ClinicalCatalogueCounts(
     int Eligible,
     int Seeded,
     int AlreadyPresent,
-    int Rejected);
+    int Rejected)
+{
+    /// <summary>Existing rows whose missing Arabic name was filled by the repair.</summary>
+    public int ArabicNamesFilled { get; init; }
+}
 
 /// <summary>
 /// A record whose key already exists in the laboratory database but whose
@@ -102,7 +106,10 @@ public sealed record ClinicalCatalogueSeedReport(
 /// so the operation can be repeated after an interrupted run without
 /// duplicating anything. A record whose key is present but whose content
 /// differs is <b>not</b> overwritten and is <b>not</b> treated as an ordinary
-/// duplicate: it is reported as a conflict for the laboratory to resolve.
+/// duplicate: it is reported as a conflict for the laboratory to resolve. The
+/// one exception is a clinical sub-group that was seeded earlier with no Arabic
+/// name: its approved Arabic name is filled by code, while any non-empty Arabic
+/// name the laboratory already holds is preserved.
 /// </para>
 /// <para>
 /// Nothing is invented. A record that cannot be carried faithfully is rejected,
@@ -279,6 +286,8 @@ public sealed class ClinicalCatalogueSeeder
 
 
         var subGroupsSeeded = 0;
+        var subGroupsArabicNamesFilled = 0;
+        var subGroupArabicFills = new List<(int Code, string ArabicName)>();
         var testsSeeded = 0;
         var rangesSeeded = 0;
         var unitsSeeded = 0;
@@ -359,7 +368,20 @@ public sealed class ClinicalCatalogueSeeder
 
                 if (!string.Equals(existing.ArabicName, row.ArabicName, StringComparison.Ordinal))
                 {
-                    differing.Add("ArabicName");
+                    if (string.IsNullOrWhiteSpace(existing.ArabicName) &&
+                        !string.IsNullOrWhiteSpace(row.ArabicName))
+                    {
+                        // A sub-group that was seeded before the approved
+                        // translations were supplied receives its Arabic name
+                        // by code. A non-empty Arabic name belongs to the
+                        // laboratory and is never replaced.
+                        subGroupsArabicNamesFilled++;
+                        subGroupArabicFills.Add((row.Code, row.ArabicName));
+                    }
+                    else
+                    {
+                        differing.Add("ArabicName");
+                    }
                 }
 
                 if (differing.Count > 0)
@@ -394,6 +416,24 @@ public sealed class ClinicalCatalogueSeeder
             }
 
             subGroupsSeeded++;
+        }
+
+        // Fill the Arabic names of sub-groups that an earlier run already
+        // inserted without one. The entity is re-read before the update so a
+        // name the laboratory entered in the meantime is still preserved.
+        if (subGroupArabicFills.Count > 0 && !dryRun)
+        {
+            foreach (var (code, arabicName) in subGroupArabicFills)
+            {
+                var subGroup = await _context.ClinicalSubGroups
+                    .SingleAsync(candidate => candidate.Code == code, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (string.IsNullOrWhiteSpace(subGroup.ArabicName))
+                {
+                    subGroup.UpdateArabicName(arabicName);
+                }
+            }
         }
 
         foreach (var row in seed.Tests)
@@ -1072,6 +1112,11 @@ public sealed class ClinicalCatalogueSeeder
             outcomesRejected,
             rejectedOutcomeKeys));
 
+        if (subGroupsArabicNamesFilled > 0)
+        {
+            warnings.Add($"{subGroupsArabicNamesFilled} clinical sub-groups carried no Arabic name and were filled from the approved catalogue; non-empty Arabic names were left unchanged.");
+        }
+
         if (!dryRun)
         {
             await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -1083,7 +1128,10 @@ public sealed class ClinicalCatalogueSeeder
                 seed.SubGroups.Count - subGroupsRejected,
                 subGroupsSeeded,
                 subGroupsPresent,
-                subGroupsRejected),
+                subGroupsRejected)
+            {
+                ArabicNamesFilled = subGroupsArabicNamesFilled,
+            },
             new ClinicalCatalogueCounts(
                 seed.Tests.Count,
                 seed.Tests.Count - testsRejected,

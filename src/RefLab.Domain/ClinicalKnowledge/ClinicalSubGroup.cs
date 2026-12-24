@@ -9,8 +9,9 @@ namespace RefLab.Domain.ClinicalKnowledge;
 /// <remarks>
 /// Legacy evidence: <c>subgrouptable</c> carries <c>subgroupcode</c> (long),
 /// <c>subgroupname</c> (text 50), <c>arname</c> (text 50) and
-/// <c>deleteprotect</c> (boolean). The 46 shipped rows all carry an empty
-/// <c>arname</c>, so the Arabic name is optional here.
+/// <c>deleteprotect</c> (boolean). The 48 shipped rows carry an empty
+/// <c>arname</c> in the legacy catalogue, so the Arabic name is optional here;
+/// the approved Arabic names are supplied by the carried seed catalogue.
 /// </remarks>
 public sealed class ClinicalSubGroup
 {
