@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T04:56:35Z",
+  "generated_at": "2026-12-24T09:19:37Z",
   "generator": "scripts/kb_build.py",
-  "source_tree_fingerprint": "07c84b8c817dd63f5145242aafb572cfc5d3232c66700d69f45fadcaeafaa508",
-  "verified_against_commit": "127077ece6fec8e5b46055593b087c5f043013e9",
+  "source_tree_fingerprint": "c87ab5ca9e24c7863e82fca4b6e1b90f57c7e82e677c207704431c8575e149fd",
+  "verified_against_commit": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575",
   "counts": {
-    "source_files": 683,
-    "symbols": 759,
+    "source_files": 685,
+    "symbols": 761,
     "use_cases": 107,
     "tables": 31,
     "screens": 15,
@@ -40,7 +40,7 @@
       "bytes": 2147,
       "characters": 1483,
       "sha256": "043319679712e9379bd23a6194e66f33238867fae98870ecc5d810dd60eb35a1",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/ARCHITECTURE.md",
@@ -48,7 +48,7 @@
       "bytes": 18782,
       "characters": 15990,
       "sha256": "dbff844a06768a8da2124b9b517b7a8b36c0aa81d5fd343627227aff492765b0",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/CONVENTIONS.md",
@@ -56,7 +56,7 @@
       "bytes": 11689,
       "characters": 8400,
       "sha256": "0582f906ee2cff2a10dc0d23f4d5c4a8698c05348cbe3e1e6d29162fac8d58d4",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/DATA-MODEL.md",
@@ -64,7 +64,7 @@
       "bytes": 9022,
       "characters": 7035,
       "sha256": "bf1a617ddac742ff9c4c06cbebea138b22e8561b243341e8db9c7350dacd18fd",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/DOMAIN-RULES.md",
@@ -72,7 +72,7 @@
       "bytes": 13042,
       "characters": 9415,
       "sha256": "2503b590378cdedcb3374661fbacd0ed138e45e2e01601cc1c74bfef7b669f1c",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/OPERATIONS.md",
@@ -80,7 +80,7 @@
       "bytes": 8783,
       "characters": 6750,
       "sha256": "ca88ae4523458dbdffdff3762e657e840a3face7e2b2d8b8a1aad34deca67848",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/START-HERE.md",
@@ -88,7 +88,7 @@
       "bytes": 9443,
       "characters": 6771,
       "sha256": "1e3a774dcd72a6138c61a6983814db70424a95e5bec619329a73e37619f74fb1",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "Docs/KB/history/PHASES.md",
@@ -96,7 +96,7 @@
       "bytes": 5651,
       "characters": 4092,
       "sha256": "6f6c3d60857037c3833a0c62984964d698b43f8ad2bb433497e77807280c9962",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "IDEA.md",
@@ -104,7 +104,7 @@
       "bytes": 13192,
       "characters": 13190,
       "sha256": "c8b8a9753e87f3bf675bb07b1ae0ead4534c866708a3f29d774fdd43e320810f",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "README.md",
@@ -112,7 +112,7 @@
       "bytes": 19220,
       "characters": 18543,
       "sha256": "8e677296e1f154fb2163fcf0b138c7c2bbe2eda80f92d9e6856c5a2525e8d30f",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "ReferenceIndex/README.md",
@@ -120,7 +120,7 @@
       "bytes": 3748,
       "characters": 2546,
       "sha256": "a366de9e338c5578a954217f77a21e3219475123d3122d7b429e29f4df248934",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_COMPLETE_INDEX.md",
@@ -128,7 +128,7 @@
       "bytes": 36206,
       "characters": 35721,
       "sha256": "8b6d9a6100926e368810d39c1cd07092774c6bf5fae34c1df267cef90d954066",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_FILE_INVENTORY.csv",
@@ -136,7 +136,7 @@
       "bytes": 78244,
       "characters": 69709,
       "sha256": "955d759653d7b44c528356bd13f0c49053813bc8ff81bedacc75de7779ba38e9",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     },
     {
       "path": "ReferenceIndex/RefLab_V2_OPEN_ITEMS_MAP.csv",
@@ -144,7 +144,7 @@
       "bytes": 44935,
       "characters": 44935,
       "sha256": "10a15dca3d4a5bea31b006c3b748e5f991fde56d9613002a0c0259644b300912",
-      "verified_against": "127077ece6fec8e5b46055593b087c5f043013e9"
+      "verified_against": "0ff3a188fb7e6f22769ce2dfedcdccee649b1575"
     }
   ],
   "feature_files": [

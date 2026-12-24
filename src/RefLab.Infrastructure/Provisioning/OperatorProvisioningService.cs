@@ -70,12 +70,16 @@ public sealed class OperatorProvisioningService
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     public Task<OperatorProvisioningReport> InspectAsync(CancellationToken cancellationToken = default) =>
-        BuildReportAsync(applied: false, credentialProvider: null, cancellationToken);
+        BuildReportAsync(
+            OperatorProvisioningAction.Inspect,
+            applied: false,
+            credentialProvider: null,
+            demoteOthers: false,
+            cancellationToken);
 
     /// <summary>
-    /// Reduces every account that is not the protected administrator account
-    /// to a normal user, and establishes the protected account when the
-    /// laboratory has none.
+    /// Establishes the protected administrator account when the laboratory has
+    /// none, and changes no other account.
     /// </summary>
     /// <param name="credentialProvider">
     /// Asks the owner for the credential of the protected administrator
@@ -85,20 +89,59 @@ public sealed class OperatorProvisioningService
     /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <remarks>
+    /// <para>
+    /// This run creates one account and touches nothing else. Every other
+    /// account of the laboratory keeps the administrator flag, the active
+    /// state and every grant it holds: which grants an account needs is the
+    /// laboratory's decision, and a run that establishes the first
+    /// administrator has no business making it.
+    /// </para>
+    /// <para>
+    /// Reducing the other accounts to normal users is a separate action of its
+    /// own — <see cref="DemoteOthersAsync"/> — which the owner asks for
+    /// explicitly and which asks for its own confirmation.
+    /// </para>
+    /// </remarks>
+    public Task<OperatorProvisioningReport> ApplyAsync(
+        Func<string> credentialProvider,
+        CancellationToken cancellationToken = default) =>
+        BuildReportAsync(
+            OperatorProvisioningAction.Apply,
+            applied: true,
+            credentialProvider,
+            demoteOthers: false,
+            cancellationToken);
+
+    /// <summary>
+    /// Reduces every account that is not the protected administrator account
+    /// to a normal user.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <remarks>
     /// Every other account loses the administrator flag and the permission
     /// that administers the operators, so that it is a normal user and cannot
     /// leave the laboratory without administrative access. Its functional
     /// grants are preserved and reported, because which grants an account
     /// needs is the laboratory's decision and not this tool's.
+    /// <para>
+    /// This is an action of its own, and it is never part of the run that
+    /// establishes the protected administrator account.
+    /// </para>
     /// </remarks>
-    public Task<OperatorProvisioningReport> ApplyAsync(
-        Func<string> credentialProvider,
+    public Task<OperatorProvisioningReport> DemoteOthersAsync(
         CancellationToken cancellationToken = default) =>
-        BuildReportAsync(applied: true, credentialProvider, cancellationToken);
+        BuildReportAsync(
+            OperatorProvisioningAction.DemoteOthers,
+            applied: true,
+            credentialProvider: null,
+            demoteOthers: true,
+            cancellationToken);
 
     private async Task<OperatorProvisioningReport> BuildReportAsync(
+        OperatorProvisioningAction action,
         bool applied,
         Func<string>? credentialProvider,
+        bool demoteOthers,
         CancellationToken cancellationToken)
     {
         var operators = ReadOperators();
@@ -130,6 +173,28 @@ public sealed class OperatorProvisioningService
             var wasAdministrator = @operator.IsAdministrator;
 
             var before = Describe(@operator);
+
+            if (!demoteOthers)
+            {
+                // The run establishes the protected administrator account and
+                // nothing else. The account is reported as it is, and it is
+                // not written.
+                entries.Add(new OperatorProvisioningEntry(
+                    @operator.Id,
+                    @operator.Name,
+                    IsProtectedAccount: false,
+                    wasAdministrator,
+                    wasAdministrator,
+                    @operator.IsActive,
+                    @operator.IsActive,
+                    before,
+                    before,
+                    applied
+                        ? "Untouched: this run establishes the protected administrator account and changes no other account."
+                        : "As it is: nothing was changed."));
+
+                continue;
+            }
 
             var after = before
                 .Where(name => !string.Equals(name, nameof(Permission.ManageOperators), StringComparison.Ordinal))
@@ -194,7 +259,8 @@ public sealed class OperatorProvisioningService
         return new OperatorProvisioningReport(
             applied,
             ProtectedAccountPolicy.ProtectedOperatorName,
-            entries);
+            entries,
+            action);
     }
 
     private Operator CreateProtectedAccount(string password)

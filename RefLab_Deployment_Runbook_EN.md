@@ -205,13 +205,19 @@ by the deployment procedure, not by the application.
 # Reports what the provisioning would do. Nothing is changed.
 dotnet run --project tools/RefLab.Provisioning -- --inspect
 
-# Establishes the protected administrator account.
+# Establishes the protected administrator account. No other account is changed.
 dotnet run --project tools/RefLab.Provisioning -- --apply
+
+# Reduces every account except the protected one to a normal user. The tool
+# asks for a confirmation before it writes anything.
+dotnet run --project tools/RefLab.Provisioning -- --demote-others
 ```
 
 | Property | How it is met |
 |---|---|
 | A fresh installation can be signed into | The `--apply` run creates the protected administrator account `developer`. |
+| **No other account is changed** | The `--apply` run creates one account and touches nothing else: the administrator flag, the active state and every grant of every other account are left exactly as they were. Which grants an account needs is the laboratory's decision, and a run that establishes the first administrator has no business making it. |
+| The reduction of the other accounts is a separate action | `--demote-others` reduces every account that is not the protected administrator account to a normal user: the administrator flag is cleared and the permission that administers the operators is removed, while the functional grants are kept. It is never part of `--apply`, and it asks for the confirmation `DEMOTE` before it writes. |
 | The account carries administrator rights | The account is created with the administrator flag and is active. |
 | The password is stored only as a PBKDF2 hash | The credential is hashed by the existing `Pbkdf2PasswordHasher`; the plain value is never stored, never logged and never written to a file. |
 | The password is changed after the first sign-in | The credential is asked for at execution time and is a **temporary** one. The owner signs in with it and changes it immediately, through the self-service `ChangeOwnPassword` operation of the operator screen. |
@@ -290,31 +296,96 @@ of a fresh installation.
 | The full backup of the laboratory database | **Every night**, after the laboratory has closed. |
 | The log backup | Every night, together with the database. |
 | The restore rehearsal | **Every month**, against a disposable database, following §7.4. |
-| The copy kept off the laboratory machine | The backup files are copied to a second machine or to a network share. A backup that only exists on the machine it protects is not a backup. |
+| A copy of the backup away from the laboratory machine | **Not required by this runbook.** The laboratory manager may copy, move or send the backup files wherever they wish — to a USB disk, to a network share, to a cloud drive, or keep them on the laboratory machine. The choice belongs to the laboratory. |
 
 ### 7.2 The backup
 
 ```sql
 BACKUP DATABASE [RefLabDb]
 TO DISK = N'C:\\Backups\\RefLabDb_20261217_2300.bak'
-WITH FORMAT, COMPRESSION, STATS = 10;
+WITH FORMAT, STATS = 10;
 ```
 
-Take the backup with **`-Check Media`** before it is trusted, and keep the
-output of every backup run in the laboratory's own log book.
+> **`COMPRESSION` is deliberately not in this command.** SQL Server **Express**
+> refuses it — *"BACKUP DATABASE WITH COMPRESSION is not supported on Express
+> Edition"* — and the laboratory runs SQL Server Express. The backup is
+> therefore written without compression: the file is larger, and it is
+> written at all. (An earlier version of this runbook carried
+> `WITH COMPRESSION` and stated that the option works in every edition from
+> SQL Server 2012 onward. **That statement was wrong for Express**, and it is
+> corrected here.)
+
+**Verify the backup before it is trusted**, and keep the output of every
+backup run in the laboratory's own log book:
+
+```sql
+RESTORE VERIFYONLY FROM DISK = N'C:\\Backups\\RefLabDb_20261217_2300.bak';
+```
+
+The answer **"The backup set on file 1 is valid."** is the evidence. A
+backup that has not been verified is a file, not yet a backup.
+
+#### Who may read the backup files
+
+The backup files hold the laboratory's patient data. They are readable by
+**the laboratory manager and the SQL Server service, and by nobody else.**
+Run these in PowerShell, signed in as the manager, and replace
+`<manager-account>` with the Windows account of the laboratory manager:
+
+```powershell
+# The folder: the manager and the SQL Server service may write into it.
+icacls "C:\Backups" /inheritance:r /grant:r "NT SERVICE\MSSQL$:(OI)(CI)(M)" "<manager-account>:(OI)(CI)(F)"
+
+# The backup file itself: readable by the manager and by the SQL Server
+# service, and by nobody else.
+icacls "C:\Backups\RefLabDb_20261217_2300.bak" /inheritance:r /grant:r "NT SERVICE\MSSQL$:(R)" "<manager-account>:(R)"
+
+# Check what the file is readable by.
+icacls "C:\Backups\RefLabDb_20261217_2300.bak"
+```
+
+`NT SERVICE\MSSQL$` is the account SQL Server Express runs under by default.
+If the laboratory installed the service under an account of its own, that
+account is the one to name instead.
+
+> The SQL Server service needs **write** access to the *folder* — it writes
+> the backup file there — and **read** access to the *file*, which it reads
+> when the database is restored. The manager needs both.
+
+#### A backup cannot be restored onto an older engine
+
+The format of a backup is read by the engine that wrote it and by **later**
+engines only. A backup taken on SQL Server 2022 cannot be restored on SQL
+Server 2019 or older, and a backup taken on SQL Server Express 2019 cannot be
+restored on SQL Server 2012.
+
+The minimum engine this product runs on is **SQL Server 2012** (§1). The
+laboratory runs SQL Server Express 2019 or 2022, so a backup taken there is
+restorable on that engine and on every later one — and on **no older
+engine**. When the engine of the laboratory is upgraded, the backups taken
+before the upgrade can no longer be restored on the new engine: restore
+them on the old engine first, or keep the old engine until they are no
+longer needed.
 
 ### 7.3 The restore
 
 ```sql
 -- The target database is restored with MOVE, because the names of the files
--- of the source and of the target have to differ.
+-- of the source and of the target have to differ. Each MOVE names the
+-- logical file of the source and the physical file of the target, with TO
+-- between them.
 RESTORE DATABASE [RefLabDbRestore]
 FROM DISK = N'C:\\Backups\\RefLabDb_20261217_2300.bak'
-WITH MOVE N'RefLabDb', N'C:\\Backups\\RefLabDbRestore.mdf',
-     MOVE N'RefLabDb_log', N'C:\\Backups\\RefLabDbRestore_log.ldf',
+WITH MOVE N'RefLabDb' TO N'C:\\Backups\\RefLabDbRestore.mdf',
+     MOVE N'RefLabDb_log' TO N'C:\\Backups\\RefLabDbRestore_log.ldf',
      RECOVERY,
      STATS = 10;
 ```
+
+> The earlier version of this runbook wrote the clause as
+> `MOVE N'RefLabDb', N'...'` — without the `TO`. SQL Server refuses that
+> form ("Incorrect syntax near ','"), and the restore of §7.4 could not run.
+> The clause above is the one that was run against the engine.
 
 > The logical file names of the backup are the ones of the laboratory
 > database. **Confirm them before the rehearsal** rather than assuming them:
@@ -336,7 +407,7 @@ it:
    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Patients';
    SELECT COUNT(*) FROM __EFMigrationsHistory;
    ```
-   The second count must be **16** for build 0.2.0, and the first must
+   The second count must be **17** for build 0.2.0, and the first must
    match the laboratory database.
 3. **The data is complete** — the row counts of the principal tables of the
    laboratory database and of the restored database are compared and are

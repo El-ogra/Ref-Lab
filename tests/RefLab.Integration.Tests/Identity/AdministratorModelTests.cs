@@ -104,7 +104,7 @@ public sealed class AdministratorModelTests
     }
 
     [Fact]
-    public async Task The_provisioning_reduces_the_other_accounts_and_leaves_the_protected_account_untouched()
+    public async Task The_provisioning_creates_the_protected_account_and_changes_no_other_account()
     {
         await using var host = await IntegrationTestHost.CreateAsync();
 
@@ -148,15 +148,19 @@ public sealed class AdministratorModelTests
         Assert.Contains(Permission.EnterResults, protectedAccount.Permissions);
         Assert.Equal("hash", protectedAccount.PasswordHash);
 
-        // Every other account is a normal user.
-        var reduced = stored.Single(candidate => candidate.Id == chief.Id);
-        Assert.False(reduced.IsAdministrator);
-        Assert.DoesNotContain(Permission.ManageOperators, reduced.Permissions);
+        // Every other account is exactly as it was. Establishing the first
+        // administrator is no reason to change the accounts of the laboratory:
+        // the administrator flag, the active state and every grant are kept.
+        var chiefAccount = stored.Single(candidate => candidate.Id == chief.Id);
+        Assert.True(chiefAccount.IsAdministrator);
+        Assert.True(chiefAccount.IsActive);
+        Assert.Contains(Permission.ManageOperators, chiefAccount.Permissions);
 
-        var untouched = stored.Single(candidate => candidate.Id == technician.Id);
-        Assert.False(untouched.IsAdministrator);
-        Assert.Contains(Permission.EnterResults, untouched.Permissions);
-        Assert.Contains(Permission.PrintReports, untouched.Permissions);
+        var technicianAccount = stored.Single(candidate => candidate.Id == technician.Id);
+        Assert.False(technicianAccount.IsAdministrator);
+        Assert.True(technicianAccount.IsActive);
+        Assert.Contains(Permission.EnterResults, technicianAccount.Permissions);
+        Assert.Contains(Permission.PrintReports, technicianAccount.Permissions);
 
         // The report names every account and its before and after, and it
         // never carries the credential.
@@ -166,6 +170,51 @@ public sealed class AdministratorModelTests
         Assert.Contains("chief", text, StringComparison.Ordinal);
         Assert.Contains("bench.tech", text, StringComparison.Ordinal);
         Assert.DoesNotContain(Credential, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_demotion_of_the_other_accounts_is_a_separate_action()
+    {
+        await using var host = await IntegrationTestHost.CreateAsync();
+
+        var developer = Operator.Create(1, "developer", "hash");
+        developer.SetAdministrator(true);
+
+        var chief = Operator.Create(2, "chief", "hash");
+        chief.SetAdministrator(true);
+        chief.Grant(Permission.ManageOperators);
+
+        var technician = Operator.Create(3, "bench.tech", "hash");
+        technician.Grant(Permission.EnterResults);
+        technician.Grant(Permission.PrintReports);
+
+        host.Context.Set<Operator>().AddRange(developer, chief, technician);
+        await host.Context.SaveChangesAsync();
+
+        var service = new OperatorProvisioningService(host.Context, host.Context, new Pbkdf2PasswordHasher());
+
+        var report = await service.DemoteOthersAsync();
+
+        Assert.True(report.Applied);
+
+        var stored = host.Context.Set<Operator>().AsNoTracking().ToArray();
+
+        // The protected account is not modified in any respect.
+        var protectedAccount = stored.Single(candidate => candidate.Id == developer.Id);
+        Assert.True(protectedAccount.IsAdministrator);
+        Assert.True(protectedAccount.IsActive);
+        Assert.Equal("hash", protectedAccount.PasswordHash);
+
+        // Every other account is a normal user, and its functional grants are
+        // kept: which grants an account needs is the laboratory's decision.
+        var reduced = stored.Single(candidate => candidate.Id == chief.Id);
+        Assert.False(reduced.IsAdministrator);
+        Assert.DoesNotContain(Permission.ManageOperators, reduced.Permissions);
+
+        var untouched = stored.Single(candidate => candidate.Id == technician.Id);
+        Assert.False(untouched.IsAdministrator);
+        Assert.Contains(Permission.EnterResults, untouched.Permissions);
+        Assert.Contains(Permission.PrintReports, untouched.Permissions);
     }
 
     [Fact]

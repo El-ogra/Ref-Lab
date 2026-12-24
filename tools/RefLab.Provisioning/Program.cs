@@ -46,6 +46,12 @@ public static class Program
     /// <summary>The name of the report file of a dry run.</summary>
     public const string DefaultReportFileName = "seed-dry-run-report.txt";
 
+    /// <summary>
+    /// The word the owner types to confirm the demotion of every account
+    /// that is not the protected administrator account.
+    /// </summary>
+    public const string DemotionConfirmationWord = "DEMOTE";
+
     /// <summary>The entry point.</summary>
     /// <param name="args">The command-line arguments.</param>
     /// <returns>The exit code of the run.</returns>
@@ -114,9 +120,7 @@ public static class Program
                     return await SeedAsync(context, dryRun: false, options.ReportPath).ConfigureAwait(false);
 
                 default:
-                    return await ProvisionOperatorsAsync(
-                        context,
-                        options.Command == DeploymentCommand.Apply).ConfigureAwait(false);
+                    return await ProvisionOperatorsAsync(context, options.Command).ConfigureAwait(false);
             }
         }
         catch (WeakPasswordException exception)
@@ -255,16 +259,52 @@ public static class Program
     /// Reports the operator accounts of the laboratory and establishes the
     /// protected administrator account.
     /// </summary>
-    private static async Task<int> ProvisionOperatorsAsync(RefLabDbContext context, bool apply)
+    private static async Task<int> ProvisionOperatorsAsync(
+        RefLabDbContext context,
+        DeploymentCommand command)
     {
         var service = new OperatorProvisioningService(context, context, new Pbkdf2PasswordHasher());
 
-        if (!apply)
+        if (command == DeploymentCommand.Inspect)
         {
             var report = await service.InspectAsync().ConfigureAwait(false);
 
             Console.WriteLine(report.ToDisplayText());
-            Console.WriteLine("Nothing was changed. Run again with --apply to write the changes.");
+            Console.WriteLine(
+                "Nothing was changed. Run again with --apply to establish the protected administrator "
+                + "account, or with --demote-others to reduce every other account to a normal user.");
+
+            return 0;
+        }
+
+        if (command == DeploymentCommand.DemoteOthers)
+        {
+            Console.WriteLine(
+                "This run reduces every account that is not the protected administrator account to a "
+                + "normal user: the administrator flag is cleared and the permission that administers "
+                + "the operators is removed. The functional grants of every account are kept.");
+
+            Console.WriteLine();
+
+            var confirmation = ReadConfirmation(
+                "Type DEMOTE to confirm: ");
+
+            if (!string.Equals(confirmation, DemotionConfirmationWord, StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("The demotion was not confirmed. Nothing was changed.");
+
+                return 2;
+            }
+
+            var demoted = await service.DemoteOthersAsync().ConfigureAwait(false);
+
+            Console.WriteLine(demoted.ToDisplayText());
+            Console.WriteLine();
+            Console.WriteLine(
+                "Every account that is not the protected administrator account has been reduced to a "
+                + "normal user: the administrator flag was cleared and the permission that administers "
+                + "the operators was removed. Give the accounts of the laboratory their permissions "
+                + "again on the operator administration screen.");
 
             return 0;
         }
@@ -314,10 +354,9 @@ public static class Program
 
         Console.WriteLine();
         Console.WriteLine(
-            "Every account that is not the protected administrator account has been reduced to a "
-            + "normal user: the administrator flag was cleared and the permission that administers "
-            + "the operators was removed. Give the accounts of the laboratory their permissions "
-            + "again on the operator administration screen.");
+            "No other account was changed: this run establishes the protected administrator account "
+            + "and leaves every other account of the laboratory exactly as it was. To reduce the "
+            + "other accounts to normal users, run the tool again with --demote-others.");
 
         return 0;
     }
@@ -331,13 +370,34 @@ public static class Program
         Console.WriteLine("  --seed-dry-run         report what the catalogue seeding would do, and write nothing");
         Console.WriteLine("  --seed                 write the clinical catalogue");
         Console.WriteLine("  --inspect              report the operator accounts and what would change (default)");
-        Console.WriteLine("  --apply                establish the protected administrator account and reduce the others");
+        Console.WriteLine("  --apply                establish the protected administrator account; no other account is changed");
+        Console.WriteLine("  --demote-others        reduce every account except the protected one to a normal user (asks for a confirmation)");
         Console.WriteLine("  --report <file>        the file the report of a catalogue run is written to");
         Console.WriteLine();
         Console.WriteLine(
             "The connection string is read from the "
             + $"{WorkstationConfiguration.ConnectionStringVariable} environment variable, "
             + $"and from the '{WorkstationConfiguration.FileName}' file of the workstation.");
+    }
+
+    /// <summary>
+    /// Reads a confirmation word.
+    /// </summary>
+    /// <param name="prompt">The prompt shown to the owner.</param>
+    /// <returns>The word that was typed, without the spaces around it.</returns>
+    /// <remarks>
+    /// The word is not a credential, so it is shown as it is typed: the owner
+    /// has to see what the tool received.
+    /// </remarks>
+    private static string ReadConfirmation(string prompt)
+    {
+        Console.Write(prompt);
+
+        var line = Console.ReadLine() ?? string.Empty;
+
+        Console.WriteLine();
+
+        return line.Trim();
     }
 
     private static string ReadSecret(string prompt)
@@ -387,6 +447,12 @@ public static class Program
         /// <summary>Establish the protected administrator account.</summary>
         Apply,
 
+        /// <summary>
+        /// Reduce every account that is not the protected administrator
+        /// account to a normal user.
+        /// </summary>
+        DemoteOthers,
+
         /// <summary>Apply the pending migrations of the schema.</summary>
         Migrate,
 
@@ -424,6 +490,11 @@ public static class Program
 
                     case "--apply":
                         command = DeploymentCommand.Apply;
+                        seen = true;
+                        break;
+
+                    case "--demote-others":
+                        command = DeploymentCommand.DemoteOthers;
                         seen = true;
                         break;
 

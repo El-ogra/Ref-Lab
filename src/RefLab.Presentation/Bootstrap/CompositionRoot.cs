@@ -95,11 +95,14 @@ public static class CompositionRoot
 
         var builder = Host.CreateApplicationBuilder();
 
-        // The diagnostic log of the workstation. The provider writes to the
-        // file the configuration names, or to the file under the application
-        // data directory when the configuration names none.
-        builder.Logging.AddProvider(
-            new FileLoggerProvider(LogPathOf(configuration)));
+        // The logging of the workstation. The console and the debug output
+        // carry the warnings and the errors, and the support log file — the
+        // file the configuration names, or the file under the application
+        // data directory when the configuration names none — carries the
+        // whole trail. The Entity Framework records below Warning are not
+        // written to the file, and the text of the others is withheld from
+        // it.
+        builder.Logging.AddWorkstationLogging(LogPathOf(configuration));
 
         // The culture of the workstation is applied before the first
         // message is formatted, so that a number or a date in a message is

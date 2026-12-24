@@ -131,15 +131,23 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             : lines;
 
         // The money of the invoice, in the order the laboratory's rule
-        // states: the original price, then the discount, then the net. The
-        // referring party's commission is not one of them and never appears
-        // on this document.
-        var moneyRows = new[]
+        // states: the original price, then the extra charges, then the
+        // discount, then the net. The extra-charge line appears only when the
+        // cash desk added a charge to the account; an order without a charge
+        // carries no such line. The referring party's commission is not one of
+        // these lines and never appears on this document.
+        var moneyRows = new List<ReportRow>
         {
             new ReportRow(new[] { $"Original price: {gross.ToString(_culture.Current)} {order.CurrencyCode}" }),
-            new ReportRow(new[] { $"Discount: {discount.ToString(_culture.Current)} {order.CurrencyCode}" }),
-            new ReportRow(new[] { $"Net: {total.ToString(_culture.Current)} {order.CurrencyCode}" }),
         };
+
+        if (charge > 0m)
+        {
+            moneyRows.Add(new ReportRow(new[] { $"Extra charges: {charge.ToString(_culture.Current)} {order.CurrencyCode}" }));
+        }
+
+        moneyRows.Add(new ReportRow(new[] { $"Discount: {discount.ToString(_culture.Current)} {order.CurrencyCode}" }));
+        moneyRows.Add(new ReportRow(new[] { $"Net: {total.ToString(_culture.Current)} {order.CurrencyCode}" }));
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
             "INVOICE",

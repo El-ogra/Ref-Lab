@@ -1,4 +1,5 @@
 using RefLab.Application.Common;
+using RefLab.Application.Features.Billing;
 using RefLab.Application.Features.Reporting;
 using RefLab.Application.Features.Results;
 using RefLab.Application.Tests.Fakes;
@@ -226,6 +227,9 @@ public sealed class InvoiceTests
         Assert.DoesNotContain("999", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Commission", text, StringComparison.OrdinalIgnoreCase);
 
+        // An order without a charge carries no extra-charge line.
+        Assert.DoesNotContain("Extra charges", text, StringComparison.OrdinalIgnoreCase);
+
         // The document carries the money of the invoice in the order the
         // laboratory's rule states: the original price, then the discount,
         // then the net.
@@ -249,5 +253,52 @@ public sealed class InvoiceTests
             .ToArray();
 
         Assert.DoesNotContain(names, name => name.Contains("Commission", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The invoice shows the original price, the extra charges, the discount
+    /// and the net, in that order.
+    /// </summary>
+    /// <remarks>
+    /// The order is worth 150, the discount is thirty percent of it and the
+    /// cash desk added a charge of ten: the patient owes 150 - 30 + 10 = 130.
+    /// The order is priced through the real path of the cash desk, so the
+    /// amounts the invoice reads are the amounts the domain rule wrote.
+    /// </remarks>
+    [Fact]
+    public async Task The_invoice_shows_the_original_price_the_extra_charges_the_discount_and_the_net()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+        var test = TestData.CreateOrderTest(order);
+
+        test.SetPrice(Money.Create(150m, "EGP"), DateTimeOffset.UtcNow, "lab.tech");
+
+        order.SetAmounts(null, null, null, Percentage.Create(20m));
+
+        host.Db.Seed(patient, order, test);
+
+        await host.Sender.Send(
+            new AddAdditiveChargeCommand(order.Id, 10m, "sample collection"),
+            CancellationToken.None);
+
+        var result = await host.Sender.Send(
+            new PrintPatientInvoiceCommand(order.Id, @"D:\out"),
+            CancellationToken.None);
+
+        Assert.Equal(150m, result.GrossTotalPrice);
+        Assert.Equal(10m, result.AdditiveCharge);
+        Assert.Equal(30m, result.Discount);
+        Assert.Equal(130m, result.TotalPrice);
+        Assert.Equal(130m, result.AmountDue);
+
+        var totals = host.Renderer.LastRequest!.Sections.Single(section => section.Name == "TOTALS");
+
+        Assert.Equal(4, totals.Rows.Count);
+        Assert.Contains("Original price: 150", totals.Rows[0].Cells[0], StringComparison.Ordinal);
+        Assert.Contains("Extra charges: 10", totals.Rows[1].Cells[0], StringComparison.Ordinal);
+        Assert.Contains("Discount: 30", totals.Rows[2].Cells[0], StringComparison.Ordinal);
+        Assert.Contains("Net: 130", totals.Rows[3].Cells[0], StringComparison.Ordinal);
     }
 }

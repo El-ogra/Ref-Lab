@@ -17,6 +17,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.33" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <!-- The console and the debug output of the workstation. Both are
+         registered by the logging of the workstation with the levels the
+         laboratory asked for; see Logging/WorkstationLogging.cs. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
     <PackageReference Include="QuestPDF" Version="2026.9.1" />
   </ItemGroup>
 
