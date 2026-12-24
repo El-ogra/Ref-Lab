@@ -107,6 +107,54 @@ public sealed class ClinicalConstant
                decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 
+    /// <summary>
+    /// Sets the value of a constant slot.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A laboratory may correct a factor without a software change, and the
+    /// slot the haemoglobin to haematocrit factor lives in is the one it
+    /// corrects most often. The value is kept exactly as it was written, so
+    /// that a slot that holds a token rather than a number — the legacy
+    /// <c>2CVJW</c>, for instance — can still be carried.
+    /// </para>
+    /// <para>
+    /// The slot is validated, and the value is trimmed. A slot may be
+    /// emptied: an empty slot holds no factor, and a derivation that reads
+    /// it refuses to run rather than deriving from a factor nobody approved.
+    /// </para>
+    /// </remarks>
+    /// <param name="slot">The slot to write.</param>
+    /// <param name="value">The value to write, or <see langword="null"/> to empty the slot.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The slot is outside the range of slots the group provides.
+    /// </exception>
+    public void SetValue(int slot, string? value)
+    {
+        ValidateSlot(slot);
+
+        var values = Values.ToArray();
+
+        values[slot - 1] = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        Values = values;
+    }
+
+    /// <summary>
+    /// Whether a slot holds a number greater than zero.
+    /// </summary>
+    /// <param name="slot">The slot to read.</param>
+    /// <returns><see langword="true"/> when the slot holds a positive number.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The slot is outside the range of slots the group provides.
+    /// </exception>
+    public bool HoldsPositiveNumber(int slot)
+    {
+        ValidateSlot(slot);
+
+        return TryGetNumber(slot, out var value) && value > 0m;
+    }
+
     private static void ValidateSlot(int slot)
     {
         if (slot < 1 || slot > SlotCount)

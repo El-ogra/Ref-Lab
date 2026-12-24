@@ -84,15 +84,96 @@
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                             <Button Content="{DynamicResource Command.Add}" Style="{StaticResource ActionButtonStyle}" Command="{Binding CreateReferenceRangeCommand}" />
                             <Button Content="{DynamicResource Command.Edit}" Style="{StaticResource ActionButtonStyle}" Command="{Binding UpdateReferenceRangeCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadReferenceRangesCommand}" />
                         </StackPanel>
-                        <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferenceRanges}">
+                        <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ReferenceRanges}" SelectedItem="{Binding SelectedReferenceRange, Mode=TwoWay}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{DynamicResource Column.TestCode}" Binding="{Binding TestCode}" Width="80" />
                                 <DataGridTextColumn Header="{DynamicResource Column.SexScope}" Binding="{Binding SexScope}" Width="90" />
+                                <DataGridTextColumn Header="{DynamicResource Field.AgeFrom}" Binding="{Binding AgeFrom}" Width="70" />
+                                <DataGridTextColumn Header="{DynamicResource Field.AgeTo}" Binding="{Binding AgeTo}" Width="70" />
                                 <DataGridTextColumn Header="{DynamicResource Column.AgeUnit}" Binding="{Binding AgeUnit}" Width="90" />
                                 <DataGridTextColumn Header="{DynamicResource Column.Range}" Binding="{Binding RangeText}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <!--
+                            The window of the range.
+
+                            The window is expressed in one unit, and the unit
+                            is part of the window: a window without a unit
+                            matches no patient, because the age of a patient
+                            is compared with a band in the unit of the band.
+                            The first entry of the list carries no unit at
+                            all, for the band whose window the laboratory has
+                            not established yet.
+                        -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" DockPanel.Dock="Bottom">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.TestCode}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding NewRangeTestCode, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Column.SexScope}" Style="{StaticResource BaseTextStyle}" />
+                                <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                          ItemsSource="{Binding SexScopes}"
+                                          SelectedItem="{Binding NewRangeSexScope}" />
+                                <TextBlock Text="{DynamicResource Field.AgeFrom}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding NewRangeAgeFrom, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.AgeTo}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding NewRangeAgeTo, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Column.AgeUnit}" Style="{StaticResource BaseTextStyle}" />
+                                <ComboBox Style="{StaticResource LabComboBoxStyle}"
+                                          ItemsSource="{Binding AgeUnits}"
+                                          SelectedItem="{Binding NewRangeAgeUnit}" />
+                                <TextBlock Text="{DynamicResource Field.LowLimit}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding NewRangeLowLimit, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.HighLimit}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding NewRangeHighLimit, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem Header="{DynamicResource Panel.ClinicalConstants}" Style="{StaticResource LabTabItemStyle}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                            <Button Content="{DynamicResource Command.Save}" Style="{StaticResource ActionButtonStyle}" Command="{Binding SaveClinicalConstantCommand}" />
+                            <Button Content="{DynamicResource Command.Refresh}" Style="{StaticResource ActionButtonStyle}" Command="{Binding LoadClinicalConstantsCommand}" />
+                        </StackPanel>
+                        <DataGrid Style="{StaticResource LabDataGridStyle}" ItemsSource="{Binding ClinicalConstants}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{DynamicResource Field.ConstantGroup}" Binding="{Binding GroupName}" Width="140" />
+                                <DataGridTextColumn Header="{DynamicResource Field.ConstantValue}" Binding="{Binding Display}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!--
+                            The factor of a clinical derivation.
+
+                            The factors are held as data, so that the
+                            laboratory can correct one without a software
+                            change. The haemoglobin-to-haematocrit factor is
+                            held in slot 1 of the blood-count group, and the
+                            derived haematocrit is withheld until the
+                            laboratory has configured it.
+                        -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" DockPanel.Dock="Bottom">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Field.ConstantGroup}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding ConstantGroupName, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.ConstantSlot}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding ConstantSlot, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{DynamicResource Field.ConstantValue}" Style="{StaticResource BaseTextStyle}" />
+                                <TextBox Style="{StaticResource LabTextBoxStyle}"
+                                         Text="{Binding ConstantValue, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
                 </TabItem>
 

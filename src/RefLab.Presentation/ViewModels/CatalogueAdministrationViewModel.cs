@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using RefLab.Application.Common;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Application.Features.Configuration;
+using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
+using RefLab.Domain.Rules;
 using RefLab.Domain.Microbiology;
 using RefLab.Presentation.Common;
 
@@ -175,8 +177,35 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     private SexScope _newRangeSexScope = SexScope.All;
 
     /// <summary>The age unit of a new reference range.</summary>
+    /// <remarks>
+    /// The unit is optional: a band whose unit the laboratory has not
+    /// established matches no patient, and the laboratory says what the window
+    /// means before the band is used.
+    /// </remarks>
     [ObservableProperty]
-    private AgeUnit _newRangeAgeUnit = AgeUnit.Years;
+    private AgeUnit? _newRangeAgeUnit = AgeUnit.Years;
+
+    /// <summary>The lower bound of the age window of the range.</summary>
+    [ObservableProperty]
+    private decimal? _newRangeAgeFrom;
+
+    /// <summary>The upper bound of the age window of the range.</summary>
+    [ObservableProperty]
+    private decimal? _newRangeAgeTo;
+
+    /// <summary>The reference range highlighted in the listing.</summary>
+    [ObservableProperty]
+    private ReferenceRangeDto? _selectedReferenceRange;
+
+    /// <summary>
+    /// The age units an age window may be expressed in.
+    /// </summary>
+    /// <remarks>
+    /// The first entry carries no unit at all: it is the band whose window the
+    /// laboratory has not established yet.
+    /// </remarks>
+    public IReadOnlyList<AgeUnit?> AgeUnits { get; } =
+        new AgeUnit?[] { null, AgeUnit.Years, AgeUnit.Months, AgeUnit.Days };
 
     /// <summary>The lower limit of a new reference range.</summary>
     [ObservableProperty]
@@ -185,6 +214,25 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
     /// <summary>The upper limit of a new reference range.</summary>
     [ObservableProperty]
     private decimal? _newRangeHighLimit;
+
+    /// <summary>The sex scopes a reference range may be scoped to.</summary>
+    public IReadOnlyList<SexScope> SexScopes { get; } =
+        new[] { SexScope.All, SexScope.Male, SexScope.Female };
+
+    /// <summary>The clinical computation constants of the laboratory.</summary>
+    public ObservableCollection<ClinicalConstantGroupDto> ClinicalConstants { get; } = new();
+
+    /// <summary>The group of constants being amended.</summary>
+    [ObservableProperty]
+    private string _constantGroupName = ClinicalConstant.CbcGroupName;
+
+    /// <summary>The slot of the group being amended.</summary>
+    [ObservableProperty]
+    private int _constantSlot = ClinicalDerivationPolicy.HctFactorSlot;
+
+    /// <summary>The value written into the slot.</summary>
+    [ObservableProperty]
+    private string? _constantValue;
 
     /// <summary>The code of a new clinical sub-group.</summary>
     [ObservableProperty]
@@ -505,8 +553,8 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
                 0,
                 NewRangeSexScope,
                 NewRangeAgeUnit,
-                null,
-                null,
+                NewRangeAgeFrom,
+                NewRangeAgeTo,
                 NewRangeLowLimit,
                 NewRangeHighLimit));
 
@@ -516,11 +564,37 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
         }).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// Loads the reference ranges of the test whose code is composed.
+    /// </summary>
+    /// <remarks>
+    /// The laboratory edits the ranges of one test at a time, so the listing
+    /// is the ranges of the test whose code is composed. Without the listing,
+    /// the ranges of the catalogue are not reachable from the screen.
+    /// </remarks>
+    [RelayCommand]
+    private async Task LoadReferenceRangesAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var profile = await _executor.SendAsync(new GetTestProfileQuery(NewRangeTestCode));
+
+            ReferenceRanges.Clear();
+
+            foreach (var range in profile.ReferenceRanges)
+            {
+                ReferenceRanges.Add(range);
+            }
+
+            StatusMessage = UiText.Format("Msg.ReferenceRangesLoaded", ReferenceRanges.Count);
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>Updates the selected reference range.</summary>
     [RelayCommand]
     private async Task UpdateReferenceRangeAsync()
     {
-        var selected = ReferenceRanges.FirstOrDefault();
+        var selected = SelectedReferenceRange ?? ReferenceRanges.FirstOrDefault();
 
         if (selected is null)
         {
@@ -533,12 +607,87 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
             var updated = await _executor.SendAsync(new UpdateReferenceRangeCommand(
                 selected.Id,
                 NewRangeLowLimit,
-                NewRangeHighLimit));
+                NewRangeHighLimit,
+                SexScope: NewRangeSexScope,
+                AgeBand: new AgeBandUpdate(NewRangeAgeFrom, NewRangeAgeTo, NewRangeAgeUnit)));
 
             Replace(ReferenceRanges, updated, range => range.Id == updated.Id);
 
             StatusMessage = UiText.Resolve("Msg.ReferenceRangeUpdated");
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Loads the clinical computation constants of the laboratory.
+    /// </summary>
+    /// <remarks>
+    /// The factors of the clinical derivations are held as data, so that the
+    /// laboratory can correct one without a software change. The listing shows
+    /// the groups and the values their slots hold.
+    /// </remarks>
+    [RelayCommand]
+    private async Task LoadClinicalConstantsAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var constants = await _executor.SendAsync(new ManageClinicalConstantsCommand());
+
+            ClinicalConstants.Clear();
+
+            foreach (var group in constants.Groups)
+            {
+                ClinicalConstants.Add(group);
+            }
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Writes the value of one slot of one group of clinical constants.
+    /// </summary>
+    /// <remarks>
+    /// The factor of the haemoglobin-to-haematocrit derivation is the one the
+    /// laboratory configures for itself: the derived haematocrit is withheld
+    /// until the factor is configured, and the factor is read from the slot
+    /// from then on.
+    /// </remarks>
+    [RelayCommand]
+    private async Task SaveClinicalConstantAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var constants = await _executor.SendAsync(new ManageClinicalConstantsCommand(
+                ConstantGroupName,
+                ConstantSlot,
+                ConstantValue));
+
+            ClinicalConstants.Clear();
+
+            foreach (var group in constants.Groups)
+            {
+                ClinicalConstants.Add(group);
+            }
+
+            StatusMessage = UiText.Resolve("Msg.ClinicalConstantSaved");
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Fills the fields of the range with the values of the range that was
+    /// highlighted in the listing.
+    /// </summary>
+    partial void OnSelectedReferenceRangeChanged(ReferenceRangeDto? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        NewRangeSexScope = value.SexScope;
+        NewRangeAgeUnit = value.AgeUnit;
+        NewRangeAgeFrom = value.AgeFrom;
+        NewRangeAgeTo = value.AgeTo;
+        NewRangeLowLimit = value.LowLimit;
+        NewRangeHighLimit = value.HighLimit;
     }
 
     /// <summary>Creates a clinical sub-group.</summary>

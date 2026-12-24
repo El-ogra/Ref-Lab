@@ -53,6 +53,7 @@
     <sys:String x:Key="Panel.Statistics.BySubGroup">حسب المجموعة الفرعية</sys:String>
     <sys:String x:Key="Panel.TestDefinitions">تعريفات الاختبارات</sys:String>
     <sys:String x:Key="Panel.ReferenceRanges">المديات المرجعية</sys:String>
+    <sys:String x:Key="Panel.ClinicalConstants">الثوابت السريرية</sys:String>
     <sys:String x:Key="Panel.UnitsAndConversions">شاشة الوحدات و عوامل التحويل</sys:String>
     <sys:String x:Key="Panel.Abbreviations">الاختصارات</sys:String>
     <sys:String x:Key="Panel.SubGroups">المجموعات الفرعية</sys:String>
@@ -144,6 +145,11 @@
     <sys:String x:Key="Column.TestCode">كود الاختبار</sys:String>
     <sys:String x:Key="Column.SexScope">نطاق الجنس</sys:String>
     <sys:String x:Key="Column.AgeUnit">وحدة العمر</sys:String>
+    <sys:String x:Key="Field.AgeFrom">العمر من</sys:String>
+    <sys:String x:Key="Field.AgeTo">العمر إلى</sys:String>
+    <sys:String x:Key="Field.ConstantGroup">مجموعة الثوابت</sys:String>
+    <sys:String x:Key="Field.ConstantSlot">خانة الثابت</sys:String>
+    <sys:String x:Key="Field.ConstantValue">قيمة الثابت</sys:String>
     <sys:String x:Key="Column.Abbreviation">الاختصار</sys:String>
     <sys:String x:Key="Column.ArabicName">الاسم بالعربية</sys:String>
     <sys:String x:Key="Column.Phone">الهاتف</sys:String>
@@ -522,6 +528,13 @@
     <sys:String x:Key="Msg.RecordModifiedAnotherUserReloadTryAgain">عُدِّل السجل من مستخدم آخر. أعد التحميل ثم أعد المحاولة.</sys:String>
     <sys:String x:Key="Msg.ReferenceRangeCreated">تم إنشاء النطاق المرجعي.</sys:String>
     <sys:String x:Key="Msg.ReferenceRangeUpdated">تم تعديل النطاق المرجعي.</sys:String>
+    <sys:String x:Key="Msg.ReferenceRangesLoaded">تم تحميل {0} نطاق مرجعي.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantSaved">تم حفظ الثابت السريري.</sys:String>
+    <sys:String x:Key="Msg.ReferenceRangeAgeUnitDoesNotMatchCatalogue">عمر المريض مسجّل بوحدة لا تُعبَّر بها أيٌّ من النطاقات المرجعية لهذا التحليل، لذلك لم يُختَر أي نطاق. سجّل تاريخ الميلاد، أو سجّل العمر بالوحدة التي تُعبَّر بها النطاقات، ليُختَر النطاق المناسب للمريض.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantGroupRequired">يجب تحديد مجموعة الثوابت.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantSlotOutOfRange">يجب أن تكون خانة الثابت بين 1 و {0}.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantHaematocritFactorMustBePositive">يجب أن يكون معامل الهيماتوكريت من الهيموغلوبين رقماً أكبر من صفر. اترك الخانة فارغة للامتناع عن احتساب الهيماتوكريت المشتق.</sys:String>
+    <sys:String x:Key="Msg.DerivationHaematocritFactorNotConfigured">هذه القيمة المشتقة غير متاحة: لم يحدّد المعمل معامل الهيماتوكريت من الهيموغلوبين الذي تعتمد عليه هذه الاشتقاق. المعامل محفوظ في الخانة 1 من مجموعة الثوابت CBCCONS، ويحدده المعمل في شاشة إدارة الكتالوج.</sys:String>
     <sys:String x:Key="Msg.ReferringPartySaved">تم حفظ جهة الإحالة.</sys:String>
     <sys:String x:Key="Msg.ReportLayoutSaved">تم حفظ تخطيط التقرير.</sys:String>
     <sys:String x:Key="Msg.ReportPatientAvailableBuild">تقرير المريض غير متاح في هذه النسخة.</sys:String>

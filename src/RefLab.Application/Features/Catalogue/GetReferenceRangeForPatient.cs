@@ -5,6 +5,7 @@ using RefLab.Application.Features.Patients;
 using RefLab.Application.Features.Catalogue;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
+using RefLab.Domain.Exceptions;
 using RefLab.Domain.Patients;
 using RefLab.Domain.Rules;
 using RefLab.Domain.ValueObjects;
@@ -91,12 +92,23 @@ public sealed class GetReferenceRangeForPatientHandler
             .Where(candidate => candidate.PatientId == patient.Id)
             .ToArray();
 
-        var selected = ReferenceRangeSelector.Select(
+        var patientAge = PatientAgeResolver.ForPatient(patient, orders);
+
+        var selection = ReferenceRangeSelector.SelectDetailed(
             ranges,
             request.TestCode,
             patient.Sex,
-            PatientAgeResolver.ForPatient(patient, orders),
+            patientAge,
             patient.ConditionCode);
+
+        if (selection.IsAmbiguous)
+        {
+            throw new AmbiguousReferenceRangeException(
+                request.TestCode,
+                selection.AmbiguousCandidates.Select(candidate => candidate.Id).ToArray());
+        }
+
+        var selected = selection.Range;
 
         if (selected is null)
         {
@@ -125,13 +137,27 @@ public sealed class GetReferenceRangeForPatientHandler
                 });
             }
 
+            // The age is recorded in a unit that no band of this analyte
+            // is expressed in. The bands of the catalogue divide the years
+            // of life into days, into months and into years, and a band of the
+            // first 120 days cannot be selected for a patient whose age is
+            // recorded in years. The age is not converted into the unit of
+            // the band, because that would invent a precision the record does
+            // not hold; the laboratory is asked for the date of birth, or for
+            // an age in the unit of the band.
+            if (selection.NoMatchCause == ReferenceRangeNoMatchCause.AgeUnitDoesNotMatchCatalogue)
+            {
+                throw new LocalizedRefusalException("Msg.ReferenceRangeAgeUnitDoesNotMatchCatalogue");
+            }
+
             // The age and its unit are both recorded and no band of this
             // analyte covers them. The report says what was looked for, so
             // that the laboratory can see whether the catalogue is missing a
             // band or whether the patient belongs to another one.
             throw new RequestValidationException(new[]
             {
-                $"No reference range of analyte {request.TestCode} covers a {patient.Sex} patient of {patient.Age} {patient.AgeUnit}.",
+                $"No reference range of analyte {request.TestCode} covers a {patient.Sex} patient of " +
+                $"{patientAge.PresentedAge} {patientAge.PresentationUnit}.",
             });
         }
 

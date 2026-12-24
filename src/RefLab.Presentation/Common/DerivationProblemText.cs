@@ -21,6 +21,11 @@ public static class DerivationProblemText
             return UiText.Resolve("Msg.DerivationAwaitingClinicalApproval");
         }
 
+        if (problem == ClinicalDerivationPolicy.HaematocritFactorNotConfiguredReason)
+        {
+            return UiText.Resolve("Msg.DerivationHaematocritFactorNotConfigured");
+        }
+
         if (problem == CalculateInternationalNormalisedRatioHandler.NoApplicableConfiguration)
         {
             return UiText.Resolve("Msg.CoagulationConfigurationPending");

@@ -9,19 +9,27 @@ namespace RefLab.Application.Tests.Features.Derivation;
 public class DerivationTests
 {
     /// <summary>
-    /// The haematocrit factor is not approved, so the derivation is withheld.
+    /// The haematocrit factor is not configured, so the derivation is withheld.
     /// </summary>
     /// <remarks>
     /// The owner decided on 2026-12-17 that the derived value is unavailable
     /// until the laboratory approves the factor: no value is produced, and
     /// the reason is reported so that the operator is told why the value is
-    /// missing rather than shown a number nobody approved.
+    /// missing rather than shown a number nobody approved. The factor is the
+    /// one the laboratory configures for itself, and the constant group of the
+    /// reference installation holds the slot empty.
     /// </remarks>
     [Fact]
-    public async Task The_haematocrit_is_withheld_until_the_laboratory_approves_the_factor()
+    public async Task The_haematocrit_is_withheld_while_the_laboratory_has_not_configured_the_factor()
     {
         using var host = new ApplicationTestHost();
-        host.Db.Seed(TestData.CbcConstants());
+        host.Db.Seed(ClinicalConstant.Create(
+            ClinicalConstant.CbcGroupName,
+            null,
+            "6.25",
+            "6.75",
+            "7.5",
+            "8.25"));
 
         var result = await host.Sender.Send(new DeriveHematocritQuery(14m), CancellationToken.None);
 
@@ -29,7 +37,28 @@ public class DerivationTests
         Assert.Equal("Hct", result.Name);
         Assert.False(result.HasValue);
         Assert.NotNull(result.Problem);
-        Assert.Contains("clinical approval is pending", result.Problem!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("has not configured the factor", result.Problem!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The haematocrit is derived from the factor the laboratory configured.
+    /// </summary>
+    /// <remarks>
+    /// The factor is read from the constant group, never from the code, so
+    /// that a laboratory corrects it without a software change.
+    /// </remarks>
+    [Fact]
+    public async Task The_haematocrit_is_derived_from_the_factor_the_laboratory_configured()
+    {
+        using var host = new ApplicationTestHost();
+        host.Db.Seed(TestData.CbcConstants());
+
+        var result = await host.Sender.Send(new DeriveHematocritQuery(14m), CancellationToken.None);
+
+        Assert.True(result.HasValue);
+        Assert.Equal(46.2m, result.Value!.Value);
+        Assert.Equal("Hct", result.Name);
+        Assert.Null(result.Problem);
     }
 
     [Fact]

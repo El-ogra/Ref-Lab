@@ -58,6 +58,7 @@
     <sys:String x:Key="Panel.Statistics.BySubGroup">By sub-group</sys:String>
     <sys:String x:Key="Panel.TestDefinitions">Test definitions</sys:String>
     <sys:String x:Key="Panel.ReferenceRanges">Reference ranges</sys:String>
+    <sys:String x:Key="Panel.ClinicalConstants">Clinical constants</sys:String>
     <sys:String x:Key="Panel.UnitsAndConversions">Units and conversions</sys:String>
     <sys:String x:Key="Panel.Abbreviations">Abbreviations</sys:String>
     <sys:String x:Key="Panel.SubGroups">Sub-groups</sys:String>
@@ -159,6 +160,11 @@
     <sys:String x:Key="Column.TestCode">Test Code</sys:String>
     <sys:String x:Key="Column.SexScope">Sex Scope</sys:String>
     <sys:String x:Key="Column.AgeUnit">Age Unit</sys:String>
+    <sys:String x:Key="Field.AgeFrom">Age from</sys:String>
+    <sys:String x:Key="Field.AgeTo">Age to</sys:String>
+    <sys:String x:Key="Field.ConstantGroup">Constant group</sys:String>
+    <sys:String x:Key="Field.ConstantSlot">Constant slot</sys:String>
+    <sys:String x:Key="Field.ConstantValue">Constant value</sys:String>
     <sys:String x:Key="Column.Abbreviation">Abbreviation</sys:String>
     <sys:String x:Key="Column.ArabicName">Arabic Name</sys:String>
     <sys:String x:Key="Column.Phone">Phone</sys:String>
@@ -543,6 +549,13 @@
     <sys:String x:Key="Msg.RecordModifiedAnotherUserReloadTryAgain">The record was modified by another user. Reload and try again.</sys:String>
     <sys:String x:Key="Msg.ReferenceRangeCreated">The reference range was created.</sys:String>
     <sys:String x:Key="Msg.ReferenceRangeUpdated">The reference range was updated.</sys:String>
+    <sys:String x:Key="Msg.ReferenceRangesLoaded">{0} reference range(s) were loaded.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantSaved">The clinical constant was saved.</sys:String>
+    <sys:String x:Key="Msg.ReferenceRangeAgeUnitDoesNotMatchCatalogue">The age of the patient is recorded in a unit that no reference range of this analyte is expressed in, so no range could be selected. Record the date of birth, or record the age in the unit the ranges are expressed in, so that the range that applies to the patient can be selected.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantGroupRequired">A constant group must be named.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantSlotOutOfRange">A constant slot must be between 1 and {0}.</sys:String>
+    <sys:String x:Key="Msg.ClinicalConstantHaematocritFactorMustBePositive">The haemoglobin-to-haematocrit factor must be a number greater than zero. Leave the slot empty to withhold the derived haematocrit.</sys:String>
+    <sys:String x:Key="Msg.DerivationHaematocritFactorNotConfigured">This derived value is unavailable: the laboratory has not configured the haemoglobin-to-haematocrit factor the derivation depends on. The factor is held in slot 1 of the constant group CBCCONS, and the laboratory configures it in the catalogue administration.</sys:String>
     <sys:String x:Key="Msg.ReferringPartySaved">The referring party was saved.</sys:String>
     <sys:String x:Key="Msg.ReportLayoutSaved">The report layout was saved.</sys:String>
     <sys:String x:Key="Msg.ReportPatientAvailableBuild">The report of the patient is not available in this build.</sys:String>

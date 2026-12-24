@@ -224,6 +224,30 @@ public sealed class ReferenceRange
     /// A band that carries such a marker and names no condition never matches
     /// a patient.
     /// </remarks>
+    /// <summary>
+    /// Changes the sexes the range applies to.
+    /// </summary>
+    /// <param name="sexScope">The sexes the range applies to.</param>
+    public void SetSexScope(SexScope sexScope) => SexScope = sexScope;
+
+    /// <summary>
+    /// Changes the age window the range applies to.
+    /// </summary>
+    /// <param name="ageBand">The age window.</param>
+    /// <remarks>
+    /// The band is copied, because a value object must never be shared between
+    /// two aggregates: the band of a catalogue range is captured onto the
+    /// order row when a test is ordered, and two orders may capture the same
+    /// catalogue range.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">The band is missing.</exception>
+    public void SetAgeBand(AgeBand ageBand)
+    {
+        ArgumentNullException.ThrowIfNull(ageBand);
+
+        AgeBand = ageBand.Copy();
+    }
+
     public void SetReferenceRangeType(string? referenceRangeType) =>
         ReferenceRangeType = string.IsNullOrWhiteSpace(referenceRangeType) ? null : referenceRangeType.Trim();
 

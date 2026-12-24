@@ -41,6 +41,72 @@ public sealed record ReferenceRangeSelection
     /// Why the choice is ambiguous, in plain words.
     /// </summary>
     public string? AmbiguityMessage { get; init; }
+
+    /// <summary>
+    /// Why no range could be selected, in plain words.
+    /// </summary>
+    /// <remarks>
+    /// A selection that produced nothing is not the same as a selection that
+    /// was never made. The reason names the cause, so that the laboratory can
+    /// tell a gap in its catalogue from a gap in what it recorded about the
+    /// patient.
+    /// </remarks>
+    public string? NoMatchReason { get; init; }
+
+    /// <summary>
+    /// Why no range could be selected, as a cause the laboratory can act on.
+    /// </summary>
+    /// <remarks>
+    /// The cause is kept beside the prose so that an interface that shows
+    /// its messages in the language of the workstation can say the same thing
+    /// in that language, and so that a caller that has to act on the cause —
+    /// a laboratory that has to record the date of birth — can read it
+    /// without parsing a sentence.
+    /// </remarks>
+    public ReferenceRangeNoMatchCause? NoMatchCause { get; init; }
+
+    /// <summary>
+    /// The units the bands of the analyte are expressed in.
+    /// </summary>
+    /// <remarks>
+    /// The units are reported whether or not a range was selected, because a
+    /// laboratory that is told that no range applies has to know what the
+    /// catalogue holds for that analyte in order to decide what it has to
+    /// record about the patient.
+    /// </remarks>
+    public IReadOnlyList<AgeUnit> CatalogueAgeUnits { get; init; } = Array.Empty<AgeUnit>();
+}
+
+/// <summary>
+/// Why no reference range could be selected for a patient.
+/// </summary>
+public enum ReferenceRangeNoMatchCause
+{
+    /// <summary>The age of the patient was never recorded.</summary>
+    AgeNotRecorded = 1,
+
+    /// <summary>The age of the patient was recorded without the unit it is expressed in.</summary>
+    AgeUnitNotRecorded = 2,
+
+    /// <summary>
+    /// The age of the patient was recorded, but in a unit that no band of the
+    /// analyte is expressed in.
+    /// </summary>
+    /// <remarks>
+    /// The age of a patient recorded in whole years cannot be compared with a
+    /// band of the first 120 days, and the age of a newborn recorded in days
+    /// cannot be compared with a band of the first year. The two are not
+    /// converted into one another, because a conversion would invent a
+    /// precision the record does not hold; the date of birth, or an age
+    /// recorded in the unit of the band, settles it.
+    /// </remarks>
+    AgeUnitDoesNotMatchCatalogue = 3,
+
+    /// <summary>
+    /// The age of the patient was recorded precisely enough and no band of the
+    /// analyte covers it.
+    /// </summary>
+    NoBandCoversAge = 4,
 }
 
 /// <summary>
@@ -187,12 +253,9 @@ public static class ReferenceRangeSelector
             return new[] { conditioned };
         }
 
-        return candidates
+        return OrderBySpecificity(candidates
             .Where(range => !IsConditionQualified(range))
-            .Where(range => range.Matches(sex, age, ageUnit))
-            .OrderByDescending(range => range.SexSpecificity)
-            .ThenBy(range => range.AgeSpan ?? decimal.MaxValue)
-            .ThenBy(range => range.Id)
+            .Where(range => range.Matches(sex, age, ageUnit)))
             .ToArray();
     }
 
@@ -232,13 +295,15 @@ public static class ReferenceRangeSelector
             };
         }
 
-        var applicable = candidates
+        var applicable = OrderBySpecificity(candidates
             .Where(range => !IsConditionQualified(range))
-            .Where(range => range.Matches(sex, age, ageUnit))
-            .OrderByDescending(range => range.SexSpecificity)
-            .ThenBy(range => range.AgeSpan ?? decimal.MaxValue)
-            .ThenBy(range => range.Id)
+            .Where(range => range.Matches(sex, age, ageUnit)))
             .ToArray();
+
+        if (applicable.Length == 0)
+        {
+            return NoMatch(candidates, age, ageUnit);
+        }
 
         return Resolve(applicable, testCode);
     }
@@ -278,15 +343,177 @@ public static class ReferenceRangeSelector
             };
         }
 
-        var applicable = candidates
+        var applicable = OrderBySpecificity(candidates
             .Where(range => !IsConditionQualified(range))
-            .Where(range => Matches(range, sex, age))
-            .OrderByDescending(range => range.SexSpecificity)
-            .ThenBy(range => range.AgeSpan ?? decimal.MaxValue)
-            .ThenBy(range => range.Id)
+            .Where(range => Matches(range, sex, age)))
             .ToArray();
 
+        if (applicable.Length == 0)
+        {
+            return NoMatch(candidates, age);
+        }
+
         return Resolve(applicable, testCode);
+    }
+
+    /// <summary>
+    /// Orders the bands that apply from the most specific to the least.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A band scoped to a single sex is more specific than one scoped to both
+    /// sexes. Among the bands of the same sex scope, the narrowest window of
+    /// life wins — and the width of a window is measured in days, so that a
+    /// window of 120 days and a window of 24 months are compared as what they
+    /// are, a short and a long period of life, and not as the numbers 120 and
+    /// 24.
+    /// </para>
+    /// <para>
+    /// <b>Why the width is measured in days.</b> A catalogue that holds a band
+    /// of the first 120 days, a band of the first 24 months and a band of the
+    /// first 120 years holds three bands of different lengths, and the lengths
+    /// cannot be compared as the numbers the bands carry. When the width was
+    /// compared as the number, the band of 24 months was the narrower of the
+    /// two and the band of 120 days was never selected for a child under four
+    /// months. Of the 317 bands the shipped catalogue expresses in days or in
+    /// months, 159 could not be reached at all.
+    /// </para>
+    /// </remarks>
+    private static IOrderedEnumerable<ReferenceRange> OrderBySpecificity(IEnumerable<ReferenceRange> ranges) =>
+        ranges
+            .OrderByDescending(range => range.SexSpecificity)
+            .ThenBy(range => range.AgeBand.CoveredDays ?? decimal.MaxValue)
+            .ThenBy(range => range.AgeBand.UnitWeight)
+            .ThenBy(range => range.AgeSpan ?? decimal.MaxValue)
+            .ThenBy(range => range.Id);
+
+    /// <summary>
+    /// Reports why no band of the analyte applies to the patient.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The cause distinguishes what the laboratory has to do, because the
+    /// three causes are three different pieces of work: the age of the
+    /// patient was never recorded; the age was recorded, but the unit it is
+    /// expressed in is not one the catalogue expresses any of its bands in; or
+    /// the age was recorded precisely enough and the catalogue simply holds no
+    /// band that covers it.
+    /// </para>
+    /// <para>
+    /// The second cause is the one that must never be answered with a guess.
+    /// A patient whose age was recorded as 0 years is somewhere between the
+    /// day of birth and the day before the first birthday, and a band of the
+    /// first 120 days cannot be selected for such a patient without inventing
+    /// a precision the record does not hold. The date of birth, or an age
+    /// recorded in the unit of the band, settles it.
+    /// </para>
+    /// </remarks>
+    private static ReferenceRangeSelection NoMatch(
+        IReadOnlyList<ReferenceRange> candidates,
+        PatientAge age)
+    {
+        var catalogueUnits = candidates
+            .Where(range => range.AgeBand.HasResolvedUnit)
+            .Select(range => range.AgeBand.Unit!.Value)
+            .Distinct()
+            .OrderBy(unit => AgeBand.Granularity(unit))
+            .ToArray();
+
+        if (!age.IsKnown)
+        {
+            return new ReferenceRangeSelection
+            {
+                NoMatchCause = ReferenceRangeNoMatchCause.AgeNotRecorded,
+                NoMatchReason =
+                    "The patient's age is not recorded, so no age-scoped reference range can be selected.",
+                CatalogueAgeUnits = catalogueUnits,
+            };
+        }
+
+        if (!age.HasExactAge && age.RecordedAgeUnit is null)
+        {
+            return new ReferenceRangeSelection
+            {
+                NoMatchCause = ReferenceRangeNoMatchCause.AgeUnitNotRecorded,
+                NoMatchReason =
+                    "The patient's age is recorded without the unit it is expressed in, so no age-scoped reference range can be selected.",
+                CatalogueAgeUnits = catalogueUnits,
+            };
+        }
+
+        if (!age.HasExactAge && age.RecordedAgeUnit is { } recorded)
+        {
+            if (!catalogueUnits.Contains(recorded))
+            {
+                return new ReferenceRangeSelection
+                {
+                    NoMatchCause = ReferenceRangeNoMatchCause.AgeUnitDoesNotMatchCatalogue,
+                    NoMatchReason =
+                        "The patient's age is recorded in " + DescribeUnit(recorded) +
+                        ", and the reference ranges of this analyte are expressed in " +
+                        DescribeUnits(catalogueUnits) +
+                        ". Record the date of birth, or record the age in the unit the ranges are expressed in, " +
+                        "so that the range that applies to the patient can be selected.",
+                    CatalogueAgeUnits = catalogueUnits,
+                };
+            }
+        }
+
+        return new ReferenceRangeSelection
+        {
+            NoMatchCause = ReferenceRangeNoMatchCause.NoBandCoversAge,
+            NoMatchReason = "No reference range of this analyte covers the age of the patient.",
+            CatalogueAgeUnits = catalogueUnits,
+        };
+    }
+
+    /// <summary>
+    /// Reports why no band of the analyte applies to a patient whose age is
+    /// known in the unit it was recorded in.
+    /// </summary>
+    private static ReferenceRangeSelection NoMatch(
+        IReadOnlyList<ReferenceRange> candidates,
+        decimal? age,
+        AgeUnit? ageUnit)
+    {
+        if (age is null)
+        {
+            return NoMatch(candidates, PatientAge.Unknown());
+        }
+
+        if (ageUnit is null)
+        {
+            return NoMatch(candidates, PatientAge.Unknown());
+        }
+
+        return NoMatch(candidates, PatientAge.FromRecordedAge(age.Value, ageUnit.Value));
+    }
+
+    /// <summary>The name of an age unit, in the words the catalogue uses.</summary>
+    private static string DescribeUnit(AgeUnit unit) => unit switch
+    {
+        AgeUnit.Days => "days",
+        AgeUnit.Months => "months",
+        AgeUnit.Years => "years",
+        _ => "an unknown unit",
+    };
+
+    /// <summary>The names of the units a list holds, in the words the catalogue uses.</summary>
+    private static string DescribeUnits(IReadOnlyList<AgeUnit> units)
+    {
+        if (units.Count == 0)
+        {
+            return "no unit";
+        }
+
+        if (units.Count == 1)
+        {
+            return DescribeUnit(units[0]);
+        }
+
+        return string.Join(", ", units.Select(DescribeUnit).Take(units.Count - 1)) +
+               " and " +
+               DescribeUnit(units[^1]);
     }
 
     /// <summary>
@@ -305,7 +532,8 @@ public static class ReferenceRangeSelector
         // most specific one. They are the ones that compete with one another.
         var competing = applicable
             .Where(range => range.SexSpecificity == mostSpecific.SexSpecificity)
-            .Where(range => range.AgeSpan == mostSpecific.AgeSpan)
+            .Where(range => range.AgeBand.CoveredDays == mostSpecific.AgeBand.CoveredDays)
+            .Where(range => range.AgeBand.UnitWeight == mostSpecific.AgeBand.UnitWeight)
             .Where(range => OccupiesTheSameScope(range, mostSpecific))
             .ToArray();
 
@@ -460,6 +688,8 @@ public static class ReferenceRangeSelector
         return conditioned
             .OrderByDescending(range => range.SexScopeMatches(sex) ? 1 : 0)
             .ThenByDescending(range => range.SexSpecificity)
+            .ThenBy(range => range.AgeBand.CoveredDays ?? decimal.MaxValue)
+            .ThenBy(range => range.AgeBand.UnitWeight)
             .ThenBy(range => range.AgeSpan ?? decimal.MaxValue)
             .ThenBy(range => range.Id)
             .First();

@@ -54,6 +54,10 @@ public sealed class RequestExecutor
         {
             throw new UiValidationException(exception.Errors);
         }
+        catch (LocalizedRefusalException refusal)
+        {
+            throw new UiLocalizedException(refusal.ResourceKey, refusal.Arguments);
+        }
         catch (DomainException exception)
         {
             throw new UiOperationException(exception.Message, exception);
@@ -71,6 +75,7 @@ public sealed class RequestExecutor
             UiValidationException validation => validation.Errors.Count == 0
                 ? UiText.Resolve("Msg.RequestValid")
                 : string.Join(" ", validation.Errors),
+            UiLocalizedException localized => UiText.Format(localized.ResourceKey, localized.Arguments.ToArray()),
             NotFoundException notFound => UiText.Format("Msg.NotFoundEntityNameFound", notFound.EntityName),
             ForbiddenException => UiText.Resolve("Msg.SignedOperatorPermittedPerformAction"),
             ConflictException conflict => conflict.Message,

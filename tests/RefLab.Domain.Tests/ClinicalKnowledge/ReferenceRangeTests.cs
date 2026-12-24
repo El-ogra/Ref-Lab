@@ -179,4 +179,56 @@ public class ReferenceRangeTests
         Assert.False(range.MatchesCondition("Pregnant"));
         Assert.False(range.MatchesCondition(null));
     }
+
+    /// <summary>
+    /// The laboratory may give a range the window it applies to.
+    /// </summary>
+    [Fact]
+    public void The_sexes_a_range_applies_to_may_be_amended()
+    {
+        var range = CreateRange(sexScope: SexScope.All);
+
+        range.SetSexScope(SexScope.Male);
+
+        Assert.Equal(SexScope.Male, range.SexScope);
+        Assert.True(range.SexScopeMatches(Sex.Male));
+        Assert.False(range.SexScopeMatches(Sex.Female));
+    }
+
+    [Fact]
+    public void The_age_window_of_a_range_may_be_amended()
+    {
+        var range = CreateRange(from: 0m, to: 120m, unit: AgeUnit.Years);
+
+        range.SetAgeBand(AgeBand.Create(1m, 120m, AgeUnit.Days));
+
+        Assert.Equal(AgeUnit.Days, range.AgeBand.Unit);
+        Assert.Equal(1m, range.AgeBand.From);
+        Assert.Equal(120m, range.AgeBand.To);
+    }
+
+    [Fact]
+    public void A_window_without_a_unit_may_be_given_to_a_range()
+    {
+        var range = CreateRange();
+
+        range.SetAgeBand(AgeBand.Create(0m, 0m, null));
+
+        Assert.Null(range.AgeBand.Unit);
+        Assert.False(range.AgeBand.HasResolvedUnit);
+    }
+
+    [Fact]
+    public void The_window_of_a_range_is_copied_when_it_is_amended()
+    {
+        var range = CreateRange();
+        var band = AgeBand.Create(1m, 120m, AgeUnit.Days);
+
+        range.SetAgeBand(band);
+
+        // The band of a range is captured onto the order row when a test is
+        // ordered, so the two must not share one instance.
+        Assert.NotSame(band, range.AgeBand);
+        Assert.Equal(band, range.AgeBand);
+    }
 }

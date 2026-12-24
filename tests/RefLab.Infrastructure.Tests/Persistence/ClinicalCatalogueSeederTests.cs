@@ -28,10 +28,65 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.Equal(48, seed.SubGroups.Count);
         Assert.Equal(503, seed.Tests.Count);
         Assert.Equal(1_152, seed.ReferenceRanges.Count);
-        Assert.Equal(70, seed.Units.Count);
+        Assert.Equal(93, seed.Units.Count);
         Assert.Equal(167, seed.Conversions.Count);
         Assert.Equal(650, seed.Abbreviations.Count);
         Assert.Equal(2, seed.Constants.Count);
+    }
+
+    /// <summary>
+    /// Every unit name a conversion factor refers to has a row of its own.
+    /// </summary>
+    /// <remarks>
+    /// The unit table of the source held seventy rows, and twenty-three of
+    /// the unit names the conversion factors refer to had none of their own.
+    /// The rows were added with the exact spelling the factors use, so that
+    /// every factor refers to a unit that exists. The factors themselves are
+    /// carried forward exactly as the source held them.
+    /// </remarks>
+    [Fact]
+    public void Every_unit_name_a_conversion_factor_refers_to_has_a_row_of_its_own()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var unitNames = seed.Units.Select(unit => unit.Name).ToHashSet(StringComparer.Ordinal);
+
+        var missing = seed.Conversions
+            .SelectMany(conversion => new[] { conversion.FromUnit, conversion.ToUnit })
+            .Where(name => !unitNames.Contains(name))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Empty(missing);
+
+        Assert.Equal(23, seed.SourceSummary.UnitNamesUsedByConversionFactorsWithoutAUnitRow);
+    }
+
+    /// <summary>
+    /// The haemoglobin-to-haematocrit factor ships unset.
+    /// </summary>
+    /// <remarks>
+    /// The constant table of the reference laboratory held the slot empty, and
+    /// the evidence of the haematology literature does not support the factor
+    /// the vendor manual states, so no factor is carried forward. The
+    /// laboratory configures the factor its own method justifies.
+    /// </remarks>
+    [Fact]
+    public void The_haematocrit_factor_ships_unset()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var cbc = seed.Constants.Single(
+            constant => string.Equals(constant.GroupName, ClinicalConstant.CbcGroupName, StringComparison.OrdinalIgnoreCase));
+
+        Assert.Null(cbc.Values[0]);
+
+        // The other factors of the group are carried forward as the source
+        // held them.
+        Assert.Equal("6.25", cbc.Values[1]);
+        Assert.Equal("6.75", cbc.Values[2]);
+        Assert.Equal("7.5", cbc.Values[3]);
+        Assert.Equal("8.25", cbc.Values[4]);
     }
 
     [Fact]
@@ -68,7 +123,7 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.Equal(48, report.SubGroups.Seeded);
         Assert.Equal(503, report.Tests.Seeded);
         Assert.Equal(1_147, report.ReferenceRanges.Seeded);
-        Assert.Equal(70, report.Units.Seeded);
+        Assert.Equal(93, report.Units.Seeded);
         Assert.Equal(167, report.Conversions.Seeded);
         Assert.Equal(650, report.Abbreviations.Seeded);
         Assert.Equal(2, report.Constants.Seeded);
@@ -76,10 +131,66 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.Equal(503, await context.TestDefinitions.CountAsync());
         Assert.Equal(1_147, await context.ReferenceRanges.CountAsync());
         Assert.Equal(48, await context.ClinicalSubGroups.CountAsync());
-        Assert.Equal(70, await context.TestUnits.CountAsync());
+        Assert.Equal(93, await context.TestUnits.CountAsync());
         Assert.Equal(650, await context.Abbreviations.CountAsync());
         Assert.Equal(2, await context.ClinicalConstants.CountAsync());
         Assert.Equal(167, await context.ConversionFactors.CountAsync());
+    }
+
+    /// <summary>
+    /// The ranges the catalogue carries with no age unit are named.
+    /// </summary>
+    /// <remarks>
+    /// Ten ranges of the catalogue carry the age window the source never
+    /// recorded, and no unit at all: they match no patient, and the
+    /// laboratory has to say what their window means. The report names them,
+    /// so that the laboratory can act on them without a developer.
+    /// </remarks>
+    [Fact]
+    public async Task The_ranges_that_carry_no_age_unit_are_named()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.Contains(report.Warnings, warning =>
+            warning.Contains("age window the source never recorded", StringComparison.Ordinal) &&
+            warning.Contains("F.B.G.", StringComparison.Ordinal) &&
+            warning.Contains("H pylori  IgG (Serum)", StringComparison.Ordinal) &&
+            warning.Contains("Albumin/creatinine ratio", StringComparison.Ordinal));
+
+        // The ten ranges are carried forward with no unit, and they are
+        // written: they are inert, not refused.
+        Assert.Equal(1_147, report.ReferenceRanges.Seeded);
+    }
+
+    /// <summary>
+    /// A factor the laboratory wrote for itself is not a difference to
+    /// resolve.
+    /// </summary>
+    [Fact]
+    public async Task The_factor_the_laboratory_wrote_is_not_reported_as_a_conflict()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        // The laboratory configured the factor of the haematocrit derivation
+        // for itself.
+        context.ClinicalConstants.Add(ClinicalConstant.Create(
+            ClinicalConstant.CbcGroupName,
+            "3",
+            "6.25",
+            "6.75",
+            "7.5",
+            "8.25",
+            "100",
+            "BD111"));
+        await context.SaveChangesAsync();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.DoesNotContain(report.Conflicts, conflict => conflict.Catalogue == "Clinical constants");
     }
 
     [Fact]

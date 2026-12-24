@@ -63,4 +63,59 @@ public class ClinicalConstantTests
 
         Assert.Throws<InvalidTestDefinitionException>(() => ClinicalConstant.Create("X", values));
     }
+
+    /// <summary>
+    /// The laboratory may write a factor into a slot of its own.
+    /// </summary>
+    /// <remarks>
+    /// The factor of the haemoglobin-to-haematocrit derivation is the one the
+    /// laboratory configures for itself, and the factor is read from the
+    /// constant group rather than from the code.
+    /// </remarks>
+    [Fact]
+    public void A_slot_may_be_written_by_the_laboratory()
+    {
+        var group = ClinicalConstant.Create("CBCCONS", null, "6.25");
+
+        group.SetValue(1, "3");
+
+        Assert.Equal("3", group.GetText(1));
+        Assert.Equal(3m, group.GetNumber(1));
+    }
+
+    [Fact]
+    public void A_slot_may_be_emptied_by_the_laboratory()
+    {
+        var group = ClinicalConstant.Create("CBCCONS", "3.3");
+
+        group.SetValue(1, null);
+
+        Assert.Null(group.GetText(1));
+        Assert.False(group.TryGetNumber(1, out _));
+    }
+
+    [Fact]
+    public void A_slot_that_holds_no_number_is_not_a_positive_number()
+    {
+        var group = ClinicalConstant.Create("CBCCONS", "3.3");
+
+        Assert.True(group.HoldsPositiveNumber(1));
+
+        group.SetValue(1, "0");
+
+        Assert.False(group.HoldsPositiveNumber(1));
+
+        group.SetValue(1, "not a number");
+
+        Assert.False(group.HoldsPositiveNumber(1));
+    }
+
+    [Fact]
+    public void A_slot_outside_the_available_range_may_not_be_written()
+    {
+        var group = ClinicalConstant.Create("CBCCONS", "3.3");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => group.SetValue(0, "3"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => group.SetValue(8, "3"));
+    }
 }

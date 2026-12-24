@@ -26,7 +26,7 @@ namespace RefLab.Application.Features.Catalogue;
 /// laboratory.
 /// </para>
 /// </remarks>
-public sealed record CreateReferenceRangeCommand(int TestCode, string TestSimpleName, int SubGroupCode, SexScope SexScope, AgeUnit AgeUnit, decimal? AgeFrom = null, decimal? AgeTo = null, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? Unit = null, string? ReferenceRangeType = null, string? ConditionCode = null) : IRequest<ReferenceRangeDto>, IRequirePermission
+public sealed record CreateReferenceRangeCommand(int TestCode, string TestSimpleName, int SubGroupCode, SexScope SexScope, AgeUnit? AgeUnit, decimal? AgeFrom = null, decimal? AgeTo = null, decimal? LowLimit = null, decimal? HighLimit = null, string? LowExceptionText = null, string? HighExceptionText = null, string? RangeText = null, string? Unit = null, string? ReferenceRangeType = null, string? ConditionCode = null) : IRequest<ReferenceRangeDto>, IRequirePermission
 
 {
     /// <inheritdoc />

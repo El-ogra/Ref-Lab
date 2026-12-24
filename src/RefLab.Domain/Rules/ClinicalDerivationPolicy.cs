@@ -11,14 +11,37 @@ namespace RefLab.Domain.Rules;
 /// <remarks>
 /// <para>
 /// Legacy evidence: the constants in <c>constanttable</c> match the shipped
-/// manual value for value:
+/// manual value for value, with one exception:
 /// <list type="bullet">
-/// <item><description><c>CBCCONS.constant1 = 3.3</c> — <c>Hct = Hgb x 3.3</c>.</description></item>
+/// <item><description><c>CBCCONS.constant1</c> — <c>Hct = Hgb x factor</c>. The manual states 3.3; the constant table of the reference laboratory holds <c>0</c>, so the derivation was never enabled there. See below.</description></item>
 /// <item><description><c>CBCCONS.constant2 = 6.25</c> — <c>Hgb% = Hgb x 6.25</c> for a male above 12 years.</description></item>
 /// <item><description><c>CBCCONS.constant3 = 6.75</c> — <c>Hgb% = Hgb x 6.75</c> for a female above 12 years.</description></item>
 /// <item><description><c>CBCCONS.constant4 = 7.5</c> — <c>Hgb% = Hgb x 7.50</c> for 1 to 12 years.</description></item>
 /// <item><description><c>CBCCONS.constant5 = 8.25</c> — <c>Hgb% = Hgb x 8.25</c> below 1 year.</description></item>
 /// </list>
+/// </para>
+/// <para>
+/// <b>The haematocrit factor ships unset.</b> The relationship between the
+/// haemoglobin and the haematocrit is the "rule of three" of the haematology
+/// literature: the haematocrit in per cent is three times the haemoglobin in
+/// grams per decilitre, plus or minus three, and the rule holds only for
+/// normocytic normochromic samples. A factor of 3.3 implies a mean
+/// corpuscular haemoglobin concentration of 30.3 g/dL, which is below the
+/// 32-36 g/dL reference interval of that index, so it would report a
+/// haematocrit about ten per cent above the one the rule of three gives for
+/// every normochromic patient. Modern analysers do not derive the
+/// haematocrit from the haemoglobin at all: they compute it from the red cell
+/// count and the mean corpuscular volume, or measure it, and use the rule of
+/// three only to check that the result is consistent.
+/// </para>
+/// <para>
+/// The product therefore ships no factor. The slot is empty, the derivation
+/// refuses to run, and the refusal names the factor the laboratory has to
+/// configure. A laboratory that has no analyser-reported haematocrit and
+/// wants the derived one configures the factor its own method and population
+/// justify — 3 for the rule of three — from the catalogue administration
+/// screen, and the factor is then used from the constant group, not from the
+/// code.
 /// </para>
 /// <para>
 /// The factors are resolved from the configured constant group rather than
@@ -49,6 +72,18 @@ public static class ClinicalDerivationPolicy
 
     /// <summary>The slot holding the infant haemoglobin percentage factor.</summary>
     public const int InfantFactorSlot = 5;
+
+    /// <summary>
+    /// The reason reported when the haematocrit factor has not been configured.
+    /// </summary>
+    /// <remarks>
+    /// The reason names the factor and the slot it lives in, so that the
+    /// operator is told what is missing rather than that something is.
+    /// </remarks>
+    public const string HaematocritFactorNotConfiguredReason =
+        "This derived value is unavailable: the laboratory has not configured the factor the derivation " +
+        "depends on. The haemoglobin-to-haematocrit factor is held in slot 1 of the constant group " +
+        "'CBCCONS', and the laboratory configures it in the catalogue administration.";
 
     /// <summary>The age below which the infant factor applies, in years.</summary>
     public const decimal InfantAgeLimitYears = 1m;

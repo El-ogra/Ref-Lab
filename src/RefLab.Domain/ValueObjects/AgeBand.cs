@@ -52,6 +52,96 @@ public sealed class AgeBand : IEquatable<AgeBand>
     /// </remarks>
     public bool HasResolvedUnit => Unit.HasValue;
 
+    /// <summary>The mean length of a calendar month, in days.</summary>
+    /// <remarks>
+    /// <para>
+    /// A month is 28, 29, 30 or 31 days long, so two months are never the
+    /// same length. The mean length of the Gregorian calendar month — the mean
+    /// year divided by twelve — is used where the length of one window has to
+    /// be compared with the length of another window expressed in another
+    /// unit.
+    /// </para>
+    /// <para>
+    /// The mean length is used to <b>rank</b> two bands, never to decide
+    /// whether a patient falls inside one of them. The comparison of a
+    /// patient's age with a band stays inside the unit of the band, and no
+    /// patient's age is ever converted.
+    /// </para>
+    /// </remarks>
+    public const decimal MeanDaysInMonth = 365.2425m / 12m;
+
+    /// <summary>The mean length of a calendar year, in days.</summary>
+    /// <remarks>
+    /// The mean Gregorian year is 365.2425 days — 365 days and a quarter of a
+    /// day, which is the average the leap year of the Gregorian calendar
+    /// produces over four hundred years.
+    /// </remarks>
+    public const decimal MeanDaysInYear = 365.2425m;
+
+    /// <summary>
+    /// The length of the period of life the band covers, in days.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A band is expressed in one unit, and two bands are rarely expressed in
+    /// the same one: a catalogue that holds a band of the first 120 days, a
+    /// band of the first 24 months and a band of the first 120 years holds
+    /// three bands of <em>different</em> lengths, and their lengths cannot be
+    /// compared as they stand.
+    /// </para>
+    /// <para>
+    /// This is the length that can be compared: the window of the band
+    /// measured in days. A window that cannot be measured — an unbounded one,
+    /// or one whose unit was never established — has no length, and the
+    /// selector treats it as the least specific window it has.
+    /// </para>
+    /// </remarks>
+    public decimal? CoveredDays
+    {
+        get
+        {
+            if (!From.HasValue || !To.HasValue || !HasResolvedUnit)
+            {
+                return null;
+            }
+
+            var span = To.Value - From.Value;
+
+            return Unit switch
+            {
+                AgeUnit.Days => span,
+                AgeUnit.Months => span * MeanDaysInMonth,
+                AgeUnit.Years => span * MeanDaysInYear,
+                _ => null,
+            };
+        }
+    }
+
+    /// <summary>
+    /// The granularity of the unit of the band.
+    /// </summary>
+    /// <remarks>
+    /// A band expressed in days describes a shorter period of life than a band
+    /// expressed in months, and a band expressed in months describes a shorter
+    /// period than a band expressed in years. The granularity is what breaks a
+    /// tie between two bands that cover the same number of days.
+    /// </remarks>
+    public int UnitWeight => Unit.HasValue ? Granularity(Unit.Value) : int.MaxValue;
+
+    /// <summary>
+    /// The granularity of an age unit: days are the finest unit and years the
+    /// coarsest.
+    /// </summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The granularity, lowest for the finest unit.</returns>
+    public static int Granularity(AgeUnit unit) => unit switch
+    {
+        AgeUnit.Days => 0,
+        AgeUnit.Months => 1,
+        AgeUnit.Years => 2,
+        _ => int.MaxValue,
+    };
+
     /// <summary>Creates an age band.</summary>
     /// <exception cref="InvalidAgeBandException">
     /// The lower bound exceeds the upper bound, or a bound is negative.

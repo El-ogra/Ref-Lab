@@ -1,7 +1,7 @@
 {
  "schemaVersion": 2,
  "source": "Clinical catalogue carried forward from the reference laboratory system.",
- "note": "Clinical content. Rows are carried faithfully; no name, limit, factor or constant is invented.",
+ "note": "Clinical content. Rows are carried faithfully; no name, limit, factor or constant is invented. Two adjustments are recorded in the source summary: the twenty-three unit names the conversion factors refer to had no row in the unit table of the source and were added with the exact spelling the factors use, and the haemoglobin-to-haematocrit factor of the blood-count group ships unset because the constant table of the source held it empty and the evidence does not support a value.",
  "sourceSummary": {
   "note": "What the source held, before anything was carried forward. The seeder reports these numbers; it does not count them itself.",
   "testsReceived": 609,
@@ -12,7 +12,8 @@
   "conversionsReceived": 167,
   "abbreviationsReceived": 650,
   "constantsReceived": 2,
-  "referenceRangesWithNoAgeUnit": 14
+  "referenceRangesWithNoAgeUnit": 14,
+  "unitNamesUsedByConversionFactorsWithoutAUnitRow": 23
  },
  "subGroups": [
   {
@@ -37355,6 +37356,98 @@
   {
    "id": 81,
    "name": "mg alb/mg creat"
+  },
+  {
+   "id": 82,
+   "name": "µmol/L"
+  },
+  {
+   "id": 83,
+   "name": "g/L"
+  },
+  {
+   "id": 84,
+   "name": "µg/dL"
+  },
+  {
+   "id": 85,
+   "name": "pmol/L"
+  },
+  {
+   "id": 86,
+   "name": "mg/mL"
+  },
+  {
+   "id": 87,
+   "name": "µg/24 hr"
+  },
+  {
+   "id": 88,
+   "name": "nmol/d"
+  },
+  {
+   "id": 89,
+   "name": "mL/min"
+  },
+  {
+   "id": 90,
+   "name": "mL/s"
+  },
+  {
+   "id": 91,
+   "name": "µg/L"
+  },
+  {
+   "id": 92,
+   "name": "IU/L"
+  },
+  {
+   "id": 93,
+   "name": "% of total hemoglobin"
+  },
+  {
+   "id": 94,
+   "name": "Proportion of total hemoglobin"
+  },
+  {
+   "id": 95,
+   "name": "Proportion of 1.0"
+  },
+  {
+   "id": 96,
+   "name": "µIU/mL"
+  },
+  {
+   "id": 97,
+   "name": "x 10⁴/µL"
+  },
+  {
+   "id": 98,
+   "name": "x 10⁶/L"
+  },
+  {
+   "id": 99,
+   "name": "mg/24 h"
+  },
+  {
+   "id": 100,
+   "name": "µmol/d"
+  },
+  {
+   "id": 101,
+   "name": "pmol"
+  },
+  {
+   "id": 102,
+   "name": "x 10³/µL"
+  },
+  {
+   "id": 103,
+   "name": "x 10¹²/L"
+  },
+  {
+   "id": 104,
+   "name": "nmol/L (coagulation factor II)"
   }
  ],
  "conversions": [
@@ -41963,7 +42056,7 @@
   {
    "groupName": "CBCCONS",
    "values": [
-    "0",
+    null,
     "6.25",
     "6.75",
     "7.5",

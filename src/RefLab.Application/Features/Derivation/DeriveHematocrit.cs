@@ -11,7 +11,23 @@ namespace RefLab.Application.Features.Derivation;
 /// Derives the haematocrit from the measured haemoglobin: <c>Hct = Hgb x factor</c>.
 /// </summary>
 /// <remarks>
-/// Legacy evidence: the constant group <c>CBCCONS</c> holds the factor 3.3, and the shipped manual states <c>Hct = Hgb x 3.3</c>. The factor is read from the configured constants, never hard-coded.
+/// <para>
+/// Legacy evidence: the constant group <c>CBCCONS</c> holds the factor in
+/// slot 1, and the shipped manual states <c>Hct = Hgb x 3.3</c>. The factor
+/// is read from the configured constants, never hard-coded.
+/// </para>
+/// <para>
+/// The factor ships <b>unset</b>. The relationship the manual states is not
+/// the one the haematology literature states — the rule of three makes the
+/// haematocrit three times the haemoglobin in grams per decilitre, and a
+/// factor of 3.3 implies a mean corpuscular haemoglobin concentration below
+/// the reference interval of that index — and the reference laboratory's own
+/// constant table held the slot empty. The derivation therefore waits for the
+/// laboratory to configure the factor its own method justifies. When the
+/// laboratory has configured it, the derivation runs and the value is
+/// reported; when it has not, no value is produced and the reason says what
+/// is missing.
+/// </para>
 /// </remarks>
 public sealed record DeriveHematocritQuery(decimal Hemoglobin) : IRequest<DerivationResultDto>;
 
@@ -32,17 +48,26 @@ public sealed class DeriveHematocritHandler : IRequestHandler<DeriveHematocritQu
     /// <inheritdoc />
     public Task<DerivationResultDto> Handle(DeriveHematocritQuery request, CancellationToken cancellationToken)
     {
-        // The haematocrit factor is not approved: the constant table of the
-        // legacy installation and the documentation of the laboratory disagree
-        // about it, and the owner decided on 2026-12-17 that the derived
-        // value is withheld until the laboratory approves the factor. No
-        // value is produced, and the reason is reported.
-        return Task.FromResult<DerivationResultDto>(
-            new DerivationResultDto(
-                "Hct",
-                null,
-                "%",
-                UnapprovedClinicalDerivations.Reason));
+        var constants = _db.Set<ClinicalConstant>().ToArray();
 
+        var group = ClinicalConstantResolver.Resolve(constants, ClinicalConstant.CbcGroupName);
+
+        // The derivation needs a factor the laboratory approved. While the
+        // slot holds nothing — or holds something that is not a positive
+        // number — no value is produced, and the reason names what has to be
+        // configured.
+        if (group is null || !group.HoldsPositiveNumber(ClinicalDerivationPolicy.HctFactorSlot))
+        {
+            return Task.FromResult<DerivationResultDto>(
+                new DerivationResultDto(
+                    "Hct",
+                    null,
+                    "%",
+                    ClinicalDerivationPolicy.HaematocritFactorNotConfiguredReason));
+        }
+
+        var value = ClinicalDerivationPolicy.DeriveHematocrit(request.Hemoglobin, group);
+
+        return Task.FromResult<DerivationResultDto>(new DerivationResultDto("Hct", value, "%"));
     }
 }

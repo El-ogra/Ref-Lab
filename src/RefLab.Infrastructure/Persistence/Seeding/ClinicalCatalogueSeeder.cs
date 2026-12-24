@@ -316,6 +316,7 @@ public sealed class ClinicalCatalogueSeeder
         var outcomesRejected = 0;
 
         var rejectedRangeIds = new List<int>();
+        var rangesWithUnresolvedUnitKeys = new List<string>();
         var rejectedTestCodes = new List<int>();
         var rejectedUnitIds = new List<int>();
         var rejectedAbbreviationIds = new List<int>();
@@ -612,6 +613,9 @@ public sealed class ClinicalCatalogueSeeder
             else
             {
                 rangesWithUnresolvedUnit++;
+                rangesWithUnresolvedUnitKeys.Add(
+                    row.Id.ToString(CultureInfo.InvariantCulture) +
+                    " (" + row.TestSimpleName + ")");
             }
 
             if (rangeById.TryGetValue(row.Id, out var existing))
@@ -910,6 +914,16 @@ public sealed class ClinicalCatalogueSeeder
                     var held = slot <= existing.Count ? existing[slot - 1] : null;
                     var carried = slot <= row.Values.Count ? row.Values[slot - 1] : null;
 
+                    // A slot the carried content leaves empty makes no claim
+                    // about it. The factor of the haemoglobin-to-haematocrit
+                    // derivation ships empty on purpose: the laboratory owns
+                    // it, and the value the laboratory wrote there is not a
+                    // difference for the laboratory to resolve.
+                    if (string.IsNullOrWhiteSpace(carried))
+                    {
+                        continue;
+                    }
+
                     if (!string.Equals(held, carried, StringComparison.Ordinal))
                     {
                         differing.Add("Slot" + slot.ToString(CultureInfo.InvariantCulture));
@@ -1101,6 +1115,7 @@ public sealed class ClinicalCatalogueSeeder
             rangesRejected,
             rejectedRangeIds,
             rangesWithUnresolvedUnit,
+            rangesWithUnresolvedUnitKeys,
             testsRejected,
             rejectedTestCodes,
             unitsRejected,
@@ -1291,6 +1306,7 @@ public sealed class ClinicalCatalogueSeeder
         int rangesRejected,
         IReadOnlyList<int> rejectedRangeIds,
         int rangesWithUnresolvedUnit,
+        IReadOnlyList<string> rangesWithUnresolvedUnitKeys,
         int testsRejected,
         IReadOnlyList<int> rejectedTestCodes,
         int unitsRejected,
@@ -1309,7 +1325,7 @@ public sealed class ClinicalCatalogueSeeder
 
         if (rangesWithUnresolvedUnit > 0)
         {
-            yield return $"{rangesWithUnresolvedUnit} reference ranges carry an age window the source never recorded, so they are carried forward with no age unit at all. A band with no unit matches no patient, and the laboratory has to say what the window means before the range can be used.";
+            yield return $"{rangesWithUnresolvedUnit} reference ranges carry an age window the source never recorded, so they are carried forward with no age unit at all. They are: {string.Join(", ", rangesWithUnresolvedUnitKeys.Take(12))}{(rangesWithUnresolvedUnitKeys.Count > 12 ? " ..." : string.Empty)}. A band with no unit matches no patient, and the laboratory has to say what the window means before the range can be used. The laboratory gives each of them its window and its age unit from the catalogue administration, without a developer.";
         }
 
         if (testsRejected > 0)
@@ -1368,7 +1384,7 @@ public sealed class ClinicalCatalogueSeeder
         var nonYearRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is "Months" or "Days");
         if (nonYearRanges > 0)
         {
-            yield return $"{nonYearRanges} reference ranges are expressed in days or months. A patient's age is compared in one unit only, because no conversion rule has been approved, so those ranges cannot be selected for a patient whose age is recorded in years.";
+            yield return $"{nonYearRanges} reference ranges are expressed in days or months. A patient's age is compared in one unit only, because no conversion rule has been approved, so such a range is selected for a patient whose age is known in that unit — a patient whose date of birth is recorded, or whose age was recorded in that unit — and not for a patient whose age is recorded only in years. The laboratory records the date of birth of a child, so that the paediatric bands of the catalogue can be selected.";
         }
 
         var unitlessRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is not ("Years" or "Months" or "Days"));
@@ -1389,10 +1405,19 @@ public sealed class ClinicalCatalogueSeeder
             yield return $"{orphanUnits.Length} unit names used by the conversion factors have no row in the unit catalogue: {string.Join(", ", orphanUnits.Take(12))}{(orphanUnits.Length > 12 ? " ..." : string.Empty)}. The factors are carried forward as they stand; the missing unit rows are the laboratory's to add.";
         }
 
+        var addedUnitNames = seed.SourceSummary?.UnitNamesUsedByConversionFactorsWithoutAUnitRow ?? 0;
+
+        if (addedUnitNames > 0)
+        {
+            yield return $"{addedUnitNames} unit names that the conversion factors refer to had no row in the unit table of the source. The rows were added with the exact spelling the factors use, so that every conversion factor refers to a unit that exists. The factors themselves are carried forward exactly as the source held them.";
+        }
+
         var cbc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "CBCCONS", StringComparison.OrdinalIgnoreCase));
         if (cbc is not null && cbc.Values.Count > 0 && !string.Equals(cbc.Values[0], "3.3", StringComparison.Ordinal))
         {
-            yield return $"The constant group '{cbc.GroupName}' slot 1 carries '{cbc.Values[0]}'. The clinical rule catalogue in the domain states that the haematocrit factor is 3.3 and that it is stored in that slot; the shipped constant table does not carry it. The haematocrit derivation refuses to run while the slot does not hold a positive factor, so no haematocrit is reported from this content. The evidence that would resolve the discrepancy is a laboratory-approved factor, or the page of the vendor manual that states it for this laboratory's method.";
+            var carried = string.IsNullOrWhiteSpace(cbc.Values[0]) ? "no factor" : $"'{cbc.Values[0]}'";
+
+            yield return $"The constant group '{cbc.GroupName}' slot 1 carries {carried}. The clinical rule catalogue in the domain states that the haemoglobin-to-haematocrit factor is held in that slot. The constant table of the reference laboratory held the slot empty, and the evidence of the haematology literature does not support the factor the vendor manual states — the relationship it states implies a mean corpuscular haemoglobin concentration below the reference interval of that index — so no factor is carried forward. The haematocrit derivation waits for the laboratory to configure the factor its own method justifies and refuses to run until it does. The laboratory configures it in the catalogue administration, without a developer.";
         }
 
         var ptc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "PTCONS", StringComparison.OrdinalIgnoreCase));

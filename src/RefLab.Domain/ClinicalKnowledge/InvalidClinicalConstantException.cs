@@ -7,7 +7,10 @@ public sealed class InvalidClinicalConstantException : Exceptions.DomainExceptio
 {
     /// <summary>Initialises a new exception.</summary>
     public InvalidClinicalConstantException(string groupName, int slot)
-        : base($"Constant slot {slot} of group '{groupName}' does not hold a numeric value.")
+        : base(
+            $"Constant slot {slot} of group '{groupName}' does not hold a numeric value. " +
+            "The laboratory has to configure the factor of this derivation in the catalogue " +
+            "administration before the derivation can run.")
     {
         GroupName = groupName;
         Slot = slot;

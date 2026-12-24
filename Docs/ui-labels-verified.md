@@ -509,6 +509,7 @@ of the project owner.
 | `Panel.Statistics.BySubGroup` | By sub-group | حسب المجموعة الفرعية |
 | `Panel.TestDefinitions` | Test definitions | تعريفات الاختبارات |
 | `Panel.ReferenceRanges` | Reference ranges | المديات المرجعية |
+| `Panel.ClinicalConstants` | Clinical constants | الثوابت السريرية |
 | `Panel.UnitsAndConversions` | Units and conversions | شاشة الوحدات و عوامل التحويل |
 | `Panel.Abbreviations` | Abbreviations | الاختصارات |
 | `Panel.SubGroups` | Sub-groups | المجموعات الفرعية |
@@ -592,6 +593,11 @@ of the project owner.
 | `Column.TestCode` | Test Code | كود الاختبار |
 | `Column.SexScope` | Sex Scope | نطاق الجنس |
 | `Column.AgeUnit` | Age Unit | وحدة العمر |
+| `Field.AgeFrom` | Age from | العمر من |
+| `Field.AgeTo` | Age to | العمر إلى |
+| `Field.ConstantGroup` | Constant group | مجموعة الثوابت |
+| `Field.ConstantSlot` | Constant slot | خانة الثابت |
+| `Field.ConstantValue` | Constant value | قيمة الثابت |
 | `Column.Abbreviation` | Abbreviation | الاختصار |
 | `Column.ArabicName` | Arabic Name | الاسم بالعربية |
 | `Column.Phone` | Phone | الهاتف |
@@ -919,6 +925,12 @@ below is the wording the laboratory sees.
 | `Msg.RecordModifiedAnotherUserReloadTryAgain` | The record was modified by another user. Reload and try again. | عُدِّل السجل من مستخدم آخر. أعد التحميل ثم أعد المحاولة. |
 | `Msg.ReferenceRangeCreated` | The reference range was created. | تم إنشاء النطاق المرجعي. |
 | `Msg.ReferenceRangeUpdated` | The reference range was updated. | تم تعديل النطاق المرجعي. |
+| `Msg.ReferenceRangesLoaded` | {0} reference range(s) were loaded. | تم تحميل {0} نطاق مرجعي. |
+| `Msg.ClinicalConstantSaved` | The clinical constant was saved. | تم حفظ الثابت السريري. |
+| `Msg.ReferenceRangeAgeUnitDoesNotMatchCatalogue` | The age of the patient is recorded in a unit that no reference range of this analyte is expressed in, so no range could be selected. Record the date of birth, or record the age in the unit the ranges are expressed in, so that the range that applies to the patient can be selected. | عمر المريض مسجّل بوحدة لا تُعبَّر بها أيٌّ من النطاقات المرجعية لهذا التحليل، لذلك لم يُختَر أي نطاق. سجّل تاريخ الميلاد، أو سجّل العمر بالوحدة التي تُعبَّر بها النطاقات، ليُختَر النطاق المناسب للمريض. |
+| `Msg.ClinicalConstantGroupRequired` | A constant group must be named. | يجب تحديد مجموعة الثوابت. |
+| `Msg.ClinicalConstantSlotOutOfRange` | A constant slot must be between 1 and {0}. | يجب أن تكون خانة الثابت بين 1 و {0}. |
+| `Msg.ClinicalConstantHaematocritFactorMustBePositive` | The haemoglobin-to-haematocrit factor must be a number greater than zero. Leave the slot empty to withhold the derived haematocrit. | يجب أن يكون معامل الهيماتوكريت من الهيموغلوبين رقماً أكبر من صفر. اترك الخانة فارغة للامتناع عن احتساب الهيماتوكريت المشتق. |
 | `Msg.ReferringPartySaved` | The referring party was saved. | تم حفظ جهة الإحالة. |
 | `Msg.ReportLayoutSaved` | The report layout was saved. | تم حفظ تخطيط التقرير. |
 | `Msg.ReportPatientAvailableBuild` | The report of the patient is not available in this build. | تقرير المريض غير متاح في هذه النسخة. |
@@ -1028,6 +1040,57 @@ the dictionary in both languages.
 | `Msg.InvoiceWrittenToPathAmountDueCurrencyCode` | The invoice was written to {0}. Amount due: {1} {2}. | تمت كتابة الفاتورة في {0}. المبلغ المستحق: {1} {2}. |
 | `Msg.SignInFailed` | The operator name or the password is incorrect. | اسم المستخدم أو كلمة المرور غير صحيحة. |
 | `Msg.DerivationAwaitingClinicalApproval` | This derived value is unavailable: the laboratory has not yet approved the formula or the constant it depends on, and clinical approval is pending. | هذه القيمة المشتقة غير متاحة: لم يعتمد المعمل بعد المعادلة أو الثابت الذي تعتمد عليه، والاعتماد السريري قيد الانتظار. |
+| `Msg.DerivationHaematocritFactorNotConfigured` | This derived value is unavailable: the laboratory has not configured the haemoglobin-to-haematocrit factor the derivation depends on. The factor is held in slot 1 of the constant group CBCCONS, and the laboratory configures it in the catalogue administration. | هذه القيمة المشتقة غير متاحة: لم يحدّد المعمل معامل الهيماتوكريت من الهيموغلوبين الذي تعتمد عليه هذه الاشتقاق. المعامل محفوظ في الخانة 1 من مجموعة الثوابت CBCCONS، ويحدده المعمل في شاشة إدارة الكتالوج. |
 | `Msg.CoagulationConfigurationPending` | No approved coagulation configuration of this laboratory applies to the result, and the formula and the constant the ratio depends on are pending clinical approval. | لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة، والمعادلة والثابت اللذان تعتمد عليهما النسبة بانتظار الاعتماد السريري. |
 | `Msg.CoagulationConfigurationMissing` | No approved coagulation configuration of this laboratory applies to the result. The laboratory has to approve a configuration that carries the sensitivity index and the mean normal prothrombin time. | لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة. يجب أن يعتمد المعمل إعداداً يتضمن مؤشر الحساسية ومتوسط زمن البروثرومبين الطبيعي. |
 | `Msg.CoagulationConfigurationsDisagree` | {0} approved coagulation configurations apply to the result and they disagree about the sensitivity index or the mean normal prothrombin time. The laboratory has to say which lot produced the result. | يوجد {0} من إعدادات التجلط المعتمدة تنطبق على النتيجة، وهي تختلف في مؤشر الحساسية أو متوسط زمن البروثرومبين الطبيعي. يجب أن يحدد المعمل أي تشغيلة أنتجت النتيجة. |
+
+---
+
+## 12. The Arabic of the clinical-catalogue correction
+
+**Document ID:** `RL-UI-001` · Section 12
+**Added:** 2026-12-24
+**Registered by:** the correction of the clinical catalogue of the laboratory.
+
+The correction of the clinical catalogue added the screens and the messages
+the laboratory needs to work on the catalogue itself: the editor of the
+reference ranges, the editor of the clinical constants, and the messages that
+tell the operator what the catalogue is missing.
+
+### 12.1 The strings that were added
+
+| # | Arabic string | Where it is used in Ref Lab |
+|---:|---|---|
+| 27 | «الثوابت السريرية» | The caption of the clinical-constants tab — the key `Panel.ClinicalConstants` |
+| 28 | «العمر من» | The caption of the lower bound of the age window of a range — the key `Field.AgeFrom` |
+| 29 | «العمر إلى» | The caption of the upper bound of the age window of a range — the key `Field.AgeTo` |
+| 30 | «مجموعة الثوابت» | The caption of the group of a clinical constant — the key `Field.ConstantGroup` |
+| 31 | «خانة الثابت» | The caption of the slot of a clinical constant — the key `Field.ConstantSlot` |
+| 32 | «قيمة الثابت» | The caption of the value of a clinical constant — the key `Field.ConstantValue` |
+| 33 | «تم تحميل {0} نطاق مرجعي.» | The confirmation of the loading of the ranges of a test — the key `Msg.ReferenceRangesLoaded` |
+| 34 | «تم حفظ الثابت السريري.» | The confirmation of the saving of a clinical constant — the key `Msg.ClinicalConstantSaved` |
+| 35 | «عمر المريض مسجّل بوحدة لا تُعبَّر بها أيٌّ من النطاقات المرجعية لهذا التحليل، لذلك لم يُختَر أي نطاق. سجّل تاريخ الميلاد، أو سجّل العمر بالوحدة التي تُعبَّر بها النطاقات، ليُختَر النطاق المناسب للمريض.» | The refusal of a range lookup whose bands are expressed in a unit the recorded age is not — the key `Msg.ReferenceRangeAgeUnitDoesNotMatchCatalogue` |
+| 36 | «يجب تحديد مجموعة الثوابت.» | The refusal of a constant that names no group — the key `Msg.ClinicalConstantGroupRequired` |
+| 37 | «يجب أن تكون خانة الثابت بين 1 و {0}.» | The refusal of a constant that names a slot outside the range of the group — the key `Msg.ClinicalConstantSlotOutOfRange` |
+| 38 | «يجب أن يكون معامل الهيماتوكريت من الهيموغلوبين رقماً أكبر من صفر. اترك الخانة فارغة للامتناع عن احتساب الهيماتوكريت المشتق.» | The refusal of a factor that is not a positive number — the key `Msg.ClinicalConstantHaematocritFactorMustBePositive` |
+| 39 | «هذه القيمة المشتقة غير متاحة: لم يحدّد المعمل معامل الهيماتوكريت من الهيموغلوبين الذي تعتمد عليه هذه الاشتقاق. المعامل محفوظ في الخانة 1 من مجموعة الثوابت CBCCONS، ويحدده المعمل في شاشة إدارة الكتالوج.» | The reason the derived haematocrit is withheld while the factor is not configured — the key `Msg.DerivationHaematocritFactorNotConfigured` |
+
+### 12.2 Their provenance
+
+**Formulated for this execution.** The recording of the reference system shows
+no screen that edits the reference ranges or the clinical constants: the
+reference system carried these values as rows of its own tables, and the
+laboratory corrected them through its own maintenance of the catalogue rather
+than through a screen. The wording is therefore the ordinary Arabic of a
+medical laboratory, translated for the bilingual interface in the same
+register as §11, and it uses the vocabulary this document already records:
+
+* «العمر» and «وحدة العمر» for the age of the patient and its unit (§7.1);
+* «النطاق المرجعي» for the reference range (§7.1, §11.3);
+* «المعامل» for the factor of a derivation, the word the Arabic medical
+  literature uses for it.
+
+> **Note.** The owner approves these strings with the rest of the correction.
+> The B9 guard reads them from this section, as it reads every other Arabic
+> string of the interface.

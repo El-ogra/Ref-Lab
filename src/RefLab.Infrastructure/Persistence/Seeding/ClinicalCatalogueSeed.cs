@@ -189,7 +189,8 @@ public sealed record ClinicalCatalogueSourceSummary(
     int ConversionsReceived,
     int AbbreviationsReceived,
     int ConstantsReceived,
-    int ReferenceRangesWithNoAgeUnit = 0);
+    int ReferenceRangesWithNoAgeUnit = 0,
+    int UnitNamesUsedByConversionFactorsWithoutAUnitRow = 0);
 
 /// <summary>A clinical sub-group.</summary>
 public sealed record SeedSubGroup(int Code, string Name, string? ArabicName, bool IsDeleteProtected);
