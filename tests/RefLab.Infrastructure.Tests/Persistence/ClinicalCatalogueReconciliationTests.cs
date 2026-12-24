@@ -362,12 +362,12 @@ public sealed class ClinicalCatalogueReconciliationTests
             second.Conflicts.Count == 0,
             "second run conflicts: " + string.Join(" | ", second.Conflicts.Select(c => c.Catalogue + "/" + c.Key + ": " + c.Difference)));
 
-        // The five ranges that name no catalogue test are refused on every run.
-        // A refusal is a property of the carried content, not of the state of
-        // the database, so a second run refuses exactly the same five.
-        Assert.Equal(5, second.Rejections.Count);
-        Assert.All(second.Rejections, rejection =>
-            Assert.Equal("Reference ranges", rejection.Catalogue));
+        // No range of the carried content names a test the catalogue does
+        // not carry, so no range is refused on any run. A refusal is a
+        // property of the carried content and not of the state of the
+        // database, so a second run refuses exactly what the first run
+        // refused: here, nothing at all.
+        Assert.Empty(second.Rejections);
     }
 
     private static ClinicalCatalogueSeed SmallSeed(
@@ -457,11 +457,14 @@ public sealed class ClinicalCatalogueReconciliationTests
         // ranges is therefore not established either.
         Assert.Equal(14, seed.SourceSummary.ReferenceRangesWithNoAgeUnit);
 
+        // Four of those fourteen were the rows that named no test of the
+        // catalogue and were removed from the carried content, so the ten
+        // that are left are the ten the report names.
         var withoutWindow = seed.ReferenceRanges
             .Where(range => !range.AgeFrom.HasValue || !range.AgeTo.HasValue || range.AgeFrom == range.AgeTo)
             .ToArray();
 
-        Assert.Equal(14, withoutWindow.Length);
+        Assert.Equal(10, withoutWindow.Length);
     }
 
     [Fact]
@@ -472,9 +475,10 @@ public sealed class ClinicalCatalogueReconciliationTests
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        // Ten of the fourteen ranges name a test the catalogue carries, so
-        // they are written. They are written without an age unit, which makes
-        // them inert: a band with no unit matches no patient.
+        // The ten ranges the carried content holds without an age window
+        // name a test the catalogue carries, so they are written. They are
+        // written without an age unit, which makes them inert: a band with no
+        // unit matches no patient.
         var withoutUnit = context.ReferenceRanges
             .ToArray()
             .Where(range => !range.AgeBand.HasResolvedUnit)

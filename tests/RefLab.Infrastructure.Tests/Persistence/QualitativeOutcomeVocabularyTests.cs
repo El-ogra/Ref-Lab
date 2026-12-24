@@ -348,6 +348,15 @@ public sealed class QualitativeOutcomeVocabularyTests
             Assert.DoesNotContain(code, codes));
     }
 
+    /// <summary>
+    /// The report carries where the vocabulary came from.
+    /// </summary>
+    /// <remarks>
+    /// The vocabulary of the owner was carried forward and written. That is a
+    /// successful operation and not something the laboratory has to look at,
+    /// so the report carries its provenance beside the counts rather than
+    /// reporting it as a warning.
+    /// </remarks>
     [Fact]
     public async Task The_seeder_reports_where_the_vocabulary_came_from()
     {
@@ -358,10 +367,17 @@ public sealed class QualitativeOutcomeVocabularyTests
 
         Assert.NotNull(report.OutcomeVocabulary);
         Assert.Contains("DEC-21.10", report.OutcomeVocabulary!.Decision, StringComparison.Ordinal);
+        Assert.Contains(
+            "project owner",
+            report.OutcomeVocabulary!.Source,
+            StringComparison.OrdinalIgnoreCase);
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("project owner", StringComparison.OrdinalIgnoreCase) &&
-            warning.Contains("189", StringComparison.Ordinal));
+        // The vocabulary was carried and written, so it is not reported as a
+        // warning.
+        Assert.Equal(189, report.Outcomes.Seeded);
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("189", StringComparison.Ordinal) &&
+            warning.Contains("project owner", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

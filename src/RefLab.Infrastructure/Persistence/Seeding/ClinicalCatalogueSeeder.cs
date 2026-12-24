@@ -1353,10 +1353,13 @@ public sealed class ClinicalCatalogueSeeder
             yield return $"{outcomesRejected} qualitative outcomes were not written. Their keys are {string.Join(", ", rejectedOutcomeKeys.Take(12))}{(rejectedOutcomeKeys.Count > 12 ? " ..." : string.Empty)}. An outcome is refused when it names no test that the catalogue contains, when the carried content holds it more than once, when its wording is empty, or when its classification is not one the outcome vocabulary knows.";
         }
 
-        if (seed.Outcomes.Count > 0)
-        {
-            yield return $"The {seed.Outcomes.Count} qualitative outcomes were carried from the mapping the project owner supplied. Each carried outcome is recorded as imported and as approved by the owner on {OutcomeApprovalMoment:yyyy-MM-dd}; the laboratory may withdraw or re-approve any of them from the catalogue administration screen. The wording of an outcome is the laboratory's own, and the same word on another test is not carried into this one.";
-        }
+        // The qualitative outcomes the project owner supplied were carried
+        // forward from the mapping the owner gave, and each of them was
+        // recorded as imported and as approved by the owner. That is a
+        // successful operation and not something the laboratory has to look
+        // at, so it is not reported as a warning: the report's outcome row
+        // shows how many outcomes were written, and the report carries the
+        // provenance of the vocabulary beside it.
 
         var unnamedSubGroups = seed.SubGroups.Count(g => string.IsNullOrWhiteSpace(g.ArabicName));
         if (unnamedSubGroups > 0)
@@ -1405,12 +1408,12 @@ public sealed class ClinicalCatalogueSeeder
             yield return $"{orphanUnits.Length} unit names used by the conversion factors have no row in the unit catalogue: {string.Join(", ", orphanUnits.Take(12))}{(orphanUnits.Length > 12 ? " ..." : string.Empty)}. The factors are carried forward as they stand; the missing unit rows are the laboratory's to add.";
         }
 
-        var addedUnitNames = seed.SourceSummary?.UnitNamesUsedByConversionFactorsWithoutAUnitRow ?? 0;
-
-        if (addedUnitNames > 0)
-        {
-            yield return $"{addedUnitNames} unit names that the conversion factors refer to had no row in the unit table of the source. The rows were added with the exact spelling the factors use, so that every conversion factor refers to a unit that exists. The factors themselves are carried forward exactly as the source held them.";
-        }
+        // The unit names the conversion factors refer to, and that the unit
+        // table of the source held no row of, were added with the exact
+        // spelling the factors use, so that every conversion factor refers to
+        // a unit that exists. That is a successful operation and not
+        // something the laboratory has to look at, so it is not reported as
+        // a warning: the report's unit row shows how many units were written.
 
         var cbc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "CBCCONS", StringComparison.OrdinalIgnoreCase));
         if (cbc is not null && cbc.Values.Count > 0 && !string.Equals(cbc.Values[0], "3.3", StringComparison.Ordinal))

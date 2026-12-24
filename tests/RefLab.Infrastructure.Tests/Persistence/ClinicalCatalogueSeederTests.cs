@@ -27,7 +27,7 @@ public sealed class ClinicalCatalogueSeederTests
 
         Assert.Equal(48, seed.SubGroups.Count);
         Assert.Equal(503, seed.Tests.Count);
-        Assert.Equal(1_152, seed.ReferenceRanges.Count);
+        Assert.Equal(1_147, seed.ReferenceRanges.Count);
         Assert.Equal(93, seed.Units.Count);
         Assert.Equal(167, seed.Conversions.Count);
         Assert.Equal(650, seed.Abbreviations.Count);
@@ -193,20 +193,121 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.DoesNotContain(report.Conflicts, conflict => conflict.Catalogue == "Clinical constants");
     }
 
+    /// <summary>
+    /// Every range of the carried catalogue names a test of the catalogue.
+    /// </summary>
+    /// <remarks>
+    /// The ranges that named no test of the catalogue were removed from the
+    /// carried content, so the seeder refuses no range at all and the
+    /// laboratory is not asked to look at rows that carry nothing.
+    /// </remarks>
     [Fact]
-    public async Task The_five_ranges_that_name_no_catalogue_test_are_rejected_and_named()
+    public void Every_reference_range_names_a_test_the_catalogue_carries()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var testCodes = seed.Tests.Select(test => test.Code).ToHashSet();
+
+        Assert.All(seed.ReferenceRanges, range => Assert.NotNull(range.TestCode));
+
+        Assert.All(seed.ReferenceRanges, range =>
+            Assert.Contains(range.TestCode!.Value, testCodes));
+
+        Assert.DoesNotContain(
+            seed.ReferenceRanges,
+            range => range.Id is 151 or 152 or 153 or 154 or 887);
+    }
+
+    /// <summary>
+    /// No range is refused any more, and the report says nothing about it.
+    /// </summary>
+    [Fact]
+    public async Task No_reference_range_is_refused_because_it_names_no_catalogue_test()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Equal(5, report.ReferenceRanges.Rejected);
+        Assert.Equal(0, report.ReferenceRanges.Rejected);
         Assert.Equal(1_147, report.ReferenceRanges.Eligible);
+        Assert.Empty(report.Rejections);
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("151", StringComparison.Ordinal) &&
-            warning.Contains("887", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("reference ranges were not written", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The control index of the constant group carries no rounding error.
+    /// </summary>
+    /// <remarks>
+    /// The value was carried as the stored form of 1.33, which is what a
+    /// double holds. It is carried as 1.33 itself now, so the laboratory is
+    /// not told about a rounding error of a value it never sees.
+    /// </remarks>
+    [Fact]
+    public void The_control_index_of_the_constant_group_carries_no_rounding_error()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var ptc = seed.Constants.Single(
+            constant => string.Equals(constant.GroupName, "PTCONS", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal("1.33", ptc.Values[2]);
+    }
+
+    [Fact]
+    public async Task The_seeder_reports_no_rounding_error_in_the_constant_group()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("rounding error", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The unit rows that were added are not reported as a warning.
+    /// </summary>
+    /// <remarks>
+    /// The rows were added, so that every conversion factor refers to a unit
+    /// that exists. That is a successful operation, and the report's unit row
+    /// shows how many units were written.
+    /// </remarks>
+    [Fact]
+    public async Task The_seeder_does_not_report_the_added_unit_names_as_a_warning()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.Equal(93, report.Units.Seeded);
+
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("had no row in the unit table of the source", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The report of a clean seed carries the eight warnings that remain.
+    /// </summary>
+    /// <remarks>
+    /// The report carried twelve warnings. The four that named a successful
+    /// operation rather than something the laboratory has to look at are not
+    /// warnings, so eight remain: the ones that ask the laboratory for the
+    /// data it holds.
+    /// </remarks>
+    [Fact]
+    public async Task The_report_of_a_clean_seed_carries_eight_warnings()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.Equal(8, report.Warnings.Count);
     }
 
     [Fact]
