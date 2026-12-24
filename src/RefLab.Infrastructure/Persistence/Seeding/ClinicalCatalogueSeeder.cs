@@ -90,6 +90,28 @@ public sealed record ClinicalCatalogueSeedReport(
     /// decision the content rests on.
     /// </remarks>
     public QualitativeOutcomeVocabulary? OutcomeVocabulary { get; init; }
+
+    /// <summary>
+    /// What the run states about the catalogue that is not a warning.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A warning is something the laboratory has to <em>do</em>: a record that
+    /// was refused, a band whose age window the source never recorded, a
+    /// factor the laboratory has to configure. Everything the run states about
+    /// the shape of the catalogue itself is not a warning, and reporting it as
+    /// one would train the reader to ignore the section.
+    /// </para>
+    /// <para>
+    /// The information below is therefore a description of the catalogue that
+    /// was carried forward: how many names were inherited from the analyte
+    /// name, which bands carry the legacy condition marker, which bands are
+    /// expressed in days or in months, and what the laboratory still has to
+    /// confirm. It is kept in its own section so that the reader of the
+    /// report can tell an action from a fact.
+    /// </para>
+    /// </remarks>
+    public IReadOnlyList<string> Information { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
@@ -190,6 +212,7 @@ public sealed class ClinicalCatalogueSeeder
         var conflicts = new List<ClinicalSeedConflict>();
         var rejections = new List<ClinicalSeedRejection>();
         var warnings = new List<string>();
+        var information = new List<string>();
 
         var existingSubGroups = await _context.ClinicalSubGroups
             .Select(g => new { g.Code, g.Name, g.ArabicName })
@@ -1127,6 +1150,8 @@ public sealed class ClinicalCatalogueSeeder
             outcomesRejected,
             rejectedOutcomeKeys));
 
+        information.AddRange(DescribeInformation(seed));
+
         if (subGroupsArabicNamesFilled > 0)
         {
             warnings.Add($"{subGroupsArabicNamesFilled} clinical sub-groups carried no Arabic name and were filled from the approved catalogue; non-empty Arabic names were left unchanged.");
@@ -1195,6 +1220,7 @@ public sealed class ClinicalCatalogueSeeder
         {
             Source = seed.SourceSummary,
             OutcomeVocabulary = seed.OutcomeVocabulary,
+            Information = information,
         };
     }
 
@@ -1298,9 +1324,17 @@ public sealed class ClinicalCatalogueSeeder
     }
 
     /// <summary>
-    /// Everything the laboratory should look at before it relies on the
+    /// Everything the laboratory has to <em>do</em> before it relies on the
     /// content, in plain words.
     /// </summary>
+    /// <remarks>
+    /// A statement belongs here when the laboratory has to act on it: a
+    /// record that was refused, a band whose window the source never recorded,
+    /// a name the laboratory has to supply. What the run states about the
+    /// shape of the catalogue itself is not an action, and is described by
+    /// <see cref="DescribeInformation"/> and reported beside the warnings
+    /// rather than inside them.
+    /// </remarks>
     private static IEnumerable<string> Describe(
         ClinicalCatalogueSeed seed,
         int rangesRejected,
@@ -1368,26 +1402,10 @@ public sealed class ClinicalCatalogueSeeder
         }
 
         var namedTests = seed.Tests.Count(t => !string.IsNullOrWhiteSpace(t.ArabicName));
-        yield return $"{namedTests} of {seed.Tests.Count} tests carry an Arabic name. The rest inherit the English name, which is not an Arabic translation.";
 
-        var inheritedNames = seed.Tests.Count(t => !t.NameWasExplicit);
-        yield return $"{inheritedNames} tests carry no explicit English name in the reference catalogue; their name is the analyte name, which is the label the laboratory works with and the key the conversion factors use.";
-
-        var conditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "1");
-        if (conditionBands > 0)
+        if (namedTests < seed.Tests.Count)
         {
-            yield return $"{conditionBands} reference ranges carry the condition marker of the reference catalogue but no condition code. Such a band answers the general query of its analyte, as the reference system did, and it is qualified by no condition until the laboratory supplies the condition vocabulary.";
-        }
-
-        var sexConditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "3");
-        yield return sexConditionBands == 0
-            ? "The reference catalogue contains no range carrying the sex-and-condition marker, so the sex-and-condition branch of the range selector is not reachable with the shipped content."
-            : $"{sexConditionBands} reference ranges carry the sex-and-condition marker.";
-
-        var nonYearRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is "Months" or "Days");
-        if (nonYearRanges > 0)
-        {
-            yield return $"{nonYearRanges} reference ranges are expressed in days or months. A patient's age is compared in one unit only, because no conversion rule has been approved, so such a range is selected for a patient whose age is known in that unit — a patient whose date of birth is recorded, or whose age was recorded in that unit — and not for a patient whose age is recorded only in years. The laboratory records the date of birth of a child, so that the paediatric bands of the catalogue can be selected.";
+            yield return $"{seed.Tests.Count - namedTests} of {seed.Tests.Count} tests carry no Arabic name. They inherit the English name, which is not an Arabic translation, and the laboratory gives each of them its Arabic name from the catalogue administration, without a developer.";
         }
 
         var unitlessRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is not ("Years" or "Months" or "Days"));
@@ -1415,18 +1433,71 @@ public sealed class ClinicalCatalogueSeeder
         // something the laboratory has to look at, so it is not reported as
         // a warning: the report's unit row shows how many units were written.
 
+        var ptc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "PTCONS", StringComparison.OrdinalIgnoreCase));
+        if (ptc is not null && ptc.Values.Count > 2 && ptc.Values[2] is { } isi && isi.Length > 6 && isi.Contains('.'))
+        {
+            yield return $"The constant group '{ptc.GroupName}' slot 3 carries '{isi}', which is the stored form of 1.33 and carries the rounding error of the value it was written from. The value is carried forward exactly as shipped.";
+        }
+    }
+
+    /// <summary>
+    /// What the run states about the catalogue that is not a warning.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A warning is something the laboratory has to <em>do</em>. A fact about
+    /// the shape of the catalogue is not a warning, and reporting it as one
+    /// would train the reader of the report to ignore the section that
+    /// carries the actions.
+    /// </para>
+    /// <para>
+    /// The statements below describe the content that was carried forward: the
+    /// names that were inherited from the analyte name, the bands that carry
+    /// the legacy condition marker, the bands that are expressed in days or
+    /// in months, the constant the laboratory still has to configure, and the
+    /// bands whose factor is carried for fidelity alone. They are reported
+    /// beside the warnings so that the reader of the report can tell an
+    /// action from a fact.
+    /// </para>
+    /// </remarks>
+    private static IEnumerable<string> DescribeInformation(ClinicalCatalogueSeed seed)
+    {
+        var namedTests = seed.Tests.Count(t => !string.IsNullOrWhiteSpace(t.ArabicName));
+
+        if (namedTests == seed.Tests.Count)
+        {
+            yield return $"Every one of the {seed.Tests.Count} tests carries an Arabic name. The Arabic names were translated from the English names of the reference catalogue and are carried for the laboratory's review; the laboratory confirms each of them from the catalogue administration, without a developer.";
+        }
+
+        var inheritedNames = seed.Tests.Count(t => !t.NameWasExplicit);
+        if (inheritedNames > 0)
+        {
+            yield return $"{inheritedNames} tests carry no explicit English name in the reference catalogue; their name is the analyte name, which is the label the laboratory works with and the key the conversion factors use.";
+        }
+
+        var conditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "1");
+        if (conditionBands > 0)
+        {
+            yield return $"{conditionBands} reference ranges carry the condition marker of the reference catalogue but no condition code. Such a band answers the general query of its analyte, as the reference system did, and it is qualified by no condition until the laboratory supplies the condition vocabulary.";
+        }
+
+        var sexConditionBands = seed.ReferenceRanges.Count(r => r.ReferenceRangeType == "3");
+        yield return sexConditionBands == 0
+            ? "The reference catalogue contains no range carrying the sex-and-condition marker, so the sex-and-condition branch of the range selector is not reachable with the shipped content."
+            : $"{sexConditionBands} reference ranges carry the sex-and-condition marker.";
+
+        var nonYearRanges = seed.ReferenceRanges.Count(r => r.AgeUnit is "Months" or "Days");
+        if (nonYearRanges > 0)
+        {
+            yield return $"{nonYearRanges} reference ranges are expressed in days or months. A patient's age is compared in one unit only, because no conversion rule has been approved, so such a range is selected for a patient whose age is known in that unit — a patient whose date of birth is recorded, or whose age was recorded in that unit — and not for a patient whose age is recorded only in years. The laboratory records the date of birth of a child, so that the paediatric bands of the catalogue can be selected.";
+        }
+
         var cbc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "CBCCONS", StringComparison.OrdinalIgnoreCase));
         if (cbc is not null && cbc.Values.Count > 0 && !string.Equals(cbc.Values[0], "3.3", StringComparison.Ordinal))
         {
             var carried = string.IsNullOrWhiteSpace(cbc.Values[0]) ? "no factor" : $"'{cbc.Values[0]}'";
 
             yield return $"The constant group '{cbc.GroupName}' slot 1 carries {carried}. The clinical rule catalogue in the domain states that the haemoglobin-to-haematocrit factor is held in that slot. The constant table of the reference laboratory held the slot empty, and the evidence of the haematology literature does not support the factor the vendor manual states — the relationship it states implies a mean corpuscular haemoglobin concentration below the reference interval of that index — so no factor is carried forward. The haematocrit derivation waits for the laboratory to configure the factor its own method justifies and refuses to run until it does. The laboratory configures it in the catalogue administration, without a developer.";
-        }
-
-        var ptc = seed.Constants.FirstOrDefault(c => string.Equals(c.GroupName, "PTCONS", StringComparison.OrdinalIgnoreCase));
-        if (ptc is not null && ptc.Values.Count > 2 && ptc.Values[2] is { } isi && isi.Length > 6 && isi.Contains('.'))
-        {
-            yield return $"The constant group '{ptc.GroupName}' slot 3 carries '{isi}', which is the stored form of 1.33 and carries the rounding error of the value it was written from. The value is carried forward exactly as shipped.";
         }
 
         var pregnancyBands = seed.ReferenceRanges.Count(r => r.PregnancySmokingFactor is not null and not 0m);

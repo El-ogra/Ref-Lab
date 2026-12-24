@@ -241,6 +241,17 @@ public static class Program
             text.AppendLine("  " + warning);
         }
 
+        // The information is what the run states about the catalogue that is
+        // not an action, and it is kept apart from the warnings so that the
+        // reader of the report can tell the two apart.
+        text.AppendLine();
+        text.AppendLine("Information (" + report.Information.Count + ")");
+
+        foreach (var statement in report.Information)
+        {
+            text.AppendLine("  " + statement);
+        }
+
         return text.ToString();
     }
 

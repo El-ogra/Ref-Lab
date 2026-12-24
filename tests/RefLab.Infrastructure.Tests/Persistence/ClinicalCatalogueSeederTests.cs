@@ -138,31 +138,34 @@ public sealed class ClinicalCatalogueSeederTests
     }
 
     /// <summary>
-    /// The ranges the catalogue carries with no age unit are named.
+    /// Every range of the catalogue carries an age unit.
     /// </summary>
     /// <remarks>
     /// Ten ranges of the catalogue carry the age window the source never
-    /// recorded, and no unit at all: they match no patient, and the
-    /// laboratory has to say what their window means. The report names them,
-    /// so that the laboratory can act on them without a developer.
+    /// recorded. Each of them is the general band of its analyte — the only
+    /// reference interval that analyte has — and the catalogue expresses a
+    /// general band as the whole recorded age range in years, the way the
+    /// other 537 general bands are expressed. They are therefore carried
+    /// forward as 0 to 120 years, and they apply to a patient whose age is
+    /// known in years.
     /// </remarks>
     [Fact]
-    public async Task The_ranges_that_carry_no_age_unit_are_named()
+    public async Task No_range_of_the_catalogue_carries_no_age_unit()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("age window the source never recorded", StringComparison.Ordinal) &&
-            warning.Contains("F.B.G.", StringComparison.Ordinal) &&
-            warning.Contains("H pylori  IgG (Serum)", StringComparison.Ordinal) &&
-            warning.Contains("Albumin/creatinine ratio", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("age window the source never recorded", StringComparison.Ordinal));
 
-        // The ten ranges are carried forward with no unit, and they are
-        // written: they are inert, not refused.
+        // The ten general bands are written, and every band that is written
+        // carries an age unit.
         Assert.Equal(1_147, report.ReferenceRanges.Seeded);
+        Assert.All(
+            context.ReferenceRanges.ToArray(),
+            range => Assert.True(range.AgeBand.HasResolvedUnit));
     }
 
     /// <summary>
@@ -294,20 +297,23 @@ public sealed class ClinicalCatalogueSeederTests
     /// The report of a clean seed carries the eight warnings that remain.
     /// </summary>
     /// <remarks>
-    /// The report carried twelve warnings. The four that named a successful
-    /// operation rather than something the laboratory has to look at are not
-    /// warnings, so eight remain: the ones that ask the laboratory for the
-    /// data it holds.
+    /// The report carried twelve warnings when the delivery began, and eight
+    /// after the four warnings of the first round. None of them named an
+    /// action the laboratory has to take: each named either a successful
+    /// operation or a fact about the shape of the catalogue. A warning is an
+    /// action, so the report carries none, and what those statements say is
+    /// reported in the information section instead.
     /// </remarks>
     [Fact]
-    public async Task The_report_of_a_clean_seed_carries_eight_warnings()
+    public async Task The_report_of_a_clean_seed_carries_no_warnings()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Equal(8, report.Warnings.Count);
+        Assert.Empty(report.Warnings);
+        Assert.NotEmpty(report.Information);
     }
 
     [Fact]
@@ -361,17 +367,30 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.Contains("A different name", conflict.Difference, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The constant the laboratory still has to configure is stated, and it
+    /// is not a warning.
+    /// </summary>
+    /// <remarks>
+    /// The slot is empty because the factor the vendor manual states is not
+    /// supported by the haematology literature, and the derivation refuses to
+    /// run until the laboratory configures the factor its own method
+    /// justifies. That is the shipped state, and it is information.
+    /// </remarks>
     [Fact]
-    public async Task The_seeder_reports_the_haematocrit_constant_discrepancy()
+    public async Task The_seeder_states_the_haematocrit_constant_the_laboratory_has_to_configure()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("CBCCONS", StringComparison.Ordinal) &&
-            warning.Contains("haematocrit", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(report.Warnings, warning =>
+            warning.Contains("CBCCONS", StringComparison.Ordinal));
+
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("CBCCONS", StringComparison.Ordinal) &&
+            statement.Contains("haematocrit", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -386,28 +405,139 @@ public sealed class ClinicalCatalogueSeederTests
             warning.Contains("clinical sub-groups carry no Arabic name", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The bands the catalogue expresses in days or in months are described,
+    /// and they are not a warning.
+    /// </summary>
+    /// <remarks>
+    /// The bands are selected for a patient whose age is known in the unit
+    /// they are expressed in, and the laboratory records the date of birth
+    /// of a child so that they can be selected. That is the behaviour the
+    /// catalogue was corrected to carry, and it is information.
+    /// </remarks>
     [Fact]
-    public async Task The_seeder_reports_the_ranges_that_cannot_be_selected_because_of_the_age_unit()
+    public async Task The_seeder_describes_the_ranges_that_cannot_be_selected_because_of_the_age_unit()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Contains(report.Warnings, warning =>
-            warning.Contains("317", StringComparison.Ordinal) &&
+        Assert.DoesNotContain(report.Warnings, warning =>
             warning.Contains("days or months", StringComparison.Ordinal));
+
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("317", StringComparison.Ordinal) &&
+            statement.Contains("days or months", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Every test of the catalogue carries an Arabic name.
+    /// </summary>
+    /// <remarks>
+    /// The name appears on the request form, the work sheet and the printed
+    /// report, so a test without one leaves the laboratory with a row it
+    /// cannot read in its own language. The names of the shipped catalogue
+    /// were translated from the English names of the reference catalogue.
+    /// </remarks>
     [Fact]
-    public async Task The_seeder_reports_that_no_range_carries_the_sex_and_condition_marker()
+    public void Every_test_of_the_catalogue_carries_an_arabic_name()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        Assert.All(seed.Tests, test =>
+            Assert.False(
+                string.IsNullOrWhiteSpace(test.ArabicName),
+                $"The test {test.Code} must carry an Arabic name."));
+
+        Assert.Equal(seed.Tests.Count, seed.Tests.Count(test => !string.IsNullOrWhiteSpace(test.ArabicName)));
+    }
+
+    /// <summary>
+    /// The general band of an analyte is the whole recorded age range.
+    /// </summary>
+    /// <remarks>
+    /// The ten ranges whose window the source never recorded are the general
+    /// band of their analyte, and the catalogue expresses a general band as
+    /// 0 to 120 years — the way the other 537 general bands are expressed.
+    /// </remarks>
+    [Fact]
+    public void The_general_bands_are_the_whole_recorded_age_range()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var generalBands = seed.ReferenceRanges
+            .Where(range => range.SexScope == "All")
+            .ToArray();
+
+        Assert.Equal(10, generalBands.Length);
+
+        Assert.All(generalBands, range =>
+        {
+            Assert.Equal(0m, range.AgeFrom);
+            Assert.Equal(120m, range.AgeTo);
+            Assert.Equal("Years", range.AgeUnit);
+        });
+    }
+
+    /// <summary>
+    /// The statements that are not warnings are reported as information.
+    /// </summary>
+    /// <remarks>
+    /// The report carries the facts about the catalogue apart from the
+    /// actions, so that a reader of the report can tell the two apart.
+    /// </remarks>
+    [Fact]
+    public async Task The_facts_about_the_catalogue_are_reported_as_information()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Contains(report.Warnings, warning =>
+        // The names that were inherited from the analyte name.
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("357", StringComparison.Ordinal) &&
+            statement.Contains("no explicit English name", StringComparison.Ordinal));
+
+        // The bands that carry the legacy condition marker.
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("10", StringComparison.Ordinal) &&
+            statement.Contains("condition marker", StringComparison.Ordinal));
+
+        // The bands whose factor is carried for fidelity alone.
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("3", StringComparison.Ordinal) &&
+            statement.Contains("pregnancy or smoking factor", StringComparison.Ordinal));
+
+        // The Arabic names of the tests.
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("Arabic name", StringComparison.Ordinal));
+
+        Assert.Empty(report.Warnings);
+    }
+
+    /// <summary>
+    /// The absence of the sex-and-condition marker is described, and it is
+    /// not a warning.
+    /// </summary>
+    /// <remarks>
+    /// The shipped catalogue holds no such band. That is a fact about the
+    /// content that was carried forward, and the branch of the selector waits
+    /// for the laboratory to add such a band.
+    /// </remarks>
+    [Fact]
+    public async Task The_seeder_describes_that_no_range_carries_the_sex_and_condition_marker()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.DoesNotContain(report.Warnings, warning =>
             warning.Contains("sex-and-condition", StringComparison.Ordinal));
+
+        Assert.Contains(report.Information, statement =>
+            statement.Contains("sex-and-condition", StringComparison.Ordinal));
     }
 }

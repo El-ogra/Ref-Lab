@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
+using RefLab.Domain.ValueObjects;
 using RefLab.Infrastructure.Persistence.Seeding;
 
 namespace RefLab.Infrastructure.Tests.Persistence;
@@ -458,38 +459,67 @@ public sealed class ClinicalCatalogueReconciliationTests
         Assert.Equal(14, seed.SourceSummary.ReferenceRangesWithNoAgeUnit);
 
         // Four of those fourteen were the rows that named no test of the
-        // catalogue and were removed from the carried content, so the ten
-        // that are left are the ten the report names.
+        // catalogue and were removed from the carried content, and the ten
+        // that are left are the general band of their analyte. The catalogue
+        // expresses a general band as the whole recorded age range in years,
+        // so the carried content holds no range without an age window any
+        // more, and every one of them answers a patient whose age is known
+        // in years.
         var withoutWindow = seed.ReferenceRanges
             .Where(range => !range.AgeFrom.HasValue || !range.AgeTo.HasValue || range.AgeFrom == range.AgeTo)
             .ToArray();
 
-        Assert.Equal(10, withoutWindow.Length);
+        Assert.Empty(withoutWindow);
     }
 
+    /// <summary>
+    /// The general band of an analyte is carried forward with an age unit.
+    /// </summary>
+    /// <remarks>
+    /// The ten ranges whose window the source never recorded are the general
+    /// band of their analyte, and the catalogue expresses a general band as
+    /// the whole recorded age range in years. They are therefore written with
+    /// that band, and they apply to a patient whose age is known in years
+    /// instead of matching nobody.
+    /// </remarks>
     [Fact]
-    public async Task A_range_the_source_never_gave_an_age_window_is_carried_forward_with_no_unit()
+    public async Task A_general_band_is_carried_forward_with_an_age_unit()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        // The ten ranges the carried content holds without an age window
-        // name a test the catalogue carries, so they are written. They are
-        // written without an age unit, which makes them inert: a band with no
-        // unit matches no patient.
         var withoutUnit = context.ReferenceRanges
             .ToArray()
             .Where(range => !range.AgeBand.HasResolvedUnit)
             .ToArray();
 
-        Assert.Equal(10, withoutUnit.Length);
+        Assert.Empty(withoutUnit);
 
-        Assert.Contains(report.Warnings, warning =>
+        Assert.DoesNotContain(report.Warnings, warning =>
             warning.Contains("age window the source never recorded", StringComparison.Ordinal));
+
+        // The general band of the fasting blood glucose applies to an adult
+        // whose age is known in years.
+        var fastingGlucose = context.ReferenceRanges
+            .Single(range => range.TestCode == 1);
+
+        Assert.True(fastingGlucose.Matches(Sex.Male, 30m, AgeUnit.Years));
+        Assert.True(fastingGlucose.Matches(Sex.Female, 30m, AgeUnit.Years));
     }
 
+    /// <summary>
+    /// A band whose unit was never established matches no patient.
+    /// </summary>
+    /// <remarks>
+    /// The rule is a property of the age band and not of the catalogue: a
+    /// band whose unit the source never established cannot be compared with
+    /// the age of a patient, because the unit of the patient's age is not
+    /// established either. The shipped catalogue holds no such band any
+    /// more, so the rule is proved on a band that is built for the purpose,
+    /// and the catalogue is proved to hold none.
+    /// </remarks>
     [Fact]
     public async Task A_band_with_no_age_unit_matches_no_patient()
     {
@@ -503,14 +533,14 @@ public sealed class ClinicalCatalogueReconciliationTests
             .Where(range => !range.AgeBand.HasResolvedUnit)
             .ToArray();
 
-        Assert.NotEmpty(unresolved);
+        Assert.Empty(unresolved);
 
-        foreach (var range in unresolved)
-        {
-            Assert.False(range.Matches(Sex.Male, 30m, AgeUnit.Years));
-            Assert.False(range.Matches(Sex.Male, 30m, AgeUnit.Days));
-            Assert.False(range.Matches(Sex.Male, 30m, null));
-        }
+        var band = AgeBand.Create(0m, 120m, null);
+
+        Assert.False(band.HasResolvedUnit);
+        Assert.False(band.Contains(30m, AgeUnit.Years));
+        Assert.False(band.Contains(30m, AgeUnit.Days));
+        Assert.False(band.Contains(30m, null));
     }
 
     [Fact]
