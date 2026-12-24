@@ -64,8 +64,18 @@ public sealed class LayoutDirectionServiceTests
         });
 
         thread.SetApartmentState(ApartmentState.STA);
+
+        // A test that hangs must not hang the suite: the thread is given a
+        // bounded time to finish, and a thread that did not is reported as a
+        // failure rather than as an absent result.
+        thread.IsBackground = true;
         thread.Start();
-        thread.Join();
+
+        if (!thread.Join(TimeSpan.FromSeconds(30)))
+        {
+            throw new TimeoutException(
+                "The single-threaded apartment did not finish within thirty seconds.");
+        }
 
         if (failure is not null)
         {

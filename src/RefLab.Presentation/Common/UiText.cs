@@ -27,6 +27,8 @@ public static class UiText
 {
     private static ResourceDictionary? _resources;
 
+    private static IReadOnlyDictionary<string, string>? _messages;
+
     /// <summary>
     /// Uses the resource dictionary the runtime messages are read from.
     /// </summary>
@@ -35,6 +37,29 @@ public static class UiText
     /// it once, at start-up.
     /// </param>
     public static void Use(ResourceDictionary? resources) => _resources = resources;
+
+    /// <summary>
+    /// Uses a plain map of the runtime messages.
+    /// </summary>
+    /// <param name="messages">
+    /// The messages of the laboratory, by their key.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// The running application resolves its messages from the resource
+    /// dictionary of WPF, which is a live object bound to the thread that
+    /// owns the application. A reader that has no application — the test
+    /// reader of the interface dictionaries — resolves the same messages from
+    /// a plain map instead, so that it creates no WPF object at all and needs
+    /// no single-threaded apartment of its own.
+    /// </para>
+    /// <para>
+    /// The two forms are the same contract: a key that is not carried is
+    /// visible as the key itself, and a value that is carried is the text the
+    /// operator reads.
+    /// </para>
+    /// </remarks>
+    public static void Use(IReadOnlyDictionary<string, string>? messages) => _messages = messages;
 
     /// <summary>
     /// The text of a message in the language of the workstation.
@@ -49,6 +74,11 @@ public static class UiText
         if (string.IsNullOrEmpty(key))
         {
             return string.Empty;
+        }
+
+        if (_messages is not null && _messages.TryGetValue(key, out var message))
+        {
+            return message;
         }
 
         if (_resources is not null && _resources.Contains(key))

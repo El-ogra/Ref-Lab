@@ -42,6 +42,42 @@ public sealed record HaematocritDerivationResult
 /// </remarks>
 public static class HaematocritDerivationPolicy
 {
+    /// <summary>The laboratory has not configured how the haematocrit is obtained.</summary>
+    public const string NoProfileConfiguredReason =
+        "This laboratory has not configured how the haematocrit is obtained, so no haematocrit is derived.";
+
+    /// <summary>The haematocrit configuration of the laboratory is not approved.</summary>
+    public const string ProfileNotApprovedReason =
+        "The haematocrit configuration of this laboratory has not been approved, so no haematocrit is derived.";
+
+    /// <summary>The haematocrit configuration of the laboratory is not valid at the moment of the result.</summary>
+    public const string ProfileNotValidAtReason =
+        "The haematocrit configuration of this laboratory is not valid at the moment of the result, so no haematocrit is derived.";
+
+    /// <summary>The analyser of the laboratory measures the haematocrit and the technologist enters it.</summary>
+    public const string AnalyserReportedReason =
+        "The analyser of this laboratory measures the haematocrit and the technologist enters it, so no haematocrit is derived.";
+
+    /// <summary>The laboratory measures the haematocrit and enters it by hand.</summary>
+    public const string ManualEntryReason =
+        "This laboratory measures the haematocrit and enters it by hand, so no haematocrit is derived.";
+
+    /// <summary>The haematocrit is derived from the red cell count and the mean corpuscular volume.</summary>
+    public const string RedCellMeasurementsRequiredReason =
+        "The haematocrit of this laboratory is derived from the red cell count and the mean corpuscular volume, so both measurements have to be entered.";
+
+    /// <summary>The haematocrit is derived from the haemoglobin.</summary>
+    public const string HaemoglobinRequiredReason =
+        "The haematocrit of this laboratory is derived from the haemoglobin, so the haemoglobin has to be entered.";
+
+    /// <summary>The haematocrit configuration of the laboratory carries no multiplier.</summary>
+    public const string NoMultiplierReason =
+        "The haematocrit configuration of this laboratory carries no multiplier, so no haematocrit is derived.";
+
+    /// <summary>The way the laboratory obtains the haematocrit is not known.</summary>
+    public const string UnknownMethodReason =
+        "The way this laboratory obtains the haematocrit is not known, so no haematocrit is derived.";
+
     /// <summary>
     /// Derives the haematocrit of a patient, when the laboratory's
     /// configuration allows it.
@@ -63,8 +99,7 @@ public static class HaematocritDerivationPolicy
         {
             return new HaematocritDerivationResult
             {
-                Reason =
-                    "This laboratory has not configured how the haematocrit is obtained, so no haematocrit is derived.",
+                Reason = NoProfileConfiguredReason,
             };
         }
 
@@ -73,8 +108,7 @@ public static class HaematocritDerivationPolicy
             return new HaematocritDerivationResult
             {
                 Profile = profile,
-                Reason =
-                    "The haematocrit configuration of this laboratory has not been approved, so no haematocrit is derived.",
+                Reason = ProfileNotApprovedReason,
             };
         }
 
@@ -83,8 +117,7 @@ public static class HaematocritDerivationPolicy
             return new HaematocritDerivationResult
             {
                 Profile = profile,
-                Reason =
-                    "The haematocrit configuration of this laboratory is not valid at the moment of the result, so no haematocrit is derived.",
+                Reason = ProfileNotValidAtReason,
             };
         }
 
@@ -94,16 +127,14 @@ public static class HaematocritDerivationPolicy
                 return new HaematocritDerivationResult
                 {
                     Profile = profile,
-                    Reason =
-                        "The analyser of this laboratory measures the haematocrit and the technologist enters it, so no haematocrit is derived.",
+                    Reason = AnalyserReportedReason,
                 };
 
             case HaematocritMethodKind.ManualEntry:
                 return new HaematocritDerivationResult
                 {
                     Profile = profile,
-                    Reason =
-                        "This laboratory measures the haematocrit and enters it by hand, so no haematocrit is derived.",
+                    Reason = ManualEntryReason,
                 };
 
             case HaematocritMethodKind.DerivedFromRedCells:
@@ -112,8 +143,7 @@ public static class HaematocritDerivationPolicy
                     return new HaematocritDerivationResult
                     {
                         Profile = profile,
-                        Reason =
-                            "The haematocrit of this laboratory is derived from the red cell count and the mean corpuscular volume, so both measurements have to be entered.",
+                        Reason = RedCellMeasurementsRequiredReason,
                     };
                 }
 
@@ -129,8 +159,7 @@ public static class HaematocritDerivationPolicy
                     return new HaematocritDerivationResult
                     {
                         Profile = profile,
-                        Reason =
-                            "The haematocrit of this laboratory is derived from the haemoglobin, so the haemoglobin has to be entered.",
+                        Reason = HaemoglobinRequiredReason,
                     };
                 }
 
@@ -139,8 +168,7 @@ public static class HaematocritDerivationPolicy
                     return new HaematocritDerivationResult
                     {
                         Profile = profile,
-                        Reason =
-                            "The haematocrit configuration of this laboratory carries no multiplier, so no haematocrit is derived.",
+                        Reason = NoMultiplierReason,
                     };
                 }
 
@@ -154,7 +182,7 @@ public static class HaematocritDerivationPolicy
                 return new HaematocritDerivationResult
                 {
                     Profile = profile,
-                    Reason = "The way this laboratory obtains the haematocrit is not known, so no haematocrit is derived.",
+                    Reason = UnknownMethodReason,
                 };
         }
     }

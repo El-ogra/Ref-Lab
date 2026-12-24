@@ -654,4 +654,13 @@
     <sys:String x:Key="Msg.CoagulationConfigurationPending">No approved coagulation configuration of this laboratory applies to the result, and the formula and the constant the ratio depends on are pending clinical approval.</sys:String>
     <sys:String x:Key="Msg.CoagulationConfigurationMissing">No approved coagulation configuration of this laboratory applies to the result. The laboratory has to approve a configuration that carries the sensitivity index and the mean normal prothrombin time.</sys:String>
     <sys:String x:Key="Msg.CoagulationConfigurationsDisagree">{0} approved coagulation configurations apply to the result and they disagree about the sensitivity index or the mean normal prothrombin time. The laboratory has to say which lot produced the result.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMethodNotConfigured">This laboratory has not configured how the haematocrit is obtained, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritConfigurationNotApproved">The haematocrit configuration of this laboratory has not been approved, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritConfigurationNotValidAtResult">The haematocrit configuration of this laboratory is not valid at the moment of the result, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMeasuredByAnalyser">The analyser of this laboratory measures the haematocrit and the technologist enters it, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritEnteredByHand">This laboratory measures the haematocrit and enters it by hand, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritNeedsRedCellCountAndVolume">The haematocrit of this laboratory is derived from the red cell count and the mean corpuscular volume, so both measurements have to be entered.</sys:String>
+    <sys:String x:Key="Msg.HaematocritNeedsHaemoglobin">The haematocrit of this laboratory is derived from the haemoglobin, so the haemoglobin has to be entered.</sys:String>
+    <sys:String x:Key="Msg.HaematocritHasNoMultiplier">The haematocrit configuration of this laboratory carries no multiplier, so no haematocrit is derived.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMethodUnknown">The way this laboratory obtains the haematocrit is not known, so no haematocrit is derived.</sys:String>
 </ResourceDictionary>

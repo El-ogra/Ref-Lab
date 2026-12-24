@@ -25,4 +25,52 @@ public sealed class DerivationProblemTextTests
 
         Assert.Equal(reason, DerivationProblemText.Localize(reason));
     }
+
+    /// <summary>
+    /// Every reason the haematocrit derivation can refuse with is localised.
+    /// </summary>
+    [Fact]
+    public void Every_reason_the_haematocrit_derivation_refuses_with_is_localised()
+    {
+        TestDictionary.Register();
+
+        var reasons = new[]
+        {
+            HaematocritDerivationPolicy.NoProfileConfiguredReason,
+            HaematocritDerivationPolicy.ProfileNotApprovedReason,
+            HaematocritDerivationPolicy.ProfileNotValidAtReason,
+            HaematocritDerivationPolicy.AnalyserReportedReason,
+            HaematocritDerivationPolicy.ManualEntryReason,
+            HaematocritDerivationPolicy.RedCellMeasurementsRequiredReason,
+            HaematocritDerivationPolicy.HaemoglobinRequiredReason,
+            HaematocritDerivationPolicy.NoMultiplierReason,
+            HaematocritDerivationPolicy.UnknownMethodReason,
+        };
+
+        Assert.All(reasons, reason =>
+        {
+            var localised = DerivationProblemText.Localize(reason) ?? string.Empty;
+
+            Assert.NotEqual(reason, localised);
+            Assert.False(
+                localised.StartsWith("Msg.", StringComparison.Ordinal),
+                "The reason was not resolved to a message: " + localised);
+        });
+    }
+
+    /// <summary>
+    /// The reason of the haematocrit derivation is read in the language of the
+    /// workstation.
+    /// </summary>
+    [Fact]
+    public void The_reason_of_the_haematocrit_derivation_follows_the_language()
+    {
+        TestDictionary.RegisterWithArabicOverlay();
+
+        var localised = DerivationProblemText.Localize(HaematocritDerivationPolicy.NoProfileConfiguredReason) ?? string.Empty;
+
+        Assert.NotEqual(HaematocritDerivationPolicy.NoProfileConfiguredReason, localised);
+        Assert.DoesNotContain("Msg.", localised, StringComparison.Ordinal);
+        Assert.Contains("\u0627", localised, StringComparison.Ordinal);
+    }
 }

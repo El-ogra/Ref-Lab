@@ -633,4 +633,13 @@
     <sys:String x:Key="Msg.CoagulationConfigurationPending">لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة، والمعادلة والثابت اللذان تعتمد عليهما النسبة بانتظار الاعتماد السريري.</sys:String>
     <sys:String x:Key="Msg.CoagulationConfigurationMissing">لا يوجد إعداد تجلط معتمد لهذا المعمل ينطبق على النتيجة. يجب أن يعتمد المعمل إعداداً يتضمن مؤشر الحساسية ومتوسط زمن البروثرومبين الطبيعي.</sys:String>
     <sys:String x:Key="Msg.CoagulationConfigurationsDisagree">يوجد {0} من إعدادات التجلط المعتمدة تنطبق على النتيجة، وهي تختلف في مؤشر الحساسية أو متوسط زمن البروثرومبين الطبيعي. يجب أن يحدد المعمل أي تشغيلة أنتجت النتيجة.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMethodNotConfigured">لم يهيّئ هذا المعمل طريقة الحصول على الهيماتوكريت، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritConfigurationNotApproved">لم يُعتمد إعداد الهيماتوكريت لهذا المعمل، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritConfigurationNotValidAtResult">إعداد الهيماتوكريت لهذا المعمل غير ساري المفعول عند تسجيل النتيجة، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMeasuredByAnalyser">جهاز التحليل في هذا المعمل يقيس الهيماتوكريت ويدخله الفني، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritEnteredByHand">يقيس هذا المعمل الهيماتوكريت ويدخله يدويًا، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritNeedsRedCellCountAndVolume">تُشتق الهيماتوكريت في هذا المعمل من عدد كريات الدم الحمراء ومتوسط حجم الكرية، فلا بد من إدخال القياسين.</sys:String>
+    <sys:String x:Key="Msg.HaematocritNeedsHaemoglobin">تُشتق الهيماتوكريت في هذا المعمل من الهيموجلوبين، فلا بد من إدخال الهيموجلوبين.</sys:String>
+    <sys:String x:Key="Msg.HaematocritHasNoMultiplier">لا يحمل إعداد الهيماتوكريت لهذا المعمل معاملًا ضربيًا، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+    <sys:String x:Key="Msg.HaematocritMethodUnknown">طريقة هذا المعمل للحصول على الهيماتوكريت غير معروفة، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
 </ResourceDictionary>

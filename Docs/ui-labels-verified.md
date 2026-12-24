@@ -1094,3 +1094,37 @@ register as §11, and it uses the vocabulary this document already records:
 > **Note.** The owner approves these strings with the rest of the correction.
 > The B9 guard reads them from this section, as it reads every other Arabic
 > string of the interface.
+
+## 13. The Arabic of the reasons a derived haematocrit is withheld
+
+### 13.1 The strings that were added
+
+| # | Arabic string | Where it is used in Ref Lab |
+|---:|---|---|
+| 40 | «لم يهيّئ هذا المعمل طريقة الحصول على الهيماتوكريت، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the laboratory has not configured how it obtains one — the key `Msg.HaematocritMethodNotConfigured` |
+| 41 | «لم يُعتمد إعداد الهيماتوكريت لهذا المعمل، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the configuration is not approved — the key `Msg.HaematocritConfigurationNotApproved` |
+| 42 | «إعداد الهيماتوكريت لهذا المعمل غير ساري المفعول عند تسجيل النتيجة، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the configuration is not valid at the moment of the result — the key `Msg.HaematocritConfigurationNotValidAtResult` |
+| 43 | «جهاز التحليل في هذا المعمل يقيس الهيماتوكريت ويدخله الفني، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the analyser of the laboratory measures it — the key `Msg.HaematocritMeasuredByAnalyser` |
+| 44 | «يقيس هذا المعمل الهيماتوكريت ويدخله يدويًا، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the laboratory enters it by hand — the key `Msg.HaematocritEnteredByHand` |
+| 45 | «تُشتق الهيماتوكريت في هذا المعمل من عدد كريات الدم الحمراء ومتوسط حجم الكرية، فلا بد من إدخال القياسين.» | The reason the derived haematocrit is withheld while the red cell count and the mean corpuscular volume are missing — the key `Msg.HaematocritNeedsRedCellCountAndVolume` |
+| 46 | «تُشتق الهيماتوكريت في هذا المعمل من الهيموجلوبين، فلا بد من إدخال الهيموجلوبين.» | The reason the derived haematocrit is withheld while the haemoglobin is missing — the key `Msg.HaematocritNeedsHaemoglobin` |
+| 47 | «لا يحمل إعداد الهيماتوكريت لهذا المعمل معاملًا ضربيًا، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the configuration carries no multiplier — the key `Msg.HaematocritHasNoMultiplier` |
+| 48 | «طريقة هذا المعمل للحصول على الهيماتوكريت غير معروفة، فلا تُشتق قيمة للهيماتوكريت.» | The reason the derived haematocrit is withheld while the way the laboratory obtains it is unknown — the key `Msg.HaematocritMethodUnknown` |
+
+### 13.2 Their provenance
+
+**Formulated for this execution.** The nine reasons are the English sentences the
+haematocrit derivation of the domain produces when it cannot produce a value. They
+were carried into the interface as nine keys of the English dictionary, and the
+Arabic follows them in the ordinary Arabic of a medical laboratory, in the same
+register as the sections above. The vocabulary is the one this document already
+records: «الهيماتوكريت» for the haematocrit, «الهيموجلوبين» for the haemoglobin,
+«الإعداد» for the configuration of the laboratory, «المعامل» for the multiplier of
+a derivation, and «عدد كريات الدم الحمراء» and «متوسط حجم الكرية» for the two
+measurements the derivation depends on.
+
+> **Note.** The owner approves these strings with the rest of the correction.
+> The B9 guard reads them from this section, as it reads every other Arabic
+> string of the interface. The English wording of the nine reasons is the
+> wording of the domain (`src/RefLab.Domain/Rules/HaematocritDerivationPolicy.cs`)
+> and was not changed by this registration.

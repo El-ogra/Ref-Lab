@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using RefLab.Domain.Exceptions;
 using RefLab.Infrastructure.Configuration;
+using RefLab.Infrastructure.Deployment;
 using RefLab.Infrastructure.Persistence;
 using RefLab.Infrastructure.Persistence.Seeding;
 using RefLab.Infrastructure.Provisioning;
@@ -119,6 +120,9 @@ public static class Program
                 case DeploymentCommand.Seed:
                     return await SeedAsync(context, dryRun: false, options.ReportPath).ConfigureAwait(false);
 
+                case DeploymentCommand.Verify:
+                    return await VerifyAsync(context, options.ReportPath).ConfigureAwait(false);
+
                 default:
                     return await ProvisionOperatorsAsync(context, options.Command).ConfigureAwait(false);
             }
@@ -162,6 +166,44 @@ public static class Program
                 : $"The schema of the laboratory database was brought up to date: {applied} migration(s) applied.");
 
         return 0;
+    }
+
+    /// <summary>
+    /// Reports what the laboratory holds and whether it is ready to be used.
+    /// </summary>
+    /// <remarks>
+    /// The check reads the migration history of the laboratory, counts what
+    /// the catalogue holds and says whether the administrator can sign in. It
+    /// writes nothing to the laboratory, and it is therefore the evidence of a
+    /// rehearsal.
+    /// </remarks>
+    private static async Task<int> VerifyAsync(RefLabDbContext context, string? reportPath)
+    {
+        var applied = (await context.Database
+            .GetAppliedMigrationsAsync()
+            .ConfigureAwait(false)).ToArray();
+
+        var pending = (await context.Database
+            .GetPendingMigrationsAsync()
+            .ConfigureAwait(false)).ToArray();
+
+        var readiness = LaboratoryReadinessCheck.Check(context, applied, pending);
+
+        var report = LaboratoryReadinessReport.Describe(readiness);
+
+        var file = reportPath ?? Path.Combine(AppContext.BaseDirectory, "laboratory-readiness-report.txt");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+
+        File.WriteAllText(file, report, new UTF8Encoding(false));
+
+        Console.WriteLine(report);
+        Console.WriteLine();
+        Console.WriteLine("The readiness report is at '" + file + "'.");
+
+        // A laboratory that is not ready is reported as a failure of the run,
+        // so that the rehearsal script stops and the owner reads the report.
+        return readiness.IsReady ? 0 : 4;
     }
 
     /// <summary>
@@ -378,6 +420,7 @@ public static class Program
         Console.WriteLine("Ref Lab — the deployment of the laboratory");
         Console.WriteLine();
         Console.WriteLine("  --migrate              apply the pending migrations of the schema");
+        Console.WriteLine("  --verify               report what the laboratory holds and whether it is ready");
         Console.WriteLine("  --seed-dry-run         report what the catalogue seeding would do, and write nothing");
         Console.WriteLine("  --seed                 write the clinical catalogue");
         Console.WriteLine("  --inspect              report the operator accounts and what would change (default)");
@@ -470,6 +513,11 @@ public static class Program
         /// <summary>Report what the catalogue seeding would do.</summary>
         SeedDryRun,
 
+        /// <summary>
+        /// Reports what the laboratory holds and whether it is ready.
+        /// </summary>
+        Verify,
+
         /// <summary>Write the clinical catalogue.</summary>
         Seed,
     }
@@ -511,6 +559,11 @@ public static class Program
 
                     case "--migrate":
                         command = DeploymentCommand.Migrate;
+                        seen = true;
+                        break;
+
+                    case "--verify":
+                        command = DeploymentCommand.Verify;
                         seen = true;
                         break;
 

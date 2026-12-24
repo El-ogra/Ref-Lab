@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RefLab.Installer</RootNamespace>
+    <AssemblyName>RefLab.Installer</AssemblyName>
+    <Description>Ref Lab — the installer of the laboratory: it asks once whether the machine is the server or a client, records the answer beside the application, and writes the connection profile the application reads.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RefLab.Infrastructure\RefLab.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
