@@ -59,11 +59,11 @@ internal static class ClinicalKnowledgeConfigurations
             builder.Property(test => test.SimpleName).HasMaxLength(ColumnWidths.Name).IsRequired();
             builder.Property(test => test.Name).HasMaxLength(ColumnWidths.Name).IsRequired();
             builder.Property(test => test.ArabicName).HasMaxLength(ColumnWidths.Name);
-            builder.Property(test => test.Abbreviation).HasMaxLength(ColumnWidths.Short);
+            builder.Property(test => test.Abbreviation).HasMaxLength(ColumnWidths.CatalogueLabel);
             builder.Property(test => test.WorkSheetName).HasMaxLength(ColumnWidths.Name);
             builder.Property(test => test.WorkSheetName2).HasMaxLength(ColumnWidths.Name);
             builder.Property(test => test.HistoryName).HasMaxLength(ColumnWidths.Name);
-            builder.Property(test => test.BarcodeSymbol).HasMaxLength(ColumnWidths.Short);
+            builder.Property(test => test.BarcodeSymbol).HasMaxLength(ColumnWidths.CatalogueLabel);
             builder.Property(test => test.Barcode1).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.Barcode2).HasMaxLength(ColumnWidths.Short);
             builder.Property(test => test.Barcode3).HasMaxLength(ColumnWidths.Short);
@@ -223,8 +223,8 @@ internal static class ClinicalKnowledgeConfigurations
             builder.HasKey(factor => new { factor.TestSimpleName, factor.FromUnit, factor.ToUnit });
 
             builder.Property(factor => factor.TestSimpleName).HasMaxLength(ColumnWidths.Name);
-            builder.Property(factor => factor.FromUnit).HasMaxLength(ColumnWidths.Short);
-            builder.Property(factor => factor.ToUnit).HasMaxLength(ColumnWidths.Short);
+            builder.Property(factor => factor.FromUnit).HasMaxLength(ColumnWidths.UnitName);
+            builder.Property(factor => factor.ToUnit).HasMaxLength(ColumnWidths.UnitName);
 
             builder.Property(factor => factor.Factor)
                 .HasPrecision(ColumnWidths.FactorPrecision, ColumnWidths.FactorScale);

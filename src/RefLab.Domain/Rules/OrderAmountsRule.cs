@@ -103,6 +103,44 @@ public static class OrderAmountsRule
     }
 
     /// <summary>
+    /// The amount the discount took off the gross total of an order.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The discount is what the discount took off the gross total, and it is
+    /// computed from the gross total and from the net the order is worth.
+    /// It is <b>never</b> computed from the commission base: the commission
+    /// belongs to the referring party, and a figure that belongs to the
+    /// referring party has no place in the money the patient is shown.
+    /// </para>
+    /// <para>
+    /// The net the order is worth carries the extra charge the cash desk
+    /// added to the account, and an extra charge is not a discount. The
+    /// charge is therefore taken out of the net before the discount is
+    /// computed, so that the discount is the discount and the charge is the
+    /// charge.
+    /// </para>
+    /// </remarks>
+    /// <param name="gross">The gross total, before the discount.</param>
+    /// <param name="net">
+    /// The net the order is worth, when the order carries one. An order that
+    /// carries no net has not been discounted, and its discount is nothing.
+    /// </param>
+    /// <param name="extraCharge">The extra charge added to the account.</param>
+    /// <returns>The amount the discount took off the gross total.</returns>
+    public static decimal DiscountAmount(decimal gross, decimal? net, decimal extraCharge)
+    {
+        if (net is null)
+        {
+            return 0m;
+        }
+
+        var discounted = net.Value - extraCharge;
+
+        return discounted >= gross ? 0m : gross - discounted;
+    }
+
+    /// <summary>
     /// Computes the amounts of an order and writes them onto it.
     /// </summary>
     /// <param name="order">The order.</param>

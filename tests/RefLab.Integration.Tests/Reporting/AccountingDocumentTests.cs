@@ -34,7 +34,7 @@ public sealed class AccountingDocumentTests : IClassFixture<IntegrationTestHostF
     /// <summary>The host under test.</summary>
     private IntegrationTestHost Host => _fixture.Host;
 
-    [SqlServerFact]
+    [Fact]
     public async Task The_invoice_carries_the_priced_tests_of_the_order_and_its_totals()
     {
         var suffix = SyntheticData.Unique();
@@ -67,14 +67,18 @@ public sealed class AccountingDocumentTests : IClassFixture<IntegrationTestHostF
             Assert.Equal(0m, invoice.AmountPaid);
             Assert.Equal(120m, invoice.AmountDue);
 
-            Assert.Contains(invoice.Lines, line => line.Contains("SYNALB", StringComparison.Ordinal));
+            // The line carries the name of the test, as the report of the
+            // result carries it. The short code of the test — the key the
+            // price list is written against — is not what the patient-facing
+            // document shows.
+            Assert.Contains(invoice.Lines, line => line.Contains("SYNTHETIC ALBUMIN", StringComparison.Ordinal));
 
             var file = Assert.Single(Directory.GetFiles(destination, "*.pdf"));
 
             var text = PdfTextReader.ExtractText(file);
 
             Assert.Contains("INVOICE", text, StringComparison.Ordinal);
-            Assert.Contains("SYNALB", text, StringComparison.Ordinal);
+            Assert.Contains("SYNTHETIC ALBUMIN", text, StringComparison.Ordinal);
         }
         finally
         {

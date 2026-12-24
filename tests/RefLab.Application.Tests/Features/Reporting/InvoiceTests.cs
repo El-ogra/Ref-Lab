@@ -1,5 +1,6 @@
 using RefLab.Application.Common;
 using RefLab.Application.Features.Reporting;
+using RefLab.Application.Features.Results;
 using RefLab.Application.Tests.Fakes;
 using RefLab.Domain.Billing;
 using RefLab.Domain.Configuration;
@@ -156,5 +157,97 @@ public sealed class InvoiceTests
 
         Assert.Equal(ReceiptVariant.Itemised, result.Variant);
         Assert.Single(result.Lines);
+    }
+
+    /// <summary>
+    /// The discount is the gross total less the net, and it is never taken
+    /// from the commission.
+    /// </summary>
+    /// <remarks>
+    /// The order carries a referring party whose commission is 999 and a
+    /// commission base of 999. Neither figure may take part in the money the
+    /// patient is shown.
+    /// </remarks>
+    [Fact]
+    public async Task The_discount_is_the_gross_total_less_the_net_and_never_the_commission()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+
+        order.SetAmounts(
+            Money.Create(150m, "EGP"),
+            Money.Create(120m, "EGP"),
+            Money.Create(999m, "EGP"));
+        order.SetCommissionAmount(Money.Create(999m, "EGP"));
+
+        host.Db.Seed(patient, order);
+
+        var result = await host.Sender.Send(
+            new PrintPatientInvoiceCommand(order.Id, @"D:\out"),
+            CancellationToken.None);
+
+        Assert.Equal(150m, result.GrossTotalPrice);
+        Assert.Equal(120m, result.TotalPrice);
+        Assert.Equal(30m, result.Discount);
+        Assert.Equal(0m, result.AmountPaid);
+        Assert.Equal(120m, result.AmountDue);
+    }
+
+    /// <summary>
+    /// The commission of the referring party never reaches the invoice, and
+    /// the invoice carries the money the laboratory's rule states.
+    /// </summary>
+    [Fact]
+    public async Task The_commission_of_the_referring_party_never_reaches_the_invoice()
+    {
+        using var host = new ApplicationTestHost();
+        var patient = TestData.CreatePatient();
+        var order = TestData.CreateOrder(patient);
+
+        order.SetAmounts(
+            Money.Create(150m, "EGP"),
+            Money.Create(120m, "EGP"),
+            Money.Create(999m, "EGP"));
+        order.SetCommissionAmount(Money.Create(999m, "EGP"));
+
+        host.Db.Seed(patient, order);
+
+        await host.Sender.Send(
+            new PrintPatientInvoiceCommand(order.Id, @"D:\out"),
+            CancellationToken.None);
+
+        var document = host.Renderer.LastRequest!;
+
+        var text = string.Join(
+            " ",
+            document.Sections.SelectMany(section => section.Rows).Select(row => string.Join(" ", row.Cells)));
+
+        Assert.DoesNotContain("999", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Commission", text, StringComparison.OrdinalIgnoreCase);
+
+        // The document carries the money of the invoice in the order the
+        // laboratory's rule states: the original price, then the discount,
+        // then the net.
+        var totals = document.Sections.Single(section => section.Name == "TOTALS");
+
+        Assert.Equal(3, totals.Rows.Count);
+        Assert.Contains("Original price: 150", totals.Rows[0].Cells[0], StringComparison.Ordinal);
+        Assert.Contains("Discount: 30", totals.Rows[1].Cells[0], StringComparison.Ordinal);
+        Assert.Contains("Net: 120", totals.Rows[2].Cells[0], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The invoice carries no figure of the referring party's commission.
+    /// </summary>
+    [Fact]
+    public void The_invoice_carries_no_commission_figure()
+    {
+        var names = typeof(InvoiceDto)
+            .GetProperties()
+            .Select(property => property.Name)
+            .ToArray();
+
+        Assert.DoesNotContain(names, name => name.Contains("Commission", StringComparison.OrdinalIgnoreCase));
     }
 }

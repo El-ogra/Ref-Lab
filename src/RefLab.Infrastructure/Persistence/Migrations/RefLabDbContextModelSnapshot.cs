@@ -439,12 +439,12 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("FromUnit")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("ToUnit")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<decimal>("Factor")
                         .HasPrecision(18, 8)
@@ -648,8 +648,8 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Abbreviation")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<bool>("AddOrderNumber")
                         .HasColumnType("bit");
@@ -677,8 +677,8 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(16)");
 
                     b.Property<string>("BarcodeSymbol")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("BillingCode")
                         .HasMaxLength(16)
@@ -1659,6 +1659,11 @@ namespace RefLab.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Barcode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PatientOrders_Barcode")
+                        .HasFilter("Barcode IS NOT NULL");
+
                     b.HasIndex("PatientId");
 
                     b.HasIndex("RequestDate");
@@ -2472,6 +2477,11 @@ namespace RefLab.Infrastructure.Persistence.Migrations
                                 .HasColumnName("LegacyIdentifier");
 
                             b1.HasKey("PatientOrderId");
+
+                            b1.HasIndex("Value")
+                                .IsUnique()
+                                .HasDatabaseName("IX_PatientOrders_LegacyIdentifier")
+                                .HasFilter("LegacyIdentifier IS NOT NULL");
 
                             b1.ToTable("PatientOrders");
 

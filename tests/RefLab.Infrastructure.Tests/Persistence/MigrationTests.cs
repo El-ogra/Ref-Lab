@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using RefLab.Domain.Patients;
+using RefLab.Domain.ValueObjects;
 using RefLab.Infrastructure.Persistence;
 
 namespace RefLab.Infrastructure.Tests.Persistence;
@@ -82,12 +84,26 @@ public class MigrationTests
                 migration.EndsWith("_AddPrintAuditDocumentKind", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddClinicalKnowledgeAndPatientBackground", StringComparison.Ordinal) ||
                 migration.EndsWith("_AddPatientSearchIndexes", StringComparison.Ordinal) ||
-                migration.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", StringComparison.Ordinal),
+                migration.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", StringComparison.Ordinal) ||
+                migration.EndsWith("_WidenCatalogueColumnsForCarriedContent", StringComparison.Ordinal),
                 $"{migration} is not a known additive migration."));
     }
 
+    /// <summary>
+    /// The migrations after the baseline add columns and widen columns, but
+    /// never remove a row.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The last migration of the chain widens four columns of the catalogue
+    /// that the shipped content did not fit. A widening relaxes a column, so
+    /// it rewrites no row and loses no data; the test asserts that the chain
+    /// removes nothing and that a column that was widened is not narrowed
+    /// again on the way forward.
+    /// </para>
+    /// </remarks>
     [Fact]
-    public void The_additive_migration_only_adds_columns()
+    public void The_additive_migration_adds_columns_and_widens_them_but_never_removes_a_row()
     {
         using var context = CreateSqlServerContext();
 
@@ -125,8 +141,26 @@ public class MigrationTests
         Assert.All(alterations, alteration =>
             Assert.True(
                 alteration.Contains("AgeBand_Unit", StringComparison.Ordinal) ||
-                alteration.Contains("OrderTestId", StringComparison.Ordinal),
+                alteration.Contains("OrderTestId", StringComparison.Ordinal) ||
+                alteration.Contains("BarcodeSymbol", StringComparison.Ordinal) ||
+                alteration.Contains("Abbreviation", StringComparison.Ordinal) ||
+                alteration.Contains("FromUnit", StringComparison.Ordinal) ||
+                alteration.Contains("ToUnit", StringComparison.Ordinal),
                 $"An unexpected column is altered: {alteration}"));
+
+        // The columns of the catalogue that the shipped content did not fit
+        // are widened, and only widened: the chain must not narrow them
+        // again, because narrowing a column that holds longer content either
+        // refuses the row or truncates clinical content.
+        Assert.Contains("ALTER COLUMN [Abbreviation] nvarchar(64) NULL", script, StringComparison.Ordinal);
+        Assert.Contains("ALTER COLUMN [BarcodeSymbol] nvarchar(64) NULL", script, StringComparison.Ordinal);
+        Assert.Contains("ALTER COLUMN [FromUnit] nvarchar(32) NOT NULL", script, StringComparison.Ordinal);
+        Assert.Contains("ALTER COLUMN [ToUnit] nvarchar(32) NOT NULL", script, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("ALTER COLUMN [Abbreviation] nvarchar(16)", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("ALTER COLUMN [BarcodeSymbol] nvarchar(16)", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("ALTER COLUMN [FromUnit] nvarchar(16)", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("ALTER COLUMN [ToUnit] nvarchar(16)", script, StringComparison.Ordinal);
 
         Assert.Contains("ALTER COLUMN [AgeBand_Unit] int NULL", script, StringComparison.Ordinal);
         Assert.Contains("ALTER COLUMN [OrderTestId] uniqueidentifier NULL", script, StringComparison.Ordinal);
@@ -234,6 +268,98 @@ public class MigrationTests
             "The model has changed since the migration was generated. "
             + "Run 'dotnet ef migrations add' to capture the change.");
     }
+
+    /// <summary>
+    /// The uniqueness of the accession number and of the barcode is the same
+    /// in the model and in the migrations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The unique indexes over the two identifiers are declared in the model
+    /// and are created by the migrations of Phase 3. When the two drifted
+    /// apart, the schema the test harness builds from the model carried no
+    /// unique index at all, while the schema the migrations build carried
+    /// one: a test that ran against the first of them passed, and the same
+    /// test failed against the second with a duplicate-key error.
+    /// </para>
+    /// <para>
+    /// The guard reads the generated script, because the script is what the
+    /// laboratory installation actually runs.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void The_accession_number_and_the_barcode_are_unique_in_the_model_and_in_the_migrations()
+    {
+        using var context = CreateSqlServerContext();
+
+        var migrator = context.GetService<IMigrator>();
+        var script = migrator.GenerateScript();
+
+        var orderType = context.Model.FindEntityType(typeof(PatientOrder))!;
+
+        var identifierType = context.Model.GetEntityTypes()
+            .Single(type => type.ClrType == typeof(OrderIdentifier));
+
+        // The model.
+        var barcode = orderType.GetIndexes()
+            .Single(index => index.GetDatabaseName() == "IX_PatientOrders_Barcode");
+        var identifier = identifierType.GetIndexes()
+            .Single(index => index.GetDatabaseName() == "IX_PatientOrders_LegacyIdentifier");
+
+        Assert.True(barcode.IsUnique, "The barcode is not unique in the model.");
+        Assert.True(identifier.IsUnique, "The accession number is not unique in the model.");
+
+        // The migrations.
+        Assert.Contains(
+            "CREATE UNIQUE INDEX [IX_PatientOrders_Barcode] ON [PatientOrders] ([Barcode])",
+            script,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "CREATE UNIQUE INDEX [IX_PatientOrders_LegacyIdentifier] ON [PatientOrders] ([LegacyIdentifier])",
+            script,
+            StringComparison.Ordinal);
+
+        // The two filters are the same on both sides, once the square
+        // brackets of SQL Server are taken out of the way: the filter of the
+        // model is written in the form every provider understands, because
+        // the same model builds the schema of the SQLite harness.
+        Assert.True(
+            WithoutBrackets(identifier.GetFilter() ?? string.Empty) ==
+            WithoutBrackets(FilterInScript(script, "IX_PatientOrders_LegacyIdentifier")),
+            "The model and the migrations disagree on the rows the accession number is unique over.");
+
+        Assert.True(
+            WithoutBrackets(barcode.GetFilter() ?? string.Empty) ==
+            WithoutBrackets(FilterInScript(script, "IX_PatientOrders_Barcode")),
+            "The model and the migrations disagree on the rows the barcode is unique over.");
+    }
+
+    /// <summary>The filter the generated script gives an index.</summary>
+    /// <param name="script">The generated script.</param>
+    /// <param name="indexName">The name of the index.</param>
+    /// <returns>The filter of the index, as the script states it.</returns>
+    private static string FilterInScript(string script, string indexName)
+    {
+        var line = script
+            .Split('\n')
+            .Select(candidate => candidate.Trim())
+            .Single(candidate => candidate.Contains("CREATE UNIQUE INDEX [" + indexName + "]"));
+
+        var start = line.IndexOf("WHERE", StringComparison.Ordinal);
+
+        if (start < 0)
+        {
+            return string.Empty;
+        }
+
+        return line[(start + "WHERE".Length)..].Trim().TrimEnd(';');
+    }
+
+    /// <summary>A filter without the square brackets of SQL Server.</summary>
+    /// <param name="filter">The filter.</param>
+    /// <returns>The filter in the form every provider understands.</returns>
+    private static string WithoutBrackets(string filter) =>
+        filter.Replace("[", string.Empty).Replace("]", string.Empty);
 
     [Fact]
     public void The_migration_script_creates_every_table_of_the_laboratory()
@@ -385,22 +511,23 @@ public class MigrationTests
         // The baseline migration creates the schema; the additive migration
         // that follows it adds the two report columns. Both are pending on an
         // empty database.
-        Assert.True(pending.Length >= 16, "An additive migration is missing.");
+        Assert.True(pending.Length >= 17, "A migration is missing.");
         Assert.EndsWith("_InitialCreate", pending[0], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^15], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^14], StringComparison.Ordinal);
-        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^13], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^12], StringComparison.Ordinal);
-        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^11], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPersistenceFoundations", pending[^10], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^9], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^8], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^7], StringComparison.Ordinal);
-        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^6], StringComparison.Ordinal);
-        Assert.EndsWith("_AddCommercialChain", pending[^5], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPrintAuditDocumentKind", pending[^4], StringComparison.Ordinal);
-        Assert.EndsWith("_AddClinicalKnowledgeAndPatientBackground", pending[^3], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPatientSearchIndexes", pending[^2], StringComparison.Ordinal);
-        Assert.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", pending[^1], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportFooterAndLayoutText", pending[^16], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReportBrandingAndSampleOrigin", pending[^15], StringComparison.Ordinal);
+        Assert.EndsWith("_AddReferenceRangePhysiologicalCondition", pending[^14], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPhysiologicalConditionCatalogue", pending[^13], StringComparison.Ordinal);
+        Assert.EndsWith("_AddLaboratoryConfigurationAndQualitativeOutcomes", pending[^12], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPersistenceFoundations", pending[^11], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPaymentsNumber", pending[^10], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPriceListsLogicalKey", pending[^9], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersLegacyIdentifier", pending[^8], StringComparison.Ordinal);
+        Assert.EndsWith("_AddUniqueIndexOnPatientOrdersBarcode", pending[^7], StringComparison.Ordinal);
+        Assert.EndsWith("_AddCommercialChain", pending[^6], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPrintAuditDocumentKind", pending[^5], StringComparison.Ordinal);
+        Assert.EndsWith("_AddClinicalKnowledgeAndPatientBackground", pending[^4], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPatientSearchIndexes", pending[^3], StringComparison.Ordinal);
+        Assert.EndsWith("_AddPatientAgeRecordingDateAndTestUnit", pending[^2], StringComparison.Ordinal);
+        Assert.EndsWith("_WidenCatalogueColumnsForCarriedContent", pending[^1], StringComparison.Ordinal);
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using RefLab.Application.Features.Patients;
 using RefLab.Domain.Enums;
 using RefLab.Domain.Patients;
@@ -22,8 +23,31 @@ namespace RefLab.Integration.Tests.Workflow;
 /// </remarks>
 public sealed class OrderIdentifierIntegrationTests : IClassFixture<IntegrationTestHostFixture>
 {
-    /// <summary>The identifier the operator typed.</summary>
-    private const string Typed = "AB12345678909";
+    /// <summary>
+    /// An accession number that is unique within the test database.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The identifier is thirteen characters long, as the domain requires. Its
+    /// digits are drawn from a unique fragment, because the database holds one
+    /// accession number per visit and the tests raise several visits: a fixed
+    /// accession number collides with itself.
+    /// </para>
+    /// <para>
+    /// The collision was invisible on SQLite, which does not enforce the
+    /// unique index of the schema, and was a duplicate-key failure on SQL
+    /// Server, which does.
+    /// </para>
+    /// </remarks>
+    /// <returns>The segments of the identifier and the identifier itself.</returns>
+    private static (string Leading, string PersonKey, string Middle, string DisplayCode, char Trailing, string Value)
+        UniqueIdentifier()
+    {
+        var digits = Convert.ToInt64(SyntheticData.Unique(), 16)
+            .ToString("D10", CultureInfo.InvariantCulture);
+
+        return ("AB", digits[..2], digits[2..7], digits[7..10], '9', "AB" + digits + "9");
+    }
 
     private readonly IntegrationTestHostFixture _fixture;
 
@@ -48,29 +72,31 @@ public sealed class OrderIdentifierIntegrationTests : IClassFixture<IntegrationT
 
         var order = await RegisterOrderAsync();
 
+        var typed = UniqueIdentifier();
+
         var identifier = await Host.Mediator.Send(new AttachOrderIdentifierCommand(
             order.Id,
-            "AB",
-            "12",
-            "34567",
-            "890",
-            '9'));
+            typed.Leading,
+            typed.PersonKey,
+            typed.Middle,
+            typed.DisplayCode,
+            typed.Trailing));
 
-        Assert.Equal(Typed, identifier.Value);
-        Assert.Equal("12", identifier.PersonKey);
-        Assert.Equal("890", identifier.DisplayCode);
+        Assert.Equal(typed.Value, identifier.Value);
+        Assert.Equal(typed.PersonKey, identifier.PersonKey);
+        Assert.Equal(typed.DisplayCode, identifier.DisplayCode);
 
         // The order carries the identifier in the database.
         var stored = Host.ReadOne<PatientOrder>(candidate => candidate.Id == order.Id);
 
         Assert.NotNull(stored);
         Assert.NotNull(stored!.LegacyIdentifier);
-        Assert.Equal(Typed, stored.LegacyIdentifier!.Value);
+        Assert.Equal(typed.Value, stored.LegacyIdentifier!.Value);
 
         // Positions 1-2 and 3-4 are read back correctly.
-        Assert.Equal("AB", stored.LegacyIdentifier.LeadingSegment);
-        Assert.Equal("12", stored.LegacyIdentifier.PersonKey);
-        Assert.Equal("890", stored.LegacyIdentifier.DisplayCode);
+        Assert.Equal(typed.Leading, stored.LegacyIdentifier.LeadingSegment);
+        Assert.Equal(typed.PersonKey, stored.LegacyIdentifier.PersonKey);
+        Assert.Equal(typed.DisplayCode, stored.LegacyIdentifier.DisplayCode);
     }
 
     /// <summary>
@@ -84,22 +110,24 @@ public sealed class OrderIdentifierIntegrationTests : IClassFixture<IntegrationT
 
         var order = await RegisterOrderAsync();
 
+        var typed = UniqueIdentifier();
+
         var allocated = await Host.Mediator.Send(new AllocateOrderIdentifierQuery(
-            "AB",
-            "12",
-            "34567",
-            "890",
-            '9'));
+            typed.Leading,
+            typed.PersonKey,
+            typed.Middle,
+            typed.DisplayCode,
+            typed.Trailing));
 
         var attached = await Host.Mediator.Send(new AttachOrderIdentifierCommand(
             order.Id,
-            "AB",
-            "12",
-            "34567",
-            "890",
-            '9'));
+            typed.Leading,
+            typed.PersonKey,
+            typed.Middle,
+            typed.DisplayCode,
+            typed.Trailing));
 
-        Assert.Equal(Typed, allocated.Value);
+        Assert.Equal(typed.Value, allocated.Value);
         Assert.Equal(allocated.Value, attached.Value);
     }
 

@@ -166,7 +166,7 @@ deployment script stops and the owner reads the report.
    precedes the last one:
    ```powershell
    $env:REFLAB_CONNECTION_STRING = "Server=.;Database=RefLabRehearsalUpgrade;Trusted_Connection=True;TrustServerCertificate=True"
-   dotnet ef database update --project src/RefLab.Infrastructure --startup-project src/RefLab.Infrastructure --migration 20261217141250_AddPatientSearchIndexes
+   dotnet ef database update 20261217141250_AddPatientSearchIndexes --project src/RefLab.Infrastructure --startup-project src/RefLab.Infrastructure
    ```
 2. **Expected check before the upgrade** — the history holds fifteen
    migrations and the last one is `20261217141250_AddPatientSearchIndexes`;

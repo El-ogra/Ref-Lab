@@ -18,6 +18,28 @@ internal static class ColumnWidths
     /// <summary>The width of a short code, such as a currency or a unit code.</summary>
     public const int Short = 16;
 
+    /// <summary>
+    /// The width of a clinical abbreviation and of a barcode symbol.
+    /// </summary>
+    /// <remarks>
+    /// The width is taken from the content the shipped catalogue actually
+    /// carries: the longest abbreviation it carries is 50 characters and the
+    /// longest barcode symbol is 35. A column that is narrower than the
+    /// content it has to hold refuses the write, and a catalogue is clinical
+    /// content that may not be shortened to make a column fit.
+    /// </remarks>
+    public const int CatalogueLabel = 64;
+
+    /// <summary>
+    /// The width of a unit name carried by a conversion factor.
+    /// </summary>
+    /// <remarks>
+    /// The width is taken from the content the shipped catalogue actually
+    /// carries: the longest unit name it carries is 30 characters — for
+    /// example "Proportion of total hemoglobin".
+    /// </remarks>
+    public const int UnitName = 32;
+
     /// <summary>The width of a name or a caption.</summary>
     public const int Name = 128;
 

@@ -838,10 +838,9 @@ SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE';
 ~~~powershell
 $env:REFLAB_CONNECTION_STRING = "Server=.;Database=RefLabRehearsalUpgrade;Trusted_Connection=True;TrustServerCertificate=True"
 
-dotnet ef database update `
+dotnet ef database update 20261217141250_AddPatientSearchIndexes `
   --project src/RefLab.Infrastructure `
-  --startup-project src/RefLab.Infrastructure `
-  --migration 20261217141250_AddPatientSearchIndexes
+  --startup-project src/RefLab.Infrastructure
 ~~~
 
 The check **before** the upgrade — the two columns must be **absent**, and the

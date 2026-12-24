@@ -134,12 +134,34 @@ internal static class PatientConfigurations
             // The accession number identifies one visit and the barcode one
             // specimen. Both are nullable, and SQL Server allows only one
             // absent value in a unique index, so the unique indexes over
-            // them are created by the migration of Phase 3 over the rows that
-            // carry a value. The reconciliation report R04 and R05 show the
-            // owner which rows carry one, and which rows do not.
+            // them are filtered over the rows that carry a value.
+            //
+            // The indexes are declared HERE, in the model, and not only in a
+            // migration. A schema built from the model and a schema built by
+            // the migrations have to behave the same way: a test that runs
+            // only against the schema of the first kind can hide a
+            // duplicate-key failure that the second kind raises. The filter
+            // is written without the square brackets of SQL Server, because
+            // the same filter has to be understood by every provider the
+            // harness runs on.
+            //
+            // The reconciliation report R04 and R05 show the owner which rows
+            // carry one, and which rows do not.
+
+            builder.HasIndex(order => order.Barcode)
+                .IsUnique()
+                .HasFilter("Barcode IS NOT NULL")
+                .HasDatabaseName("IX_PatientOrders_Barcode");
 
             builder.OwnsOne(order => order.LegacyIdentifier, identifier =>
-                identifier.ConfigureOrderIdentifier("LegacyIdentifier"));
+            {
+                identifier.ConfigureOrderIdentifier("LegacyIdentifier");
+
+                identifier.HasIndex("Value")
+                    .IsUnique()
+                    .HasFilter("LegacyIdentifier IS NOT NULL")
+                    .HasDatabaseName("IX_PatientOrders_LegacyIdentifier");
+            });
 
             builder.OwnsOne(order => order.TotalPrice, money =>
                 money.ConfigureMoney("TotalPrice"));

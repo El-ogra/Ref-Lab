@@ -10,6 +10,7 @@ using RefLab.Application.Features.Patients;
 using RefLab.Domain.Billing;
 using RefLab.Domain.Configuration;
 using RefLab.Domain.Patients;
+using RefLab.Domain.Rules;
 
 namespace RefLab.Application.Features.Reporting;
 
@@ -85,15 +86,27 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
         var settings = _db.Set<LaboratorySettings>().FirstOrDefault();
 
         var gross = order.TotalPrice?.Amount ?? tests.Sum(test => test.Price?.Amount ?? 0m);
-        var discounted = order.TotalPriceAfterDiscount?.Amount ?? gross;
 
-        // The amount the order is worth is the total after the discount,
-        // including the extra charge the cash desk added to the account. It
-        // is the figure the invoice, the order and the stock take all carry.
-        var total = discounted;
+        // The extra charge the cash desk added to the account. It is not a
+        // discount: it is collected from the patient on top of the money the
+        // tests of the order are worth.
+        var charge = order.AdditiveCharge?.Amount ?? 0m;
+
+        // The net the order is worth: the discounted total plus the extra
+        // charge. It is the figure the invoice, the order and the stock take
+        // all carry.
+        var net = order.TotalPriceAfterDiscount?.Amount ?? gross;
+        var total = net;
 
         // The discount is the value the discount took off the gross total.
-        var discount = gross - (order.CommissionBaseAmount?.Amount ?? gross);
+        // It is computed from the price and from the net, and never from the
+        // commission: the commission is the referring party's figure, and it
+        // must never appear on the patient's invoice, nor take part in the
+        // money the patient is shown.
+        var discount = OrderAmountsRule.DiscountAmount(
+            gross,
+            order.TotalPriceAfterDiscount?.Amount,
+            charge);
 
         // The amount still owed is what the patient has not paid yet. It is
         // measured against the payments recorded against the order, so that
@@ -108,7 +121,7 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
 
         var paid = payments.Sum(payment => payment.Amount.Amount);
 
-        var due = Math.Max(0m, discounted - paid);
+        var due = Math.Max(0m, net - paid);
 
         // The renderer composes a table with one column per cell of the
         // first row. A compact receipt suppresses the per-test lines, but it
@@ -116,6 +129,17 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
         var renderedLines = lines.Length == 0
             ? new[] { $"Total: {total.ToString(_culture.Current)} {order.CurrencyCode}" }
             : lines;
+
+        // The money of the invoice, in the order the laboratory's rule
+        // states: the original price, then the discount, then the net. The
+        // referring party's commission is not one of them and never appears
+        // on this document.
+        var moneyRows = new[]
+        {
+            new ReportRow(new[] { $"Original price: {gross.ToString(_culture.Current)} {order.CurrencyCode}" }),
+            new ReportRow(new[] { $"Discount: {discount.ToString(_culture.Current)} {order.CurrencyCode}" }),
+            new ReportRow(new[] { $"Net: {total.ToString(_culture.Current)} {order.CurrencyCode}" }),
+        };
 
         var document = _reportRenderer.RenderLaboratoryReport(new ReportRenderRequest(
             "INVOICE",
@@ -128,7 +152,11 @@ public sealed class PrintPatientInvoiceHandler : IRequestHandler<PrintPatientInv
             null,
             settings?.ConnectionReceiptHeader,
             settings?.ConnectionReceiptFooter,
-            new[] { new ReportSection("Invoice", renderedLines.Select(line => new ReportRow(new[] { line })).ToArray()) },
+            new[]
+            {
+                new ReportSection("Invoice", renderedLines.Select(line => new ReportRow(new[] { line })).ToArray()),
+                new ReportSection("TOTALS", moneyRows),
+            },
             Role: PrinterRole.Zarf));
 
         var exported = await _pdfExporter.ExportAsync(document, request.DestinationDirectory, cancellationToken);
