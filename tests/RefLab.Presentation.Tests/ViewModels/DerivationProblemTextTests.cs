@@ -4,8 +4,10 @@ using RefLab.Presentation.Tests.Fakes;
 
 namespace RefLab.Presentation.Tests.ViewModels;
 
-public sealed class DerivationProblemTextTests
+public sealed class DerivationProblemTextTests : System.IDisposable
 {
+    public void Dispose() => TestDictionary.Register();
+
     [Fact]
     public void A_known_reason_reads_from_the_dictionary()
     {

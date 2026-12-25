@@ -173,7 +173,7 @@ public sealed class ScreenPermissionGateTests
     }
 
     [Fact]
-    public void An_authorized_navigation_that_cannot_locate_a_view_keeps_the_previous_refusal()
+    public void An_authorized_navigation_that_cannot_locate_a_view_clears_the_previous_refusal()
     {
         TestDictionary.Register();
 
@@ -193,7 +193,7 @@ public sealed class ScreenPermissionGateTests
 
         navigation.NavigateTo(ScreenKeys.Audit);
 
-        Assert.NotNull(navigation.LastRefusal);
+        Assert.Null(navigation.LastRefusal);
     }
 
     private static void RunOnStaThread(Action action)
