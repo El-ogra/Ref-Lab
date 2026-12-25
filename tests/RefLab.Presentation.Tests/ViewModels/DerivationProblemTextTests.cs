@@ -32,7 +32,7 @@ public sealed class DerivationProblemTextTests
     [Fact]
     public void Every_reason_the_haematocrit_derivation_refuses_with_is_localised()
     {
-        TestDictionary.Register();
+        TestDictionary.RegisterWithArabicOverlay();
 
         var reasons = new[]
         {

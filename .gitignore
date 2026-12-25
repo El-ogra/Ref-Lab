@@ -552,3 +552,6 @@ secrets.json
 
 # Local-only artifacts (never push)
 Docs/Outside the Cloud/
+*.bak-before-fix
+
+*.bak-v2

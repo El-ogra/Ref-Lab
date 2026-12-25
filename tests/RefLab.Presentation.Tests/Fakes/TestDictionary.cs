@@ -44,16 +44,16 @@ public static class TestDictionary
     /// <summary>
     /// Registers the dictionaries of the English interface, once.
     /// </summary>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)]
-    public static void Register()
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)]    public static void Register()
     {
-        if (_englishRegistered)
+        if (!_englishRegistered)
         {
-            return;
+            _englishRegistered = true;
         }
 
-        _englishRegistered = true;
-
+        // The English dictionary is installed every time it is asked for, so
+        // that a class which has installed the Arabic overlay does not decide
+        // the language of the messages of the classes that follow it.
         RefLab.Presentation.Common.UiText.Use(Read(arabic: false));
     }
 
@@ -65,16 +65,15 @@ public static class TestDictionary
     /// overlay carries reads the Arabic text and a key it does not carry reads
     /// the English one — the merge of the running application.
     /// </remarks>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)]
-    public static void RegisterWithArabicOverlay()
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)]    public static void RegisterWithArabicOverlay()
     {
-        if (_arabicRegistered)
+        if (!_arabicRegistered)
         {
-            return;
+            _arabicRegistered = true;
         }
 
-        _arabicRegistered = true;
-
+        // The Arabic overlay is installed every time it is asked for, for the
+        // same reason.
         RefLab.Presentation.Common.UiText.Use(Read(arabic: true));
     }
 
