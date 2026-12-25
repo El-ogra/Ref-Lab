@@ -36,7 +36,7 @@ internal static class ScreenRegistrationGuard
     {
         foreach (var (key, viewType) in ScreenRegistry.ViewTypes)
         {
-            var expectedName = viewType.Name + "ViewModel";
+            var expectedName = (viewType.Name.EndsWith("View", StringComparison.Ordinal) ? viewType.Name.Substring(0, viewType.Name.Length - 4) : viewType.Name) + "ViewModel";
 
             var expectedType = viewType.Assembly.GetType(ViewModelNamespace + "." + expectedName);
 
