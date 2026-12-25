@@ -73,4 +73,40 @@ public static class WorkstationProfileWriter
             CurrencyCode = currencyCode,
         };
     }
+
+    /// <summary>
+    /// The profile of a workstation that reaches a laboratory database held by
+    /// a named instance.
+    /// </summary>
+    /// <param name="server">The server the database is reached at.</param>
+    /// <param name="instance">
+    /// The name of the instance. The instance of the laboratory is named
+    /// <c>REFLAB</c> (decision 21.15), and it is named in the connection
+    /// string of every workstation rather than only in the mind of the
+    /// installer, so that the discovery of the laboratory and the profile of
+    /// the workstation agree on it.
+    /// </param>
+    /// <param name="database">The name of the laboratory database.</param>
+    /// <param name="laboratoryName">The name of the laboratory, as it is printed.</param>
+    /// <param name="currencyCode">The ISO 4217 code of the currency the laboratory bills in.</param>
+    /// <returns>The configuration of the workstation.</returns>
+    public static WorkstationConfiguration ForInstance(
+        string server,
+        string instance,
+        string database,
+        string? laboratoryName = null,
+        string currencyCode = "EGP")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(server);
+        ArgumentException.ThrowIfNullOrWhiteSpace(instance);
+        ArgumentException.ThrowIfNullOrWhiteSpace(database);
+
+        return new WorkstationConfiguration
+        {
+            ConnectionString =
+                $"Server={server};Instance={instance};Database={database};Trusted_Connection=True;TrustServerCertificate=True",
+            LaboratoryName = laboratoryName,
+            CurrencyCode = currencyCode,
+        };
+    }
 }

@@ -23,6 +23,14 @@ public sealed class RecordingNavigationService : INavigationService
     /// <inheritdoc />
     public string? CurrentScreenKey { get; private set; }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// The fake never refuses a navigation: it records what the view models
+    /// asked for and leaves the question of the permissions to the gate,
+    /// which is tested on its own.
+    /// </remarks>
+    public string? LastRefusal => null;
+
     /// <summary>The screens the view models navigated to, in order.</summary>
     public IReadOnlyList<string> Visited => _visited;
 

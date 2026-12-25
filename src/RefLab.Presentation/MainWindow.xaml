@@ -186,6 +186,24 @@
                                VerticalAlignment="Center"
                                Margin="0,0,14,0" />
 
+                    <!--
+                        The server the laboratory database is held on. The
+                        workstation names the server it has found, so that
+                        the operator always sees which laboratory the work
+                        is going into.
+                    -->
+                    <TextBlock Foreground="White"
+                               VerticalAlignment="Center"
+                               Margin="10,0,2,0">
+                        <Run Text="{DynamicResource Shell.Server}" />
+                        <Run Text=" :" />
+                    </TextBlock>
+
+                    <TextBlock Text="{Binding ServerText}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0" />
+
                     <TextBlock Foreground="White"
                                VerticalAlignment="Center"
                                Margin="0,0,2,0">

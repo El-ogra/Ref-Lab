@@ -663,4 +663,31 @@
     <sys:String x:Key="Msg.HaematocritNeedsHaemoglobin">The haematocrit of this laboratory is derived from the haemoglobin, so the haemoglobin has to be entered.</sys:String>
     <sys:String x:Key="Msg.HaematocritHasNoMultiplier">The haematocrit configuration of this laboratory carries no multiplier, so no haematocrit is derived.</sys:String>
     <sys:String x:Key="Msg.HaematocritMethodUnknown">The way this laboratory obtains the haematocrit is not known, so no haematocrit is derived.</sys:String>
+
+    <!-- The screen-level permission gate (F-44). The refusal names the
+         permission that is missing, so that the operator knows what to ask
+         for. -->
+    <sys:String x:Key="Msg.ScreenNotPermitted">This screen was not opened: your account does not hold the permission '{0}'.</sys:String>
+    <sys:String x:Key="Msg.ScreenNotPermittedSeveral">This screen was not opened: your account does not hold any of the permissions '{0}'.</sys:String>
+
+    <!-- The name of each permission, in the language of the operator. -->
+    <sys:String x:Key="Permission.RegisterPatient">Register a patient</sys:String>
+    <sys:String x:Key="Permission.EditPatient">Amend a patient record</sys:String>
+    <sys:String x:Key="Permission.SearchPatients">Search for a patient</sys:String>
+    <sys:String x:Key="Permission.OrderTests">Order tests</sys:String>
+    <sys:String x:Key="Permission.EnterResults">Enter a result</sys:String>
+    <sys:String x:Key="Permission.ReviewResults">Review a result</sys:String>
+    <sys:String x:Key="Permission.PrintReports">Print a report</sys:String>
+    <sys:String x:Key="Permission.HandOverResults">Hand over results and settle the account</sys:String>
+    <sys:String x:Key="Permission.ManageTestCatalogue">Maintain the test catalogue</sys:String>
+    <sys:String x:Key="Permission.ManageReferenceRanges">Maintain the reference ranges</sys:String>
+    <sys:String x:Key="Permission.ManagePricing">Maintain prices and price lists</sys:String>
+    <sys:String x:Key="Permission.ManageOperators">Maintain operators and permissions</sys:String>
+    <sys:String x:Key="Permission.ViewStatistics">View the statistics</sys:String>
+    <sys:String x:Key="Permission.ManageSettings">Change the laboratory settings and the printers</sys:String>
+    <sys:String x:Key="Permission.ManageAccounting">Run the accounting and the stock take</sys:String>
+
+    <!-- The discovery of the laboratory server (P10-03). -->
+    <sys:String x:Key="Shell.Server">SERVER</sys:String>
+    <sys:String x:Key="Msg.LaboratoryServerNotFound">No laboratory server was found on this network. The laboratory is reached either by the SQL Server Browser (UDP 1434), or by the connection profile '{0}' that names its address.</sys:String>
 </ResourceDictionary>

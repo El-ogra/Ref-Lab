@@ -642,4 +642,31 @@
     <sys:String x:Key="Msg.HaematocritNeedsHaemoglobin">تُشتق الهيماتوكريت في هذا المعمل من الهيموجلوبين، فلا بد من إدخال الهيموجلوبين.</sys:String>
     <sys:String x:Key="Msg.HaematocritHasNoMultiplier">لا يحمل إعداد الهيماتوكريت لهذا المعمل معاملًا ضربيًا، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
     <sys:String x:Key="Msg.HaematocritMethodUnknown">طريقة هذا المعمل للحصول على الهيماتوكريت غير معروفة، فلا تُشتق قيمة للهيماتوكريت.</sys:String>
+
+    <!-- The screen-level permission gate (F-44). The refusal names the
+         permission that is missing, so that the operator knows what to ask
+         for. -->
+    <sys:String x:Key="Msg.ScreenNotPermitted">لم تُفتح هذه الشاشة: حسابك لا يحمل الصلاحية '{0}'.</sys:String>
+    <sys:String x:Key="Msg.ScreenNotPermittedSeveral">لم تُفتح هذه الشاشة: حسابك لا يحمل أيًّا من الصلاحيات '{0}'.</sys:String>
+
+    <!-- The name of each permission, in the language of the operator. -->
+    <sys:String x:Key="Permission.RegisterPatient">تسجيل مريض</sys:String>
+    <sys:String x:Key="Permission.EditPatient">تعديل بيانات مريض</sys:String>
+    <sys:String x:Key="Permission.SearchPatients">البحث عن مريض</sys:String>
+    <sys:String x:Key="Permission.OrderTests">طلب الفحوصات</sys:String>
+    <sys:String x:Key="Permission.EnterResults">إدخال النتيجة</sys:String>
+    <sys:String x:Key="Permission.ReviewResults">مراجعة النتيجة</sys:String>
+    <sys:String x:Key="Permission.PrintReports">طباعة التقرير</sys:String>
+    <sys:String x:Key="Permission.HandOverResults">تسليم النتائج وتسوية الحساب</sys:String>
+    <sys:String x:Key="Permission.ManageTestCatalogue">صيانة دليل الفحوصات</sys:String>
+    <sys:String x:Key="Permission.ManageReferenceRanges">صيانة النطاقات المرجعية</sys:String>
+    <sys:String x:Key="Permission.ManagePricing">صيانة الأسعار وقوائم الأسعار</sys:String>
+    <sys:String x:Key="Permission.ManageOperators">صيانة المستخدمين وصلاحياتهم</sys:String>
+    <sys:String x:Key="Permission.ViewStatistics">عرض الإحصائيات</sys:String>
+    <sys:String x:Key="Permission.ManageSettings">تغيير إعدادات المعمل وأجهزة الطباعة</sys:String>
+    <sys:String x:Key="Permission.ManageAccounting">تشغيل المحاسبة والمخزون</sys:String>
+
+    <!-- The discovery of the laboratory server (P10-03). -->
+    <sys:String x:Key="Shell.Server">الخادم</sys:String>
+    <sys:String x:Key="Msg.LaboratoryServerNotFound">لم يُعثر على خادم المعمل على هذه الشبكة. يُوصل المعمل إمّا عبر خدمة SQL Server Browser (منفذ UDP 1434)، أو عبر ملف الإعداد '{0}' الذي يذكر عنوانه.</sys:String>
 </ResourceDictionary>

@@ -52,8 +52,15 @@ public partial class App : System.Windows.Application
             // The workstation is not configured well enough to be used. The
             // operator is told what to do about it, rather than being shown
             // the stack trace of an exception they cannot act on.
+            // The message of the interface is a key of the dictionaries,
+            // so that the operator reads it in the language of the
+            // workstation.
+            var message = string.IsNullOrEmpty(exception.ResourceKey)
+                ? exception.Message
+                : UiText.Format(exception.ResourceKey, exception.Arguments.ToArray());
+
             System.Windows.MessageBox.Show(
-                exception.Message,
+                message,
                 UiText.Resolve("Msg.ConfigurationInvalid"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);

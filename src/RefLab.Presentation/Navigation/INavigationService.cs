@@ -19,6 +19,17 @@ public interface INavigationService : INotifyPropertyChanged
     /// <summary>The key of the current screen.</summary>
     string? CurrentScreenKey { get; }
 
+    /// <summary>
+    /// The refusal of the last navigation, in the language of the workstation.
+    /// </summary>
+    /// <remarks>
+    /// A navigation is refused when the signed-in operator holds none of the
+    /// permissions the screen requires. The refusal names the permission that
+    /// is missing, so that the operator knows what to ask for, and it is
+    /// <see langword="null"/> when the last navigation was not refused.
+    /// </remarks>
+    string? LastRefusal { get; }
+
     /// <summary>Navigates to a screen.</summary>
     /// <param name="screenKey">The key of the target screen.</param>
     /// <param name="parameter">An optional navigation parameter.</param>

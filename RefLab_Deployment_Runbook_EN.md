@@ -1,7 +1,7 @@
 # Ref Lab — Deployment Runbook
 
 **Document ID:** RL-DEP-001
-**Applies to:** the Phase 8 and Phase 9 delivery of Ref Lab (build 0.2.0)
+**Applies to:** the Phase 8, Phase 9 and Phase 10 deliveries of Ref Lab (build 0.2.0)
 **Audience:** the project owner and the local coding agents of the owner
 
 > ### What this runbook is, and what it is not
@@ -23,7 +23,7 @@
 
 | Requirement | Detail |
 |---|---|
-| SQL Server | **SQL Server 2012 or later.** SQL Server 2019, 2022 or SQL Server Express 2019/2022 are the recommended editions. The product targets SQL Server exclusively; there is no other engine. |
+| SQL Server | **SQL Server 2012 or later.** SQL Server 2019, 2022 or SQL Server Express 2019/2022 are the recommended editions. The product targets SQL Server exclusively; there is no other engine. **The installer installs SQL Server Express 2022 itself**, with the instance named **REFLAB** (decision 21.15). |
 | .NET SDK | **.NET SDK 8.0** (the project stays on .NET 8 — DEC-21.9). |
 | Tool | `dotnet-ef` 8.0, installed explicitly: `dotnet tool install --global dotnet-ef --version 8.*` |
 | Tool | `sqlcmd` (SQL Server Client Command Line Utilities) for the backup and the restore of §7. |
@@ -453,6 +453,179 @@ When the laboratory database itself has to be recovered:
 4. Check the migration history as in §7.4.
 5. Start the workstations, sign in, and check the patient work screen.
 
+
+---
+
+## 10. The installer (Phase 10)
+
+The installer is `tools/RefLab.Installer`. It is run once on each machine of
+the laboratory, it asks once which role the machine plays, and it does
+exactly that.
+
+```powershell
+# On the laboratory server, from an elevated prompt:
+RefLab.Installer.exe --role server --network 192.168.10.0/24 --sql-media "<folder of the unpacked SQL Server Express 2022 media>"
+
+# On every other machine of the laboratory:
+RefLab.Installer.exe --role client
+```
+
+| Argument | Meaning |
+|---|---|
+| `--role <server|client>` | The role of the machine. It is asked for when it is not given. |
+| `--network <cidr>` | **The network of the laboratory**, for example `192.168.10.0/24`. The server role opens its two ports to this network **and to nothing else**; a run that does not name it opens no port at all and says so. |
+| `--sql-media <path>` | The folder the media of SQL Server Express 2022 was unpacked into. The installer never downloads anything. |
+| `--server <address>` | The address of the laboratory server, when the operator names it instead of letting the client role find it. |
+| `--database <name>` | The name of the laboratory database. The default is `RefLabDb`. |
+| `--log-folder <path>` | The folder the diagnostic log of the workstation is written to. |
+| `--report-folder <path>` | The folder the reports of the installation are written to. |
+| `--discover-timeout <seconds>` | How long the client role waits for the answers of the network. The default is three seconds. |
+| `--non-interactive` | Never ask. |
+
+### 10.1 The server role
+
+The server role carries out **fourteen steps**, and every one of them is
+re-runnable: a step that finds its work already done reports that it changed
+nothing.
+
+| # | Step | What it does |
+|---|---|---|
+| 1 | Prerequisites | The machine must be Windows and the session must be elevated. |
+| 2 | SQL Server Express 2022 | Installed silently from the media of the package, with the instance named **REFLAB**, with TCP/IP and Named Pipes enabled, with the browser starting automatically, and with the licence terms accepted. |
+| 3 | The instance | The instance is switched to mixed mode, so that it accepts SQL authentication as well as Windows authentication. |
+| 4 | The service account | The service of the instance runs under `NT Service\MSSQL$REFLAB`. |
+| 5 | The protocols | TCP/IP and Named Pipes are enabled and the service is restarted. |
+| 6 | The browser | The SQL Server Browser starts automatically and is running. |
+| 7 | The TCP port | The rule for the TCP port 1433 is opened **to the network of the laboratory**. |
+| 8 | The UDP port | The rule for the UDP port 1434 is opened **to the network of the laboratory**. |
+| 9 | The database | The laboratory database is created. |
+| 10 | The connection profile | `reflab.workstation.json` is written. It carries the server, the instance **REFLAB** and the database, and **no credential**. |
+| 11 | The schema | The pending migrations are applied. |
+| 12 | The catalogue | The clinical catalogue is seeded **after a dry run**, and the report of the dry run and the report of the run are both kept. |
+| 13 | The administrators | The protected administrator account `developer` is established with a credential the owner supplies at that moment, and the SQL administration login is created. |
+| 14 | The finishing | The installation record is written, the log folder is created with the permissions of §5, and the readiness of the laboratory is checked. |
+
+**The credential of the SQL administration login.** The owner approved
+(decision 21.14) that this credential is generated, shown **exactly once** on
+the console, and written **nowhere**: not to the installation log, not to the
+installation record, not to the connection profile, not to the report of the
+installation, and not to the command line of any process. The engine itself
+requires the credential to be changed at the first use of the login, so it
+cannot be used as it was handed over.
+
+> **Write the password down when it is shown.** It is not shown again, and
+> there is no way to recover it from the product.
+
+### 10.2 The client role
+
+The client role **finds the laboratory server by itself**. The operator types
+no address, no instance name and no credential.
+
+1. The client asks the local segment for the instances of SQL Server it
+   holds, through the **SQL Server Browser** on the UDP port 1434 (decision
+   21.16).
+2. When exactly one instance answers, it is taken.
+3. When several answer and the profile of the workstation pins the instance
+   **REFLAB**, the pinned one is taken.
+4. When several answer and nothing pins one of them, the findings are shown
+   and the operator chooses. The client **never guesses**: an operator that
+   works against the wrong instance writes to the wrong laboratory.
+5. When nothing answers, the profile of the workstation is used if it names a
+   server, and otherwise the installer says so and points at both mechanisms:
+   the browser of the network and the profile of the workstation.
+
+What was found is written into `reflab.workstation.json` and read back at
+the next start-up. The status strip of the workstation names the server and
+the database it is attached to.
+
+The environment variable `REFLAB_CONNECTION_STRING` still overrides the
+profile of the workstation, for the occasions when it is needed.
+
+Nothing leaves the laboratory network: the discovery is a broadcast on the
+local segment, and no telemetry, no external service and no cloud call is
+involved.
+
+### 10.3 The upgrade of an installation that already exists
+
+The installer recognises the installation, backs the laboratory database up
+and proves that the backup can be read **before** it changes anything, runs
+the reconciliation reports of the laboratory before the migrations that create
+the unique indexes, applies only the migrations the database itself reports
+as pending, and seeds the clinical catalogue only when the laboratory holds
+none.
+
+```powershell
+RefLab.Installer.exe --upgrade --backup-folder C:\Backups --reconciliation-folder .\scripts\reconciliation
+```
+
+| Argument | Meaning |
+|---|---|
+| `--backup-folder <path>` | The folder the backup of the laboratory database is written to. **The upgrade refuses to change anything when the folder is not named**, and when the backup cannot be taken or cannot be read. |
+| `--reconciliation-folder <path>` | The folder the reconciliation reports `R01` to `R05` live in. A report that finds duplicates stops the upgrade and names them. |
+
+The backup is taken **without compression**, because SQL Server Express
+refuses it, and it is verified with `RESTORE VERIFYONLY` — a backup that has
+not been verified is a file, not yet a backup. The rule of §7.2 governs who
+may read the backup file, and the installer does not touch it.
+
+### 10.4 The uninstaller
+
+The uninstaller removes the files of the application and the shortcuts of the
+laboratory. **Everything else is kept unless the owner expressly asks for
+it.**
+
+```powershell
+# The application is removed; the database, the configuration and the log are kept.
+RefLab.Installer.exe --uninstall
+
+# The database is removed as well, and only when its name is typed.
+RefLab.Installer.exe --uninstall --remove-database --confirm-database RefLabDb
+```
+
+| Argument | Meaning |
+|---|---|
+| `--uninstall` | Remove the installation of the laboratory. |
+| `--remove-database` | Remove the laboratory database as well. **The removal of the database needs its name**, typed as `--confirm-database <name>`. |
+| `--confirm-database <name>` | The name of the database, typed to confirm its removal. A confirmation that does not name the database keeps it. |
+| `--remove-configuration` | Remove the connection profile of the workstation as well. |
+| `--remove-log` | Remove the diagnostic log of the workstation as well. |
+| `--shortcut-folder <path>` | The folder the shortcuts of the laboratory live in. |
+
+The shared .NET runtime is **never** removed: it belongs to the machine and
+not to the laboratory, and removing it would break every other program of the
+machine. Nothing is removed from anywhere but the machine the uninstaller runs
+on.
+
+### 10.5 The offline package
+
+The package of the laboratory carries everything a laboratory machine needs
+on a machine with no internet connection: the installer, the published
+application, the media of SQL Server Express 2022, the installer of the .NET
+8 desktop runtime, the documentation and the licence and attribution of the
+media of the product.
+
+```powershell
+.\scripts\build_offline_package.ps1 -OutputPath C:\Package -PublishPath C:\RefLab\publish -SqlMediaPath C:\SQLEXPR_2022
+```
+
+The script writes `package-manifest.sha256`, which names every file of the
+package with its SHA-256 digest, and **the installer verifies the manifest
+before it writes anything to the machine**. A package whose files were
+altered or that is missing a file is refused, and the operator is told which
+file it was.
+
+Nothing in the package contacts an external service: the setup of the engine
+has its update check switched off, and the discovery of the laboratory is a
+broadcast on the local segment.
+
+### 10.6 The rehearsal
+
+The whole deployment is proved on clean machines before a laboratory sees it.
+The rehearsal is the **owner's**, on a machine with no laboratory on it, and
+its record is the record of P10-08. The cloud implementation could not run
+any part of it: it has no Windows machine, no SQL Server and no second
+machine of the laboratory.
+
 ---
 
 ## 8. The release (P9-06)
@@ -481,4 +654,17 @@ The owner fills this page in and keeps it with the laboratory's own records.
 | §7.4 — the backup and restore rehearsal | | | | |
 
 **The status of the two rehearsals of §3 and of §7.4 is
+`LOCAL_OWNER_VALIDATION_REQUIRED` until the rows above carry a result.**
+
+### 9.1 The rehearsal of the installer (P10-08)
+
+| Rehearsal | Date | Performed by | Result | Evidence kept |
+|---|---|---|---|---|
+| §10 — the server role on a clean machine | | | | |
+| §10 — the client role on a second machine, with nothing typed | | | | |
+| §10 — the client role when several instances answer | | | | |
+| §10 — the client role when nothing answers | | | | |
+| §10 — the server role run a second time | | | | |
+
+**The status of the rehearsal of the installer is
 `LOCAL_OWNER_VALIDATION_REQUIRED` until the rows above carry a result.**

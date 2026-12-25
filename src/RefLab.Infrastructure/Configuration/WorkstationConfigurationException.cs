@@ -9,6 +9,13 @@ namespace RefLab.Infrastructure.Configuration;
 /// application shows that message and stops, rather than showing the stack
 /// trace of an exception the operator cannot do anything with.
 /// </para>
+/// <para>
+/// A message of the interface is a key of the resource dictionaries and not a
+/// literal, so that the operator reads it in the language of the workstation.
+/// The exception therefore carries an optional key: when it has one, the
+/// application resolves it in the language the operator chose, and when it
+/// has none, it shows the plain message.
+/// </para>
 /// </remarks>
 public sealed class WorkstationConfigurationException : Exception
 {
@@ -26,4 +33,28 @@ public sealed class WorkstationConfigurationException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>Initialises a new exception whose message is a key of the dictionaries.</summary>
+    /// <param name="message">The plain message, kept for the log and for the tests.</param>
+    /// <param name="resourceKey">The key of the message of the interface.</param>
+    /// <param name="arguments">The arguments of the message.</param>
+    public WorkstationConfigurationException(
+        string message,
+        string resourceKey,
+        params object?[] arguments)
+        : base(message)
+    {
+        ResourceKey = resourceKey;
+        Arguments = arguments;
+    }
+
+    /// <summary>
+    /// The key of the message of the interface, when the message is one.
+    /// </summary>
+    public string? ResourceKey { get; }
+
+    /// <summary>
+    /// The arguments of the message of the interface.
+    /// </summary>
+    public IReadOnlyList<object?> Arguments { get; } = Array.Empty<object?>();
 }

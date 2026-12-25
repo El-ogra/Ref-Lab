@@ -74,7 +74,17 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// dictionary of the application. The shell itself holds no text of its
     /// own, so nothing else has to be refreshed.
     /// </remarks>
-    partial void OnLanguageValueChanged(UiLanguage value) => _language.SetLanguage(value);
+    /// <remarks>
+    /// The refusal of a screen is read again here, because the refusal is a
+    /// message of the interface and the interface has just changed its
+    /// language.
+    /// </remarks>
+    partial void OnLanguageValueChanged(UiLanguage value)
+    {
+        _language.SetLanguage(value);
+
+        ApplyRefusal();
+    }
 
     /// <inheritdoc />
     public override string Title => "Ref Lab";
@@ -118,6 +128,16 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// attached to.
     /// </remarks>
     public string DatabaseText => _database.Name;
+
+    /// <summary>
+    /// The server the laboratory database is held on.
+    /// </summary>
+    /// <remarks>
+    /// The strip of the shell names the server as well as the database, so
+    /// that the operator always sees which laboratory the workstation has
+    /// found and works against.
+    /// </remarks>
+    public string ServerText => _database.Server;
 
     /// <summary>
     /// The version of the build that is installed.
@@ -171,5 +191,22 @@ public sealed partial class ShellViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CurrentView));
         OnPropertyChanged(nameof(CurrentScreenKey));
+
+        if (string.Equals(e.PropertyName, nameof(INavigationService.LastRefusal), StringComparison.Ordinal))
+        {
+            ApplyRefusal();
+        }
     }
+
+    /// <summary>
+    /// Shows the refusal of the last navigation in the status strip.
+    /// </summary>
+    /// <remarks>
+    /// A screen an operator may not use is not opened, and the refusal names
+    /// the permission that is missing. The refusal is shown in the strip of
+    /// the shell rather than in a dialogue, so that it does not interrupt the
+    /// work the operator was doing, and it is cleared as soon as a navigation
+    /// succeeds.
+    /// </remarks>
+    private void ApplyRefusal() => ErrorMessage = _navigation.LastRefusal;
 }

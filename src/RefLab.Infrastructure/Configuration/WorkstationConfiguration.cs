@@ -31,6 +31,20 @@ public sealed class WorkstationConfiguration
     /// <summary>The name of the configuration file, next to the executable.</summary>
     public const string FileName = "reflab.workstation.json";
 
+    /// <summary>
+    /// The name of the instance of the laboratory.
+    /// </summary>
+    /// <remarks>
+    /// The owner fixed the name of the instance (decision 21.15). It is a
+    /// constant of the product and not a setting of an installation: the
+    /// server role installs it, the discovery of the client looks for it, and
+    /// the connection string of every workstation carries it.
+    /// </remarks>
+    public const string LaboratoryInstance = "REFLAB";
+
+    /// <summary>The name of the laboratory database, when it is not named otherwise.</summary>
+    public const string DefaultLaboratoryDatabase = "RefLabDb";
+
     /// <summary>The name of the environment variable that carries a connection string.</summary>
     public const string ConnectionStringVariable = "REFLAB_CONNECTION_STRING";
 
@@ -157,6 +171,16 @@ public sealed class WorkstationConfiguration
     public string ServerName => ReadPart(builder => builder.DataSource);
 
     /// <summary>
+    /// The named instance the laboratory database is held on.
+    /// </summary>
+    /// <remarks>
+    /// The instance of the laboratory is named REFLAB (decision 21.15). The
+    /// name is read from the connection string, so that a workstation knows
+    /// which instance it works against without a second configuration file.
+    /// </remarks>
+    public string InstanceName => InstanceNameOf(ConnectionString ?? string.Empty);
+
+    /// <summary>
     /// The name of the database a connection string points at.
     /// </summary>
     /// <param name="connectionString">The connection string in use.</param>
@@ -204,6 +228,30 @@ public sealed class WorkstationConfiguration
         {
             return string.Empty;
         }
+    }
+
+    /// <summary>
+    /// The name of the instance a connection string points at.
+    /// </summary>
+    /// <param name="connectionString">The connection string in use.</param>
+    /// <returns>
+    /// The name of the instance, or an empty name when the connection string
+    /// names none or cannot be read.
+    /// </returns>
+    public static string InstanceNameOf(string connectionString)
+    {
+        var server = ServerNameOf(connectionString);
+
+        if (string.IsNullOrWhiteSpace(server))
+        {
+            return string.Empty;
+        }
+
+        // The instance of an engine is named in the data source of the
+        // connection string, after the backslash: server\REFLAB.
+        var separator = server.IndexOf('\\', StringComparison.Ordinal);
+
+        return separator < 0 ? string.Empty : server[(separator + 1)..].Trim();
     }
 
     /// <summary>

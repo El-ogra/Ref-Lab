@@ -39,6 +39,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<RequestExecutor>();
         services.AddSingleton<OperatorSession>();
         services.AddSingleton<IViewLocator, ViewLocator>();
+        services.AddSingleton<ScreenPermissionGate>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IUiLanguageService, UiLanguageService>();
         services.AddSingleton<ILayoutDirectionService, LayoutDirectionService>();

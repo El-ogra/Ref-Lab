@@ -10,23 +10,42 @@ namespace RefLab.Presentation.Navigation;
 /// The default navigation service.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The service keeps a small history so that the shell can return to the
 /// previous screen. The current view is published as a notifying property so
 /// that the shell's navigation region binds to it directly.
+/// </para>
+/// <para>
+/// <b>A screen an operator may not use is not opened.</b> The authorisation
+/// behaviour of the Application layer refuses the operations; this service
+/// refuses the screen, so that the operator is not shown a working surface
+/// they cannot use, and is not shown the data the screen discloses. The
+/// refusal is published as <see cref="LastRefusal"/>, and the shell shows it
+/// in the status strip with the name of the permission that is missing.
+/// </para>
 /// </remarks>
 public sealed class NavigationService : INavigationService
 {
     private readonly IViewLocator _viewLocator;
     private readonly OperatorSession _session;
+    private readonly ScreenPermissionGate _permissions;
     private readonly List<(string ScreenKey, object? Parameter)> _history = new();
     private UserControl? _currentView;
     private string? _currentScreenKey;
+    private string? _lastRefusedScreenKey;
 
     /// <summary>Initialises a new navigation service.</summary>
-    public NavigationService(IViewLocator viewLocator, OperatorSession session)
+    /// <param name="viewLocator">The locator of the views.</param>
+    /// <param name="session">The session of the signed-in operator.</param>
+    /// <param name="permissions">The gate of the screens.</param>
+    public NavigationService(
+        IViewLocator viewLocator,
+        OperatorSession session,
+        ScreenPermissionGate permissions)
     {
         _viewLocator = viewLocator ?? throw new ArgumentNullException(nameof(viewLocator));
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
     }
 
     /// <inheritdoc />
@@ -37,6 +56,17 @@ public sealed class NavigationService : INavigationService
 
     /// <inheritdoc />
     public string? CurrentScreenKey => _currentScreenKey;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The refusal of the last navigation, in the language of the workstation,
+    /// or <see langword="null"/> when the last navigation was not refused.
+    /// The message is read again every time it is asked for, so that it
+    /// follows the language the operator chooses.
+    /// </remarks>
+    public string? LastRefusal => _lastRefusedScreenKey is null
+        ? null
+        : _permissions.RefusalMessage(_lastRefusedScreenKey);
 
     /// <inheritdoc />
     public void NavigateTo(string screenKey, object? parameter = null)
@@ -119,6 +149,16 @@ public sealed class NavigationService : INavigationService
             return false;
         }
 
+        // The screen-level gate. An operator who holds none of the
+        // permissions the screen requires is not shown the screen at all;
+        // the refusal names the permission that is missing.
+        if (!_permissions.CanOpen(screenKey))
+        {
+            SetRefusal(screenKey);
+
+            return false;
+        }
+
         if (_viewLocator.Locate(screenKey) is not UserControl view)
         {
             return false;
@@ -132,6 +172,8 @@ public sealed class NavigationService : INavigationService
         _currentScreenKey = screenKey;
         _currentView = view;
 
+        SetRefusal(null);
+
         if (view.DataContext is INavigationAware arriving)
         {
             arriving.OnNavigatedTo(parameter);
@@ -141,6 +183,25 @@ public sealed class NavigationService : INavigationService
         OnPropertyChanged(nameof(CurrentScreenKey));
 
         return true;
+    }
+
+    /// <summary>
+    /// Records the refusal of a navigation, or forgets the last one.
+    /// </summary>
+    /// <param name="screenKey">
+    /// The screen that was refused, or <see langword="null"/> when the
+    /// navigation was not refused.
+    /// </param>
+    private void SetRefusal(string? screenKey)
+    {
+        if (string.Equals(_lastRefusedScreenKey, screenKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastRefusedScreenKey = screenKey;
+
+        OnPropertyChanged(nameof(LastRefusal));
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>

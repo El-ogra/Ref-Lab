@@ -1128,3 +1128,79 @@ measurements the derivation depends on.
 > string of the interface. The English wording of the nine reasons is the
 > wording of the domain (`src/RefLab.Domain/Rules/HaematocritDerivationPolicy.cs`)
 > and was not changed by this registration.
+## 14. The Arabic of the screen-level permission gate (F-44)
+
+### 14.1 The strings that were added
+
+| # | Arabic string | Where it is used in Ref Lab |
+|---:|---|---|
+| 49 | «لم تُفتح هذه الشاشة: حسابك لا يحمل الصلاحية '{0}'.» | The refusal of a screen whose own requests need one permission the operator does not hold — the key `Msg.ScreenNotPermitted` |
+| 50 | «لم تُفتح هذه الشاشة: حسابك لا يحمل أيًّا من الصلاحيات '{0}'.» | The refusal of a screen whose own requests need several permissions and the operator holds none of them — the key `Msg.ScreenNotPermittedSeveral` |
+| 51 | «تسجيل مريض» | The name of the permission that registers a patient — the key `Permission.RegisterPatient` |
+| 52 | «تعديل بيانات مريض» | The name of the permission that amends a patient record — the key `Permission.EditPatient` |
+| 53 | «البحث عن مريض» | The name of the permission that searches for a patient — the key `Permission.SearchPatients` |
+| 54 | «طلب الفحوصات» | The name of the permission that orders the tests — the key `Permission.OrderTests` |
+| 55 | «إدخال النتيجة» | The name of the permission that enters a result — the key `Permission.EnterResults` |
+| 56 | «مراجعة النتيجة» | The name of the permission that reviews a result — the key `Permission.ReviewResults` |
+| 57 | «طباعة التقرير» | The name of the permission that prints a report — the key `Permission.PrintReports` |
+| 58 | «تسليم النتائج وتسوية الحساب» | The name of the permission that hands the results over and settles the account — the key `Permission.HandOverResults` |
+| 59 | «صيانة دليل الفحوصات» | The name of the permission that maintains the test catalogue — the key `Permission.ManageTestCatalogue` |
+| 60 | «صيانة النطاقات المرجعية» | The name of the permission that maintains the reference ranges — the key `Permission.ManageReferenceRanges` |
+| 61 | «صيانة الأسعار وقوائم الأسعار» | The name of the permission that maintains the prices and the price lists — the key `Permission.ManagePricing` |
+| 62 | «صيانة المستخدمين وصلاحياتهم» | The name of the permission that maintains the operators and their permissions — the key `Permission.ManageOperators` |
+| 63 | «عرض الإحصائيات» | The name of the permission that views the statistics — the key `Permission.ViewStatistics` |
+| 64 | «تغيير إعدادات المعمل وأجهزة الطباعة» | The name of the permission that changes the settings of the laboratory and its printers — the key `Permission.ManageSettings` |
+| 65 | «تشغيل المحاسبة والمخزون» | The name of the permission that runs the accounting and the stock take — the key `Permission.ManageAccounting` |
+
+### 14.2 Their provenance
+
+**Formulated for this execution.** The two refusals and the fifteen permission
+names are the wording of the screen-level gate that finding F-44 asked for.
+The refusals are the two sentences the gate shows when it declines to open a
+screen: the first when the screen needs one permission and the operator holds
+none of them, the second when the screen needs several. The placeholder '{0}'
+carries the name of the permission, which is why the names of the permissions
+are registered here as well.
+
+The Arabic follows the register of this document and of the interface: «الصلاحية»
+for the permission, matching «الصلاحيات» that the operator-administration screen
+already uses (`Column.Permissions`), and «الصلاحيات» in the plural. The
+fifteen names are the ordinary Arabic of a medical laboratory and are the
+counterparts of the fifteen English sentences the permission enum describes
+(`src/RefLab.Domain/Identity/Permission.cs`), which were not changed by this
+registration.
+
+> **Note.** The owner approves these strings with the rest of the correction.
+> The B9 guard reads them from this section, as it reads every other Arabic
+> string of the interface. The English wording of the fifteen permission names
+> is the wording of the domain and was not changed by this registration.
+## 15. The Arabic of the discovery of the laboratory server (P10-03)
+
+### 15.1 The strings that were added
+
+| # | Arabic string | Where it is used in Ref Lab |
+|---:|---|---|
+| 66 | «لم يُعثر على خادم المعمل على هذه الشبكة. يُوصل المعمل إمّا عبر خدمة SQL Server Browser (منفذ UDP 1434)، أو عبر ملف الإعداد '{0}' الذي يذكر عنوانه.» | The message the workstation shows when no laboratory server answered on the network — the key `Msg.LaboratoryServerNotFound` |
+| 67 | «الخادم» | The caption of the server the workstation has found, in the status strip of the shell — the key `Shell.Server` |
+
+### 15.2 Their provenance
+
+**Formulated for this execution.** The message is the refusal of the
+workstation when neither of the two mechanisms of the discovery reaches the
+laboratory: the SQL Server Browser, which asks the network for the instances
+it holds, and the connection profile of the workstation, which names the
+address of the laboratory. The message names both of them, because the
+operator has to be able to act on it, and the operator of a laboratory that
+has never seen a developer needs to be told where the address is written
+down.
+
+The Arabic follows the register of this document and of the interface:
+«خادم المعمل» for the server of the laboratory, «خدمة SQL Server Browser»
+for the browser of the product, «ملف الإعداد» for the connection profile of
+the workstation, and «منفذ» for the port. The name of the service of the
+product is kept in Latin script, as the interface keeps the names of the
+products it names.
+
+> **Note.** The owner approves these strings with the rest of the correction.
+> The B9 guard reads them from this section, as it reads every other Arabic
+> string of the interface.

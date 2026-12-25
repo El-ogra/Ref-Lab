@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using RefLab.Application;
 using RefLab.Infrastructure;
 using RefLab.Infrastructure.Configuration;
+using RefLab.Infrastructure.Discovery;
 using RefLab.Infrastructure.Logging;
 using RefLab.Presentation.Common;
 using RefLab.Presentation.Navigation;
@@ -82,13 +83,14 @@ public static class CompositionRoot
 
         if (string.IsNullOrWhiteSpace(resolved))
         {
-            // The workstation has no laboratory database. The failure is
-            // reported before the host is built, so that the operator reads
-            // what to do about it rather than a stack trace.
-            throw new WorkstationConfigurationException(
-                "No laboratory database is configured. Put the connection string of the laboratory "
-                + $"database into the '{WorkstationConfiguration.FileName}' file next to the application, "
-                + $"or set the {ConnectionStringVariable} environment variable.");
+            // The workstation carries no laboratory database. The client of
+            // the laboratory finds the server itself: the browser of SQL
+            // Server is asked for the instances of the network, and the
+            // profile of the workstation is the fallback. When neither
+            // answers, the failure is reported before the host is built, so
+            // that the operator reads what to do about it rather than a
+            // stack trace.
+            resolved = DiscoverLaboratoryServer(configuration);
         }
 
         configuration.Validate(resolved);
@@ -145,6 +147,65 @@ public static class CompositionRoot
         // session has been established. The navigation happens here, after the
         // window is shown, so the sign-in view model can reach the shell.
         host.Services.GetRequiredService<INavigationService>().NavigateTo(ScreenKeys.SignIn);
+    }
+
+    /// <summary>
+    /// Finds the laboratory server on the network of the laboratory.
+    /// </summary>
+    /// <param name="configuration">The configuration of the workstation.</param>
+    /// <returns>
+    /// The connection string of the laboratory database, which is also
+    /// written into the profile of the workstation, so that the next
+    /// start-up reads it back.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// The browser of SQL Server is the primary mechanism of the discovery
+    /// (decision 21.16): the workstation asks the local segment for the
+    /// instances it holds, and the laboratory server answers with its name.
+    /// The operator types no address, no instance name and no credential.
+    /// </para>
+    /// <para>
+    /// The profile of the workstation is the fallback: it is what a previous
+    /// discovery wrote, and it is what the installer wrote. Nothing leaves
+    /// the laboratory network — the discovery is a broadcast on the local
+    /// segment, and no external service is involved (EX-4).
+    /// </para>
+    /// </remarks>
+    private static string DiscoverLaboratoryServer(WorkstationConfiguration configuration)
+    {
+        var discovery = new LaboratoryServerDiscovery(new SqlBrowserClient());
+
+        var result = discovery.Discover(pinnedInstanceName: configuration.InstanceName);
+
+        if (!result.IsFound)
+        {
+            var reason = result.Outcome == LaboratoryServerDiscoveryOutcome.SeveralCandidates
+                ? "Several instances of SQL Server answered on the network, and none of them is the laboratory."
+                : "Nothing answered on the network of the laboratory.";
+
+            throw new WorkstationConfigurationException(
+                reason + " The laboratory is reached either by the SQL Server Browser, or by the connection profile.",
+                "Msg.LaboratoryServerNotFound",
+                WorkstationConfiguration.FileName);
+        }
+
+        var database = string.IsNullOrWhiteSpace(configuration.DatabaseName)
+            ? WorkstationConfiguration.DefaultLaboratoryDatabase
+            : configuration.DatabaseName;
+
+        var profile = WorkstationProfileWriter.ForInstance(
+            result.Selected!.ServerName,
+            WorkstationConfiguration.LaboratoryInstance,
+            database,
+            configuration.LaboratoryName,
+            configuration.CurrencyCode ?? "EGP");
+
+        var path = Path.Combine(AppContext.BaseDirectory, WorkstationConfiguration.FileName);
+
+        WorkstationProfileWriter.Write(profile, path);
+
+        return profile.ConnectionString!;
     }
 
     /// <summary>
