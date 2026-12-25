@@ -186,6 +186,12 @@ public static class Program
 
         var found = false;
 
+        // The named instance the workstation reaches. The name of the instance
+        // of the laboratory is the default, not an override: an instance that
+        // answered on the network is the one the workstation is attached to,
+        // and a profile that is read back carries the instance it names.
+        var instance = WorkstationConfiguration.LaboratoryInstance;
+
         if (string.IsNullOrWhiteSpace(server))
         {
             // The primary mechanism of the discovery: the browser of SQL
@@ -201,6 +207,7 @@ public static class Program
             {
                 case LaboratoryServerDiscoveryOutcome.Found:
                     server = result.Selected!.ServerName;
+                    instance = InstanceNameOf(result.Selected!, WorkstationConfiguration.LaboratoryInstance);
                     found = true;
 
                     Console.WriteLine(
@@ -217,6 +224,7 @@ public static class Program
                     if (chosen is not null)
                     {
                         server = chosen.ServerName;
+                        instance = InstanceNameOf(chosen, WorkstationConfiguration.LaboratoryInstance);
                         found = true;
                     }
 
@@ -232,6 +240,9 @@ public static class Program
             if (!found && !string.IsNullOrWhiteSpace(profile.ServerName))
             {
                 server = profile.ServerName;
+                instance = string.IsNullOrWhiteSpace(profile.InstanceName)
+                    ? WorkstationConfiguration.LaboratoryInstance
+                    : profile.InstanceName;
                 database = string.IsNullOrWhiteSpace(options.DatabaseName)
                     ? (string.IsNullOrWhiteSpace(profile.DatabaseName)
                         ? WorkstationConfiguration.DefaultLaboratoryDatabase
@@ -264,7 +275,7 @@ public static class Program
         WorkstationProfileWriter.Write(
             WorkstationProfileWriter.ForInstance(
                 server,
-                WorkstationConfiguration.LaboratoryInstance,
+                instance,
                 database,
                 options.LaboratoryName),
             profilePath);
@@ -294,13 +305,23 @@ public static class Program
         Console.WriteLine();
         Console.WriteLine(
             "The workstation is now attached to the laboratory database '" + database +
-            "' on the instance '" + WorkstationConfiguration.LaboratoryInstance + "'.");
+            "' on the instance '" + instance + "'.");
         Console.WriteLine(
             "The environment variable " + WorkstationConfiguration.ConnectionStringVariable +
             " still overrides the profile.");
 
         return 0;
     }
+
+    /// <summary>
+    /// The name of the instance that answered, or the name of the instance of
+    /// the laboratory when the answer named none.
+    /// </summary>
+    /// <param name="instance">The instance that answered on the network.</param>
+    /// <param name="fallback">The name of the instance of the laboratory.</param>
+    /// <returns>The name of the instance the workstation is attached to.</returns>
+    private static string InstanceNameOf(DiscoveredInstance instance, string fallback) =>
+        string.IsNullOrWhiteSpace(instance.InstanceName) ? fallback : instance.InstanceName;
 
     /// <summary>
     /// Asks the operator which of the answers is the laboratory server.

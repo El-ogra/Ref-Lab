@@ -598,6 +598,7 @@
     <sys:String x:Key="Msg.SupportInformationWritten">تمت كتابة معلومات الدعم في {0}.</sys:String>
     <sys:String x:Key="Msg.SupportInformationFailed">تعذّر كتابة معلومات الدعم: {0}</sys:String>
     <sys:String x:Key="Msg.ConfigurationInvalid">المعمل غير مُعد</sys:String>
+    <sys:String x:Key="Msg.UnexpectedStartupFailure">تعذّر فتح المعمل: {0}</sys:String>
 
 
     <!-- The messages of the branches of a status confirmation. -->

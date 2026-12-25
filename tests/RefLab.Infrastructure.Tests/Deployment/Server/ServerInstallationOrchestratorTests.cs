@@ -167,9 +167,14 @@ public sealed class ServerInstallationOrchestratorTests : IDisposable
             command.FileName.EndsWith("setup.exe", StringComparison.OrdinalIgnoreCase) &&
             command.Arguments.Contains("INSTANCENAME=REFLAB", StringComparison.Ordinal));
 
+        // The named instance is part of the data source of the connection
+        // string. There is no 'Instance' keyword in the connection string of
+        // SQL Server: a profile that carried one was a profile the
+        // application could not read.
         var profile = File.ReadAllText(Path.Combine(_root, "reflab.workstation.json"));
 
-        Assert.Contains("Instance=REFLAB", profile, StringComparison.Ordinal);
+        Assert.Contains("\\\\REFLAB", profile, StringComparison.Ordinal);
+        Assert.DoesNotContain("Instance=", profile, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

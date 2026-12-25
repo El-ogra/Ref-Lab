@@ -194,9 +194,19 @@ public static class CompositionRoot
             ? WorkstationConfiguration.DefaultLaboratoryDatabase
             : configuration.DatabaseName;
 
+        // The instance that answered is the one the workstation writes
+        // into its profile. The name of the instance of the laboratory is the
+        // default, not an override: a network that holds one instance only,
+        // and that instance is not the one the laboratory names, would
+        // otherwise be written into the profile as an instance that does not
+        // exist.
+        var discoveredInstance = string.IsNullOrWhiteSpace(result.Selected!.InstanceName)
+            ? WorkstationConfiguration.LaboratoryInstance
+            : result.Selected.InstanceName;
+
         var profile = WorkstationProfileWriter.ForInstance(
-            result.Selected!.ServerName,
-            WorkstationConfiguration.LaboratoryInstance,
+            result.Selected.ServerName,
+            discoveredInstance,
             database,
             configuration.LaboratoryName,
             configuration.CurrencyCode ?? "EGP");

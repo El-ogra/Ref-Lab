@@ -1204,3 +1204,34 @@ products it names.
 > **Note.** The owner approves these strings with the rest of the correction.
 > The B9 guard reads them from this section, as it reads every other Arabic
 > string of the interface.
+
+---
+
+## 16. The Arabic of the failure that was not expected (start-up)
+
+### 16.1 The strings that were added
+
+| # | Arabic string | Where it is used in Ref Lab |
+|---:|---|---|
+| 68 | «تعذّر فتح المعمل: {0}» | The message the workstation shows when the laboratory could not be opened for a reason the product did not anticipate — the key `Msg.UnexpectedStartupFailure` |
+
+### 16.2 Their provenance
+
+**Formulated for this execution.** The workstation showed the operator a
+readable message only when the failure was one it anticipated: a workstation
+that is not configured well enough to be used. Every other failure at
+start-up — a type that could not be initialised, a resource that is not
+there, a network that could not be reached — was left to the crash dialogue
+of the operating system, which shows a stack trace the operator cannot act
+on and which is not a support record either.
+
+The message names the laboratory («المعمل») because the operator reads about
+the laboratory, not about the application, and it carries the reason of the
+failure in its placeholder so that the support engineer reads the same thing
+the operator saw. The register follows the rest of the interface: «تعذّر»
+for a failure of the product, «فتح» for the act of opening the laboratory,
+and the reason in the placeholder rather than in the sentence itself.
+
+> **Note.** The owner approves these strings with the rest of the correction.
+> The B9 guard reads them from this section, as it reads every other Arabic
+> string of the interface.

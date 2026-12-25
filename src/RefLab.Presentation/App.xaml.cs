@@ -69,6 +69,23 @@ public partial class App : System.Windows.Application
 
             return;
         }
+        catch (Exception exception)
+        {
+            // A failure the product did not anticipate is reported the same
+            // way: the operator is told what happened and the application
+            // stops cleanly. An unhandled exception would leave the operator
+            // with the Windows crash dialogue and a stack trace, which is
+            // neither an instruction nor a support record.
+            System.Windows.MessageBox.Show(
+                UiText.Format("Msg.UnexpectedStartupFailure", exception.Message),
+                UiText.Resolve("Msg.ConfigurationInvalid"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            Shutdown(3);
+
+            return;
+        }
 
         var signInWindow = _host.Services.GetRequiredService<SignInWindow>();
         System.Windows.Application.Current.MainWindow = signInWindow;

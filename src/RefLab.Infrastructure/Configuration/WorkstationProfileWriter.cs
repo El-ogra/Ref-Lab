@@ -49,7 +49,8 @@ public static class WorkstationProfileWriter
     }
 
     /// <summary>
-    /// The profile of a workstation that reaches a laboratory database.
+    /// The profile of a workstation that reaches the default instance of a
+    /// laboratory database.
     /// </summary>
     /// <param name="server">The server the database is reached at.</param>
     /// <param name="database">The name of the laboratory database.</param>
@@ -65,13 +66,12 @@ public static class WorkstationProfileWriter
         ArgumentException.ThrowIfNullOrWhiteSpace(server);
         ArgumentException.ThrowIfNullOrWhiteSpace(database);
 
-        return new WorkstationConfiguration
-        {
-            ConnectionString =
-                $"Server={server};Database={database};Trusted_Connection=True;TrustServerCertificate=True",
-            LaboratoryName = laboratoryName,
-            CurrencyCode = currencyCode,
-        };
+        return Profile(
+            server,
+            database,
+            laboratoryName,
+            currencyCode,
+            instance: null);
     }
 
     /// <summary>
@@ -101,12 +101,99 @@ public static class WorkstationProfileWriter
         ArgumentException.ThrowIfNullOrWhiteSpace(instance);
         ArgumentException.ThrowIfNullOrWhiteSpace(database);
 
+        return Profile(
+            server,
+            database,
+            laboratoryName,
+            currencyCode,
+            instance);
+    }
+
+    /// <summary>
+    /// The profile of a workstation, built from a server and an optional
+    /// named instance.
+    /// </summary>
+    /// <param name="server">The server the database is reached at.</param>
+    /// <param name="database">The name of the laboratory database.</param>
+    /// <param name="laboratoryName">The name of the laboratory, as it is printed.</param>
+    /// <param name="currencyCode">The ISO 4217 code of the currency the laboratory bills in.</param>
+    /// <param name="instance">The named instance, or nothing for the default instance.</param>
+    /// <returns>The configuration of the workstation.</returns>
+    /// <remarks>
+    /// <para>
+    /// The named instance is part of the <b>data source</b> of the connection
+    /// string, written as <c>server\instance</c>. There is no <c>Instance</c>
+    /// keyword in the connection string of SQL Server: the only spellings that
+    /// carry a named instance are the backslash in the data source and the
+    /// <c>Instance Name</c> keyword — and the keyword itself is not accepted
+    /// by <c>SqlConnectionStringBuilder</c> either. A profile that carried an
+    /// <c>Instance</c> keyword was a profile the application could not read:
+    /// every part of it that is read through the builder failed with "Keyword
+    /// not supported", so the name of the database, the name of the server and
+    /// the name of the instance all came back empty, and the profile was
+    /// refused as unreadable.
+    /// </para>
+    /// <para>
+    /// The instance is therefore written as part of the data source, which is
+    /// also the form the application reads it back from, and the form the
+    /// discovery of the laboratory server writes.
+    /// </para>
+    /// </remarks>
+    private static WorkstationConfiguration Profile(
+        string server,
+        string database,
+        string? laboratoryName,
+        string currencyCode,
+        string? instance)
+    {
+        var dataSource = DataSourceOf(server, instance);
+
         return new WorkstationConfiguration
         {
             ConnectionString =
-                $"Server={server};Instance={instance};Database={database};Trusted_Connection=True;TrustServerCertificate=True",
+                $"Server={dataSource};Database={database};Trusted_Connection=True;TrustServerCertificate=True",
             LaboratoryName = laboratoryName,
             CurrencyCode = currencyCode,
         };
+    }
+
+    /// <summary>
+    /// The data source that reaches a server, and a named instance of it.
+    /// </summary>
+    /// <param name="server">The server the database is reached at.</param>
+    /// <param name="instance">The named instance, or nothing for the default instance.</param>
+    /// <returns>The data source, as it is written into the connection string.</returns>
+    /// <remarks>
+    /// A server that already names an instance is left alone, so that a
+    /// profile that was written by an earlier version of the product is not
+    /// given a second instance, and so that a server an operator named by
+    /// hand is not rewritten behind the operator's back.
+    /// </remarks>
+    private static string DataSourceOf(string server, string? instance)
+    {
+        var trimmed = server.Trim();
+
+        if (string.IsNullOrWhiteSpace(instance))
+        {
+            return trimmed;
+        }
+
+        var named = instance.Trim();
+
+        if (trimmed.EndsWith("\\" + named, StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed;
+        }
+
+        // A server that names an instance of its own — another one, named by
+        // the operator or read from an existing profile — is left alone. A
+        // second instance appended to it would name an instance that does not
+        // exist.
+        if (trimmed.Contains('\\'))
+        {
+            return trimmed;
+        }
+
+        return trimmed + "\\" + named;
     }
 }

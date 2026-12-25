@@ -19,6 +19,17 @@ namespace RefLab.Infrastructure.Discovery;
 /// not know the address of the laboratory server — that is the whole point
 /// of the mechanism.
 /// </para>
+/// <para>
+/// <b>The discovery never throws.</b> A segment that cannot be reached, a
+/// socket that cannot be bound, an answer that is not an answer of the
+/// protocol — none of them stops the discovery: they are the ordinary
+/// condition of a workstation that carries a virtual adapter, a VPN, or a
+/// segment the laboratory does not use. The discovery answers with what it
+/// found, and the caller decides what to do about an empty answer. A
+/// discovery that raised an exception would take the whole application down
+/// with it, and the operator would read a stack trace instead of the
+/// instruction to name the laboratory server.
+/// </para>
 /// </remarks>
 public sealed class SqlBrowserClient : ISqlBrowserClient
 {
@@ -40,81 +51,98 @@ public sealed class SqlBrowserClient : ISqlBrowserClient
 
         var found = new List<DiscoveredInstance>();
 
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        Socket socket;
 
-        socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);
-
-        socket.Bind(new IPEndPoint(IPAddress.Any, 0));
-
-        var request = SqlBrowserProtocol.BroadcastRequest();
-
-        foreach (var address in addresses)
+        try
         {
-            if (!IPAddress.TryParse(address, out var target))
-            {
-                continue;
-            }
+            socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 
-            try
-            {
-                socket.SendTo(request, new IPEndPoint(target, port));
-            }
-            catch (SocketException exception)
-            {
-                // One unreachable address does not stop the discovery: the
-                // network of the laboratory may carry more than one segment.
-                throw new InvalidOperationException(
-                    "The discovery could not reach the address " + address + ": " + exception.Message,
-                    exception);
-            }
+            socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);
+
+            socket.Bind(new IPEndPoint(IPAddress.Any, 0));
+        }
+        catch (SocketException)
+        {
+            // The socket of the browser could not be opened. The discovery
+            // answers with nothing, and the caller reports that nothing
+            // answered on the network of the laboratory.
+            return Array.Empty<DiscoveredInstance>();
         }
 
-        var deadline = DateTime.UtcNow + timeout;
-
-        var buffer = new byte[BufferSize];
-
-        while (DateTime.UtcNow < deadline)
+        using (socket)
         {
-            var remaining = deadline - DateTime.UtcNow;
+            var request = SqlBrowserProtocol.BroadcastRequest();
 
-            if (remaining <= TimeSpan.Zero)
+            foreach (var address in addresses)
             {
-                break;
+                if (!IPAddress.TryParse(address, out var target))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    socket.SendTo(request, new IPEndPoint(target, port));
+                }
+                catch (SocketException)
+                {
+                    // One unreachable address does not stop the discovery:
+                    // the network of the laboratory may carry more than one
+                    // segment, and one of them may be a virtual adapter that
+                    // has no route. The remaining addresses are still asked.
+                    continue;
+                }
             }
 
-            socket.ReceiveTimeout = (int)Math.Max(1, remaining.TotalMilliseconds);
+            var deadline = DateTime.UtcNow + timeout;
 
-            EndPoint from = new IPEndPoint(IPAddress.Any, port);
+            var buffer = new byte[BufferSize];
 
-            int received;
-
-            try
+            while (DateTime.UtcNow < deadline)
             {
-                received = socket.ReceiveFrom(buffer, ref from);
-            }
-            catch (SocketException exception) when (exception.SocketErrorCode == SocketError.TimedOut)
-            {
-                break;
-            }
-            catch (SocketException exception)
-            {
-                throw new InvalidOperationException(
-                    "The discovery could not read the answer of the network: " + exception.Message,
-                    exception);
-            }
+                var remaining = deadline - DateTime.UtcNow;
 
-            var answer = new byte[received];
+                if (remaining <= TimeSpan.Zero)
+                {
+                    break;
+                }
 
-            Array.Copy(buffer, answer, received);
+                socket.ReceiveTimeout = (int)Math.Max(1, remaining.TotalMilliseconds);
 
-            try
-            {
-                found.AddRange(SqlBrowserProtocol.ParseResponse(answer));
-            }
-            catch (FormatException)
-            {
-                // An answer that is not an answer of the protocol is ignored:
-                // something else on the network answered on the port.
+                EndPoint from = new IPEndPoint(IPAddress.Any, port);
+
+                int received;
+
+                try
+                {
+                    received = socket.ReceiveFrom(buffer, ref from);
+                }
+                catch (SocketException exception) when (
+                    exception.SocketErrorCode == SocketError.TimedOut ||
+                    exception.SocketErrorCode == SocketError.WouldBlock)
+                {
+                    break;
+                }
+                catch (SocketException)
+                {
+                    // The socket failed while it waited for an answer. The
+                    // answers that were read before it failed are kept.
+                    break;
+                }
+
+                var answer = new byte[received];
+
+                Array.Copy(buffer, answer, received);
+
+                try
+                {
+                    found.AddRange(SqlBrowserProtocol.ParseResponse(answer));
+                }
+                catch (FormatException)
+                {
+                    // An answer that is not an answer of the protocol is ignored:
+                    // something else on the network answered on the port.
+                }
             }
         }
 

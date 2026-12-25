@@ -11,7 +11,7 @@
 |---|---|---|
 | Windows | 10 بناء 1809 فأحدث | `net8.0-windows10.0.17763.0` |
 | Visual Studio | 2022 (17.11+) مع عبء **.NET desktop development** | |
-| .NET SDK | 8.0.100 فأحدث | `global.json` يسمح بأي إصدار أحدث (`rollForward: latestMajor`) |
+| .NET SDK | 8.0.4xx | `global.json` يثبّت `8.0.428` بـ `rollForward: latestPatch` — أي إصدار 8.0.4xx يقبل، **ولا يقبل SDK 9 ولا 8.0.3xx**. إن فشل البناء بـ `A compatible .NET SDK was not found`، فالحل تثبيت SDK 8.0.4xx لا تعديل `global.json` |
 | SQL Server | 2019 فأحدث | مطلوب من Phase 4 |
 | `dotnet-ef` | 8.0.x | `dotnet tool install --global dotnet-ef --version 8.*` |
 | Python | 3.9+ | لأدوات `scripts/` — بلا اعتماديات خارجية |
@@ -54,14 +54,46 @@ $env:REFLAB_CONNECTION_STRING = "Server=.;Database=RefLabDb;Trusted_Connection=T
 dotnet run --project src/RefLab.Presentation -c Release
 ```
 
-**ترتيب قراءة سلسلة الاتصال** (في `CompositionRoot.ResolveConnectionString`):
+**ترتيب قراءة سلسلة الاتصال** (في `CompositionRoot.BuildHost`):
 
 1. المُعامل المُمرَّر إلى `BuildHost(connectionString)`
 2. المتغيّر البيئي `REFLAB_CONNECTION_STRING`
-3. الاحتياطي: `Server=(localdb)\mssqllocaldb;Database=RefLab;Trusted_Connection=True;TrustServerCertificate=True`
+3. ملف الإعداد `reflab.workstation.json` بجوار الملف التنفيذي
+4. **الاكتشاف**: متصفح SQL Server على الشبكة (UDP 1434)، وكتابة نتيجته في ملف الإعداد
+5. الفشل: نافذة `Msg.ConfigurationInvalid` + `Msg.LaboratoryServerNotFound`، وتوقّف برمز 2
 
-> ⚠ **سلسلة الاتصال لا تُشحن أبداً في حزمة تسليم.** حُددها على جهاز المالك.
+> ⚠ **لا احتياطي LocalDB** (كان في `f4daec94` ولم يعد؛ بقي في مصنع EF وقت التصميم فقط).
+> ⚠ **سلسلة الاتصال لا تُشحن في حزمة تسليم.** حُددها على جهاز المالك.
 
+### 3b. تجهيز بيئة الاختبار — الترتيب
+
+التطبيق **لا يُنشئ قاعدة البيانات ولا يُنشئ أي حساب**:
+
+```powershell
+# 0. سلسلة الاتصال — تُقرأ من المتغيّر البيئي أو من ملف الإعداد
+$env:REFLAB_CONNECTION_STRING = "Server=.;Database=RefLabDb;Trusted_Connection=True;TrustServerCertificate=True"
+
+# 1. إنشاء القاعدة + الترحيلات (ينشئ القاعدة إن لم تكن موجودة)
+dotnet ef database update --project src/RefLab.Infrastructure/RefLab.Infrastructure.csproj `
+                          --startup-project src/RefLab.Infrastructure/RefLab.Infrastructure.csproj
+
+# 2. الفهرس السريري
+dotnet run --project tools/RefLab.Provisioning -c Release -- --seed
+
+# 3. حساب المدير المحمي `developer` (تُطلب كلمة المرور لحظتها)
+dotnet run --project tools/RefLab.Provisioning -c Release -- --apply
+
+# 4. فحص الجاهزية — يجب أن يخرج بالرمز 0
+dotnet run --project tools/RefLab.Provisioning -c Release -- --verify
+
+# 5. التشغيل
+dotnet run --project src/RefLab.Presentation -c Release
+```
+
+> **كلمة المرور** (`PasswordPolicy`): ≥12 محرفاً، حرف واحد على الأقل، رقم واحد على الأقل.
+> **`developer` محمي** (`ProtectedAccountPolicy`): لا يُعدَّل من داخل التطبيق.
+> **لا شبكة فيها SQL Server؟** الاكتشاف يفشل بـ `Msg.LaboratoryServerNotFound` — سلوك صحيح لا عطل.
+> **`--migrate` على قاعدة غير موجودة يخرج بالرمز 3**: فحص الوصول يسبق أمر الترحيل.
 ## 4. الترحيلات (migrations)
 
 ```powershell
@@ -138,6 +170,7 @@ python tools/verify_manifest.py --root <extracted-root> --manifest <manifest.md>
 |---|---|---|
 | `RefLab.Presentation.Tests` | لا تعمل على Linux (مضيف WPF) | شغّلها على Windows |
 | `dotnet test` بـ SDK 9 | لا يشغّل مضيف `net8.0` | `DOTNET_ROLL_FORWARD=LatestMajor` |
+| البناء بـ SDK 9 فقط | `global.json` يثبّت 8.0.428 فيفشل قبل البناء | ثبّت SDK 8.0.4xx — `DOTNET_ROLL_FORWARD` لا يؤثر على اختيار SDK |
 | بناء `RefLab.Presentation` | ينجح على Linux | `EnableWindowsTargeting=true` مفعّل |
 | `dotnet ef` | يحتاج Windows للعمل الكامل | استخدم Windows للترحيلات |
 

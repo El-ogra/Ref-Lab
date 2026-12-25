@@ -70,7 +70,7 @@ Ref Lab/
 │   │   ├── DATA-MODEL.md         The 31 tables
 │   │   ├── features/             One file per functional area (14)
 │   │   └── generated/             Machine-generated indexes — never hand-edited
-│   ├── USE_CASE_INVENTORY.md    Generated from the source — 84 use cases
+│   ├── USE_CASE_INVENTORY.md    Generated from the source — 108 use cases
 │   ├── RL-P3-Completion-Report.md
 │   ├── RL-P4-Completion-Report.md
 │   ├── CLINICAL-DISCREPANCIES.md     The clinical discrepancies that are carried forward unresolved
@@ -87,13 +87,13 @@ Ref Lab/
     └── RefLab.Presentation.Tests/   View-model and navigation tests
 ```
 
-**Status:** 80 / 84 use cases implemented, 78 / 80 with a validator,
-84 / 84 covered by a test, 31 tables mapped, 0 build warnings.
+**Status:** 108 / 108 use cases implemented, 108 / 108 with a validator,
+103 / 108 covered by a test, 31 tables mapped, 0 build warnings.
 
-902 automated test cases pass on a non-Windows agent — 400 domain, 335 application,
-94 infrastructure and 73 integration. The 30 Presentation tests require the Windows
-desktop runtime and are **not** executed by that agent; they are listed in the test
-report rather than counted as passing.
+1470 automated test cases pass on a non-Windows agent — 528 domain, 522 application,
+257 infrastructure, 159 integration (3 skipped: SQL-Server-only cases) and 4 installer.
+The Presentation test project requires the Windows desktop runtime and is **not**
+executed by that agent; it is listed in the test report rather than counted as passing.
 
 > The earlier "74 / 74 … 741 tests" figures were measured at commit `f4daec94…`,
 > two commits back, and are kept here only as the history of the project. The

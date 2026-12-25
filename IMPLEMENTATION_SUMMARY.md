@@ -142,16 +142,17 @@ build report.
 | Gate | Result |
 |---|---|
 | Build | Succeeded — 0 warnings, 0 errors |
-| Domain tests | 400 passed, 0 failed |
-| Application tests | 335 passed, 0 failed |
-| Infrastructure tests | 94 passed, 0 failed |
-| Integration tests | 73 passed, 0 failed |
-| Presentation tests | **30 not executed** — the project targets the Windows desktop runtime, which this agent does not have |
-| Use-case inventory generator | Exit 0 — 84 use cases, 55 commands, 29 queries, 82 with a validator, 58 requiring a permission, 84 referenced by a test, 14 feature areas |
+| Domain tests | 528 passed, 0 failed |
+| Application tests | 522 passed, 0 failed |
+| Infrastructure tests | 257 passed, 0 failed |
+| Integration tests | 159 passed, 0 failed, 3 skipped (SQL-Server-only cases) |
+| Installer tests | 4 passed, 0 failed |
+| Presentation tests | **not executed** — the project targets the Windows desktop runtime, which this agent does not have |
+| Use-case inventory generator | Exit 0 — 108 use cases, 72 commands, 36 queries, 108 with a validator, 78 requiring a permission, 103 referenced by a test, 14 feature areas |
 | Knowledge-base build | Exit 0 |
 | Knowledge-base check | SUCCESS |
 
-**902 automated test cases pass.** The 30 presentation tests are **not** counted as passing.
+**1470 automated test cases pass.** The presentation tests are **not** counted as passing.
 
 **Of those 794, 33 are new in this phase** — 9 for the two password operations, 7 for the permission
 assignment, 5 for the age-scoped range selection and 12 for the catalogue seeder. A further **7 new**

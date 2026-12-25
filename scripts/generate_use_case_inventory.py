@@ -24,7 +24,7 @@ FEATURES = os.path.join(ROOT, "src", "RefLab.Application", "Features")
 VALIDATION = os.path.join(ROOT, "src", "RefLab.Application", "Validation")
 TESTS = os.path.join(ROOT, "tests", "RefLab.Application.Tests", "Features")
 
-EXPECTED_TOTAL = 80
+EXPECTED_TOTAL = 108
 
 # The legacy requirement each Ref Lab use case satisfies. Several legacy
 # requirements are split into more than one use case; the SMS and NATIGH.COM
