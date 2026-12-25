@@ -117,7 +117,9 @@ public sealed class ServerInstallationOrchestratorTests : IDisposable
 
         var failure = report.Failures.Single();
 
-        Assert.Equal(ServerInstallationSteps.OpenSqlPort, failure.Step);
+        // The network of the laboratory is required before anything is
+        // changed on the machine, so the run is refused at the first step.
+        Assert.Equal(ServerInstallationSteps.Prerequisites, failure.Step);
         Assert.Contains("network of the laboratory", failure.Detail, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -217,6 +219,76 @@ public sealed class ServerInstallationOrchestratorTests : IDisposable
     /// <summary>
     /// The world the role is exercised in.
     /// </summary>
+    /// <summary>
+    /// A laboratory that is not ready to sign in is a failure of the role.
+    /// </summary>
+    /// <remarks>
+    /// The role leaves the laboratory ready to sign in. A laboratory that is
+    /// not ready is a failure of the run, and the run says so instead of
+    /// reporting a success.
+    /// </remarks>
+    [Fact]
+    public async Task A_laboratory_that_is_not_ready_fails_the_role()
+    {
+        using var world = new World(_root);
+
+        world.Database.ReadinessReasons.Add("the laboratory holds no protected administrator account");
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, report.Describe());
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == ServerInstallationSteps.Finalise &&
+                    step.Outcome == ServerInstallationOutcome.Failed);
+    }
+
+    /// <summary>
+    /// A run that does not name the network of the laboratory changes
+    /// nothing at all.
+    /// </summary>
+    [Fact]
+    public async Task A_run_that_does_not_name_the_network_changes_nothing()
+    {
+        using var world = new World(_root, network: string.Empty);
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, report.Describe());
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == ServerInstallationSteps.Prerequisites &&
+                    step.Outcome == ServerInstallationOutcome.Failed);
+
+        Assert.DoesNotContain(
+            report.Steps,
+            step => step.Step == ServerInstallationSteps.InstallSqlServer &&
+                    step.Outcome == ServerInstallationOutcome.Completed);
+    }
+
+    /// <summary>
+    /// A run whose media of SQL Server Express is not there changes nothing
+    /// at all.
+    /// </summary>
+    [Fact]
+    public async Task A_run_without_the_media_of_the_engine_changes_nothing()
+    {
+        using var world = new World(_root);
+
+        File.Delete(Path.Combine(world.Media, "setup.exe"));
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, report.Describe());
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == ServerInstallationSteps.Prerequisites &&
+                    step.Outcome == ServerInstallationOutcome.Failed);
+    }
+
     private sealed class World : IDisposable
     {
         public World(string root, string network = "192.168.10.0/24")
@@ -390,6 +462,10 @@ public sealed class ServerInstallationOrchestratorTests : IDisposable
 
         public void SetServiceAccount(string serviceName, string account) => Account = account;
 
+        public bool RegistryRestored { get; set; }
+
+        public void RestoreLaboratoryRegistry(string instanceName, string serviceName) => RegistryRestored = true;
+
         public bool IsMixedAuthenticationMode(string instanceName) => Mixed;
 
         public void SetMixedAuthenticationMode(string instanceName) => Mixed = true;
@@ -462,13 +538,15 @@ public sealed class ServerInstallationOrchestratorTests : IDisposable
                 Action: OperatorProvisioningAction.Apply));
         }
 
+        public List<string> ReadinessReasons { get; } = new();
+
         public Task<LaboratoryReadiness> ReadinessAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new LaboratoryReadiness(
                 AppliedMigrations,
                 Array.Empty<string>(),
                 new CatalogueCounts(503, 1147, 70, 167, 650, 2, 0),
                 true,
-                Array.Empty<string>()));
+                ReadinessReasons));
 
         private ClinicalCatalogueSeedReport Report()
         {

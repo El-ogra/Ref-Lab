@@ -23,10 +23,11 @@ public interface INavigationService : INotifyPropertyChanged
     /// The refusal of the last navigation, in the language of the workstation.
     /// </summary>
     /// <remarks>
-    /// A navigation is refused when the signed-in operator holds none of the
-    /// permissions the screen requires. The refusal names the permission that
-    /// is missing, so that the operator knows what to ask for, and it is
-    /// <see langword="null"/> when the last navigation was not refused.
+    /// A navigation refusal is set when the signed-in operator lacks the
+    /// permissions required by the requested screen. The refusal is cleared
+    /// only after a navigation successfully locates and activates its view.
+    /// A permitted navigation that cannot locate a view does not clear an
+    /// earlier refusal.
     /// </remarks>
     string? LastRefusal { get; }
 

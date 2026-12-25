@@ -48,7 +48,9 @@ public static class PackageManifest
                 continue;
             }
 
-            var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // The digest and the path are separated by two spaces, and a
+            // path of the package may carry spaces of its own.
+            var parts = text.Split("  ", 2, StringSplitOptions.None);
 
             if (parts.Length < 2)
             {
@@ -103,6 +105,13 @@ public static class PackageManifest
         var entries = Read(manifestPath);
 
         var problems = new List<string>();
+
+        if (entries.Count == 0)
+        {
+            problems.Add("the manifest of the package names no file");
+
+            return new PackageManifestVerification(0, 1, 0, problems);
+        }
 
         var verified = 0;
         var missing = 0;

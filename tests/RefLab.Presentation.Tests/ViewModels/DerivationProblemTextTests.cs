@@ -32,8 +32,6 @@ public sealed class DerivationProblemTextTests
     [Fact]
     public void Every_reason_the_haematocrit_derivation_refuses_with_is_localised()
     {
-        TestDictionary.RegisterWithArabicOverlay();
-
         var reasons = new[]
         {
             HaematocritDerivationPolicy.NoProfileConfiguredReason,
@@ -49,12 +47,29 @@ public sealed class DerivationProblemTextTests
 
         Assert.All(reasons, reason =>
         {
-            var localised = DerivationProblemText.Localize(reason) ?? string.Empty;
+            // The reason of the domain is an English sentence, and the
+            // English dictionary carries the very same sentence for the
+            // message of that reason. The text of the reason is therefore the
+            // same in English, and the reason is read in the language of the
+            // workstation. The reason is mapped to a message, and not
+            // echoed, when the text it reads differs from the text of the
+            // same message in the other language: a reason that was not
+            // mapped reads the same in every language.
+            TestDictionary.Register();
 
-            Assert.NotEqual(reason, localised);
+            var english = DerivationProblemText.Localize(reason) ?? string.Empty;
+
+            TestDictionary.RegisterWithArabicOverlay();
+
+            var arabic = DerivationProblemText.Localize(reason) ?? string.Empty;
+
             Assert.False(
-                localised.StartsWith("Msg.", StringComparison.Ordinal),
-                "The reason was not resolved to a message: " + localised);
+                english.StartsWith("Msg.", StringComparison.Ordinal),
+                "The reason was not resolved to a message: " + english);
+            Assert.False(
+                arabic.StartsWith("Msg.", StringComparison.Ordinal),
+                "The reason was not resolved to a message: " + arabic);
+            Assert.NotEqual(english, arabic);
         });
     }
 

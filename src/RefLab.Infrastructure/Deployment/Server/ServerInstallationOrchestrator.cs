@@ -180,13 +180,32 @@ public sealed class ServerInstallationOrchestrator
                 + "Run the installer again from an elevated prompt.");
         }
 
-        if (!_instances.InstanceExists(_options.Instance) &&
-            string.IsNullOrWhiteSpace(_options.SqlSetupMediaPath))
+        if (!_instances.InstanceExists(_options.Instance))
+        {
+            var setup = SqlExpressSetup.SetupProgramOf(_options.SqlSetupMediaPath);
+
+            if (string.IsNullOrWhiteSpace(_options.SqlSetupMediaPath) || !File.Exists(setup))
+            {
+                throw new InvalidOperationException(
+                    "The media of SQL Server Express 2022 was not found at '" + setup + "', and the instance '" +
+                    _options.Instance + "' is not installed on this machine. The media is carried in the package of " +
+                    "the laboratory; unpack it and run the installer again.");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.LaboratoryNetwork))
         {
             throw new InvalidOperationException(
-                "The SQL Server Express media was not named, and the instance '" + _options.Instance +
-                "' is not installed on this machine. Unpack the media of SQL Server Express 2022 and run the "
-                + "installer again with the path of the media.");
+                "The network of the laboratory was not named, so the machine was not changed. The firewall rules " +
+                "of the laboratory server are scoped to that network alone, and the role opens no port to any " +
+                "other network. Run the installer again with the network of the laboratory.");
+        }
+
+        if (!System.Net.IPNetwork.TryParse(_options.LaboratoryNetwork, out _))
+        {
+            throw new InvalidOperationException(
+                "The network of the laboratory '" + _options.LaboratoryNetwork + "' is not a network the firewall " +
+                "understands. Name it as it is written in the laboratory, for example 192.168.10.0/24.");
         }
 
         return Completed(
@@ -219,11 +238,11 @@ public sealed class ServerInstallationOrchestrator
 
         var result = _commands.Run(setup, arguments, TimeSpan.FromHours(1));
 
-        if (!result.Succeeded)
+        if (!result.SucceededOrRebootRequired)
         {
             throw new InvalidOperationException(
                 "The unattended installation of SQL Server Express failed with the code " +
-                result.ExitCode + ": " + result.Output);
+                result.ExitCode + ": " + result.Output + SetupLog());
         }
 
         if (!_instances.InstanceExists(_options.Instance))
@@ -655,7 +674,61 @@ public sealed class ServerInstallationOrchestrator
             ? "The laboratory is ready."
             : "The laboratory is not ready: " + string.Join(" ", readiness.Reasons));
 
+        if (!readiness.IsReady)
+        {
+            // The result of the readiness check is reviewed: a laboratory
+            // that is not ready to sign in is a failure of the role, and the
+            // run says so instead of reporting a success.
+            return new ServerInstallationStepResult(
+                ServerInstallationSteps.Finalise,
+                ServerInstallationSteps.TitleOf(ServerInstallationSteps.Finalise),
+                ServerInstallationOutcome.Failed,
+                string.Join(" ", details));
+        }
+
         return Completed(ServerInstallationSteps.Finalise, string.Join(" ", details));
+    }
+
+    /// <summary>
+    /// The last lines of the log of the setup of the engine, when it wrote
+    /// one.
+    /// </summary>
+    /// <returns>
+    /// The log, or an empty string when there is none to read.
+    /// </returns>
+    private string SetupLog()
+    {
+        try
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "Microsoft SQL Server");
+
+            if (!Directory.Exists(root))
+            {
+                return string.Empty;
+            }
+
+            var log = Directory.EnumerateFiles(root, "Summary.txt", SearchOption.AllDirectories)
+                .OrderByDescending(path => path, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+
+            if (log is null)
+            {
+                return string.Empty;
+            }
+
+            return " The log of the setup is at '" + log + "': " +
+                   string.Join(" ", File.ReadAllLines(log).TakeLast(5));
+        }
+        catch (IOException)
+        {
+            return string.Empty;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
     }
 
     /// <summary>

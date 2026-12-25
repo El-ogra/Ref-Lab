@@ -1,3 +1,5 @@
+using RefLab.Infrastructure.Deployment.Server;
+
 namespace RefLab.Infrastructure.Deployment;
 
 /// <summary>
@@ -61,7 +63,8 @@ public sealed record UninstallationPlan(
     IReadOnlyList<string> KeptPaths,
     bool DatabaseRemoved,
     bool DatabaseKept,
-    string? Refusal);
+    string? Refusal,
+    IReadOnlyList<string>? MachineChanges = null);
 
 /// <summary>
 /// Removes the laboratory database.
@@ -167,11 +170,15 @@ public static class Uninstaller
     /// <returns>What the uninstaller did, and what it kept.</returns>
     public static UninstallationPlan Execute(
         UninstallerOptions options,
-        ILaboratoryDatabaseRemoval? database = null)
+        ILaboratoryDatabaseRemoval? database = null,
+        IFirewallService? firewall = null,
+        ISqlInstanceControl? instance = null)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         var decision = Decide(options);
+
+        var machineChanges = new List<string>();
 
         var removed = new List<string>(decision.KeptPaths.Count == 0 ? Array.Empty<string>() : Array.Empty<string>());
 
@@ -223,6 +230,31 @@ public static class Uninstaller
             }
         }
 
+        if (firewall is not null)
+        {
+            foreach (var rule in FirewallRulesOf())
+            {
+                if (firewall.RemoveRule(rule))
+                {
+                    machineChanges.Add("the firewall rule '" + rule + "' was removed");
+                }
+                else
+                {
+                    machineChanges.Add("the firewall rule '" + rule + "' was kept: it was not there");
+                }
+            }
+        }
+
+        if (instance is not null)
+        {
+            instance.RestoreLaboratoryRegistry(
+                ServerInstallationOptions.InstanceName,
+                "MSSQL$" + ServerInstallationOptions.InstanceName);
+
+            machineChanges.Add(
+                "the registry entries the laboratory wrote on this machine were restored");
+        }
+
         var kept = decision.KeptPaths.ToList();
 
         var databaseRemoved = false;
@@ -245,8 +277,22 @@ public static class Uninstaller
             }
         }
 
-        return new UninstallationPlan(removed, kept, databaseRemoved, !databaseRemoved, null);
+        return new UninstallationPlan(removed, kept, databaseRemoved, !databaseRemoved, null, machineChanges);
     }
+
+    /// <summary>
+    /// The firewall rules the server role of the laboratory opens.
+    /// </summary>
+    /// <returns>The names of the rules.</returns>
+    /// <remarks>
+    /// The names are built from the same constants the server role used, so
+    /// that the uninstaller removes the rules the role opened and no other.
+    /// </remarks>
+    private static IReadOnlyList<string> FirewallRulesOf() => new[]
+    {
+        WindowsFirewallService.RuleNameOf(ServerInstallationOptions.DefaultSqlPort, "TCP"),
+        WindowsFirewallService.RuleNameOf(ServerInstallationOptions.DefaultBrowserPort, "UDP"),
+    };
 
     /// <summary>
     /// The files of the installation, without the folders.

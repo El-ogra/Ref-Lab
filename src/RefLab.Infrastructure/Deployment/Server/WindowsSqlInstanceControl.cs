@@ -186,7 +186,9 @@ public sealed class WindowsSqlInstanceControl : ISqlInstanceControl
 
         var result = _commands.Run("sc", $@"start ""{serviceName}""", TimeSpan.FromMinutes(2));
 
-        if (!result.Succeeded)
+        // 1056 is the answer of the service control manager when the service
+        // is already running, which is the state a restart ends in.
+        if (!result.Succeeded && result.ExitCode != 1056)
         {
             throw new InvalidOperationException(
                 "The service '" + serviceName + "' could not be started: " + result.Output);
@@ -198,7 +200,18 @@ public sealed class WindowsSqlInstanceControl : ISqlInstanceControl
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
 
-        _commands.Run("sc", $@"stop ""{serviceName}""", TimeSpan.FromMinutes(5));
+        var stopped = _commands.Run("sc", $@"stop ""{serviceName}""", TimeSpan.FromMinutes(5));
+
+        // 1062 is the answer of the service control manager when the service
+        // was not running, which is a state a restart starts from. Every
+        // other answer means the service is still running with its old
+        // settings, and the settings the role has just written would never
+        // be read.
+        if (!stopped.Succeeded && stopped.ExitCode != 1062)
+        {
+            throw new InvalidOperationException(
+                "The service '" + serviceName + "' could not be stopped: " + stopped.Output);
+        }
 
         StartService(serviceName);
     }
@@ -268,6 +281,39 @@ public sealed class WindowsSqlInstanceControl : ISqlInstanceControl
             throw new InvalidOperationException(
                 "The authentication mode of the instance '" + instanceName +
                 "' could not be changed: " + result.Output);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RestoreLaboratoryRegistry(string instanceName, string serviceName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(instanceName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+
+        // The browser goes back to the start type it had before the
+        // laboratory was installed, the service of the instance goes back to
+        // the local system, and the authentication mode and the protocols of
+        // the instance are switched off. What the laboratory wrote on the
+        // machine is undone; what the engine itself wrote is left alone.
+        _commands.Run("sc", $@"config ""{BrowserServiceName}"" start= demand", TimeSpan.FromMinutes(1));
+
+        _commands.Run("sc", $@"config ""{serviceName}"" obj= ""LocalSystem""", TimeSpan.FromMinutes(1));
+
+        var key = InstanceKeyOf(instanceName);
+
+        if (key is null)
+        {
+            return;
+        }
+
+        _commands.Run("reg", $@"add ""{key}\MSSQLServer"" /v LoginMode /t REG_DWORD /d 1 /f", TimeSpan.FromMinutes(1));
+
+        foreach (var protocol in new[] { "Tcp", "NamedPipes" })
+        {
+            _commands.Run(
+                "reg",
+                $@"add ""{key}\MSSQLServer\SuperSocketNetLib\{protocol}"" /v Enabled /t REG_DWORD /d 0 /f",
+                TimeSpan.FromMinutes(1));
         }
     }
 

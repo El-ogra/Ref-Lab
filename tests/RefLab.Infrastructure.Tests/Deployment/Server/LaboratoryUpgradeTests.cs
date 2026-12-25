@@ -218,13 +218,107 @@ public sealed class LaboratoryUpgradeTests : IDisposable
     }
 
     /// <summary>The backup and the reconciliation reports of a scratch laboratory.</summary>
+    /// <summary>
+    /// A reconciliation folder that is not there stops the upgrade.
+    /// </summary>
+    /// <remarks>
+    /// The reports are the gate of the upgrade: they are run before the
+    /// migrations that create the unique indexes. A gate that is not there
+    /// gates nothing, so the upgrade is stopped before the laboratory is
+    /// changed.
+    /// </remarks>
+    [Fact]
+    public async Task A_reconciliation_folder_that_does_not_exist_stops_the_upgrade()
+    {
+        var world = new World(_root);
+
+        world.Installed();
+
+        world.Maintenance.FolderExists = false;
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, Describe(report));
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == LaboratoryUpgradeSteps.Reconciliation &&
+                    step.Outcome == ServerInstallationOutcome.Failed);
+
+        Assert.Empty(world.Database.AppliedMigrations);
+    }
+
+    /// <summary>
+    /// A reconciliation report that is missing stops the upgrade.
+    /// </summary>
+    [Fact]
+    public async Task A_reconciliation_report_that_is_missing_stops_the_upgrade()
+    {
+        var world = new World(_root);
+
+        world.Installed();
+
+        world.Maintenance.Findings.Clear();
+        world.Maintenance.Findings.Add(new ReconciliationFinding("R01", 0, "no duplicate"));
+        world.Maintenance.Findings.Add(new ReconciliationFinding("R02", 0, "no duplicate"));
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, Describe(report));
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == LaboratoryUpgradeSteps.Reconciliation &&
+                    step.Outcome == ServerInstallationOutcome.Failed &&
+                    step.Detail.Contains("R03", StringComparison.Ordinal));
+
+        Assert.Empty(world.Database.AppliedMigrations);
+    }
+
+    /// <summary>
+    /// A laboratory that is not ready after the upgrade fails the upgrade.
+    /// </summary>
+    [Fact]
+    public async Task A_laboratory_that_is_not_ready_fails_the_upgrade()
+    {
+        var world = new World(_root);
+
+        world.Installed();
+
+        world.Database.ReadinessReasons.Add("the laboratory holds no protected administrator account");
+
+        var report = await world.RunAsync();
+
+        Assert.False(report.IsSuccessful, Describe(report));
+
+        Assert.Contains(
+            report.Steps,
+            step => step.Step == LaboratoryUpgradeSteps.Report &&
+                    step.Outcome == ServerInstallationOutcome.Failed);
+    }
+
+    /// <summary>
+    /// What the upgrade did, in one line.
+    /// </summary>
+    /// <param name="report">The report of the upgrade.</param>
+    /// <returns>The text of every step of the upgrade.</returns>
+    private static string Describe(LaboratoryUpgradeReport report) =>
+        string.Join("; ", report.Steps.Select(step => step.Step + ": " + step.Detail));
+
     private sealed class FakeMaintenance : ILaboratoryMaintenance
     {
         public List<string> Backups { get; } = new();
 
         public List<string> Verifications { get; } = new();
 
-        public List<ReconciliationFinding> Findings { get; } = new();
+        public List<ReconciliationFinding> Findings { get; } = new()
+        {
+            new ReconciliationFinding("R01", 0, "the laboratory holds no duplicate of this kind"),
+            new ReconciliationFinding("R02", 0, "the laboratory holds no duplicate of this kind"),
+            new ReconciliationFinding("R03", 0, "the laboratory holds no duplicate of this kind"),
+            new ReconciliationFinding("R04", 0, "the laboratory holds no duplicate of this kind"),
+            new ReconciliationFinding("R05", 0, "the laboratory holds no duplicate of this kind"),
+        };
 
         public bool BackupSucceeds { get; set; } = true;
 
@@ -253,7 +347,18 @@ public sealed class LaboratoryUpgradeTests : IDisposable
             return VerificationSucceeds;
         }
 
-        public IReadOnlyList<ReconciliationFinding> RunReconciliationReports(string folder) => Findings;
+        public bool FolderExists { get; set; } = true;
+
+        public IReadOnlyList<ReconciliationFinding> RunReconciliationReports(string folder)
+        {
+            if (!FolderExists)
+            {
+                throw new InvalidOperationException(
+                    "The folder of the reconciliation reports '" + folder + "' does not exist.");
+            }
+
+            return Findings;
+        }
     }
 
     /// <summary>The laboratory database of a scratch installation.</summary>
@@ -322,12 +427,14 @@ public sealed class LaboratoryUpgradeTests : IDisposable
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new OperatorProvisioningReport(true, "developer", Array.Empty<OperatorProvisioningEntry>()));
 
+        public List<string> ReadinessReasons { get; } = new();
+
         public Task<LaboratoryReadiness> ReadinessAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new LaboratoryReadiness(
                 AppliedMigrations,
                 Pending,
                 new CatalogueCounts(TestsHeld, 1147, 70, 167, 650, 2, 0),
                 true,
-                Array.Empty<string>()));
+                ReadinessReasons));
     }
 }

@@ -29,12 +29,16 @@ internal static class ScreenRegistrationGuard
     /// Refuses to complete the registration when a screen view does not
     /// receive its view model.
     /// </summary>
+    /// <param name="screens">
+    /// The screens to check. The registry of the application is used when it
+    /// is not given.
+    /// </param>
     /// <exception cref="InvalidOperationException">
     /// A registered screen view has no constructor that takes its view model.
     /// </exception>
-    public static void EnsureScreenViewsReceiveTheirViewModels()
+    public static void EnsureScreenViewsReceiveTheirViewModels(IReadOnlyDictionary<string, Type>? screens = null)
     {
-        foreach (var (key, viewType) in ScreenRegistry.ViewTypes)
+        foreach (var (key, viewType) in screens ?? ScreenRegistry.ViewTypes)
         {
             var expectedName = (viewType.Name.EndsWith("View", StringComparison.Ordinal) ? viewType.Name.Substring(0, viewType.Name.Length - 4) : viewType.Name) + "ViewModel";
 

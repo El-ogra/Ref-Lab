@@ -58,7 +58,16 @@ public sealed class WindowsFirewallService : IFirewallService
 
         if (RuleExists(ruleName))
         {
-            return false;
+            if (RuleMatches(ruleName, protocol, localPort, remoteNetwork))
+            {
+                return false;
+            }
+
+            // The rule is there, and it is not the rule of the laboratory: it
+            // is removed and written again, so that the port of the
+            // laboratory is never left open to a network the laboratory did
+            // not name.
+            RemoveRule(ruleName);
         }
 
         var result = _commands.Run(
@@ -79,6 +88,62 @@ public sealed class WindowsFirewallService : IFirewallService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether the rule of the machine is the rule the laboratory needs.
+    /// </summary>
+    /// <param name="ruleName">The name of the rule.</param>
+    /// <param name="protocol">The protocol the rule has to open.</param>
+    /// <param name="localPort">The port the rule has to open.</param>
+    /// <param name="remoteNetwork">The network the rule has to be scoped to.</param>
+    /// <returns><see langword="true"/> when the rule is the rule of the laboratory.</returns>
+    /// <remarks>
+    /// A rule that carries the name of the laboratory but opens the port to
+    /// every network is not the rule of the laboratory, and the machine is
+    /// not left with it.
+    /// </remarks>
+    private bool RuleMatches(string ruleName, string protocol, int localPort, string remoteNetwork)
+    {
+        var result = _commands.Run(
+            "netsh",
+            $"advfirewall firewall show rule name=\"{ruleName}\" verbose",
+            TimeSpan.FromMinutes(1));
+
+        if (!result.Succeeded)
+        {
+            return false;
+        }
+
+        var output = result.StandardOutput;
+
+        return string.Equals(ValueOf(output, "Protocol:"), protocol, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(ValueOf(output, "LocalPort:"), localPort.ToString(), StringComparison.OrdinalIgnoreCase) &&
+               (ValueOf(output, "RemoteIP:") ?? string.Empty)
+                   .Contains(remoteNetwork, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The value of a line of the report of the firewall.
+    /// </summary>
+    /// <param name="output">What the firewall wrote.</param>
+    /// <param name="label">The label of the value.</param>
+    /// <returns>The value, or <see langword="null"/> when the firewall did not write it.</returns>
+    private static string? ValueOf(string output, string label)
+    {
+        foreach (var line in output.Split('\n'))
+        {
+            var trimmed = line.Trim();
+
+            if (!trimmed.StartsWith(label, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            return trimmed[label.Length..].Trim();
+        }
+
+        return null;
     }
 
     /// <inheritdoc />

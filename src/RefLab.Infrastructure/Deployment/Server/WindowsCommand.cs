@@ -12,6 +12,17 @@ public sealed record WindowsCommandResult(int ExitCode, string StandardOutput, s
     public bool Succeeded => ExitCode == 0;
 
     /// <summary>
+    /// Whether the command succeeded, or asked for the machine to be
+    /// restarted.
+    /// </summary>
+    /// <remarks>
+    /// The setup of SQL Server Express answers 3010 when it carried the
+    /// installation out and the machine has to be restarted. The installation
+    /// is then carried out, and the role must not report it as a failure.
+    /// </remarks>
+    public bool SucceededOrRebootRequired => ExitCode is 0 or 3010;
+
+    /// <summary>
     /// The two outputs together, for a message that quotes what the command
     /// said.
     /// </summary>

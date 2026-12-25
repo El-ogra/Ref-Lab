@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      The test project of the installer of the laboratory.
+
+      The installer is a console program of .NET 8 and it has no platform of
+      its own, so its tests run on the build agent and on the machine of the
+      owner alike. The tests run the installer against a scratch folder and
+      read what it wrote.
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RefLab.Installer.Tests</RootNamespace>
+    <AssemblyName>RefLab.Installer.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector" Version="6.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- xunit v2 does not contribute implicit usings; declare the namespace once here. -->
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\RefLab.Installer\RefLab.Installer.csproj" />
+  </ItemGroup>
+
+</Project>

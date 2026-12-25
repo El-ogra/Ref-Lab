@@ -25,6 +25,14 @@ public interface ISqlInstanceControl
     bool InstanceExists(string instanceName);
 
     /// <summary>
+    /// Puts the registry of the machine back the way the laboratory found
+    /// it.
+    /// </summary>
+    /// <param name="instanceName">The name of the instance.</param>
+    /// <param name="serviceName">The name of the Windows service of the instance.</param>
+    void RestoreLaboratoryRegistry(string instanceName, string serviceName);
+
+    /// <summary>
     /// The name of the Windows service of the instance.
     /// </summary>
     /// <param name="instanceName">The name of the instance.</param>

@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Provisioning", "tool
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Installer", "tools\RefLab.Installer\RefLab.Installer.csproj", "{DE1D0B4C-F4BD-4BBE-A2DA-7F01FB0E01A0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RefLab.Installer.Tests", "tests\RefLab.Installer.Tests\RefLab.Installer.Tests.csproj", "{53273AEB-D083-4A71-9337-D3D4B8C94AAF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -173,6 +175,18 @@ Global
 		{DE1D0B4C-F4BD-4BBE-A2DA-7F01FB0E01A0}.Release|x64.Build.0 = Release|Any CPU
 		{DE1D0B4C-F4BD-4BBE-A2DA-7F01FB0E01A0}.Release|x86.ActiveCfg = Release|Any CPU
 		{DE1D0B4C-F4BD-4BBE-A2DA-7F01FB0E01A0}.Release|x86.Build.0 = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|x64.Build.0 = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Debug|x86.Build.0 = Debug|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|x64.ActiveCfg = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|x64.Build.0 = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|x86.ActiveCfg = Release|Any CPU
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -189,6 +203,7 @@ Global
 		{F37A1432-C22C-4DDA-B627-D8C8C8AEA31A} = {9C1D5E80-7A43-4B2C-8E6D-3A9F7C5B2E02}
 		{49E9E44A-16E8-4ABE-A830-AC162A671641} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{DE1D0B4C-F4BD-4BBE-A2DA-7F01FB0E01A0} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{53273AEB-D083-4A71-9337-D3D4B8C94AAF} = {9C1D5E80-7A43-4B2C-8E6D-3A9F7C5B2E02}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6F3C1A20-9E4D-4C11-B7A2-1D9F5E3C8A01}

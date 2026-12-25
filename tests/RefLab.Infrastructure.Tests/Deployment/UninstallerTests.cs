@@ -1,4 +1,5 @@
 using RefLab.Infrastructure.Deployment;
+using RefLab.Infrastructure.Deployment.Server;
 
 namespace RefLab.Infrastructure.Tests.Deployment;
 
@@ -125,6 +126,43 @@ public sealed class UninstallerTests
     }
 
     /// <summary>
+    /// The firewall rules the laboratory server opened are removed.
+    /// </summary>
+    [Fact]
+    public void The_firewall_rules_of_the_laboratory_server_are_removed()
+    {
+        var firewall = new RecordingFirewall();
+
+        var plan = Uninstaller.Execute(
+            new UninstallerOptions { DatabaseName = "RefLabDb" },
+            firewall: firewall);
+
+        Assert.Contains(firewall.Removed, rule => rule.Contains("1433", StringComparison.Ordinal));
+        Assert.Contains(firewall.Removed, rule => rule.Contains("1434", StringComparison.Ordinal));
+
+        Assert.NotNull(plan.MachineChanges);
+        Assert.Contains(plan.MachineChanges!, change => change.Contains("firewall rule", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The registry entries the laboratory wrote are restored.
+    /// </summary>
+    [Fact]
+    public void The_registry_entries_of_the_laboratory_are_restored()
+    {
+        var instance = new RecordingInstanceControl();
+
+        var plan = Uninstaller.Execute(
+            new UninstallerOptions { DatabaseName = "RefLabDb" },
+            instance: instance);
+
+        Assert.True(instance.Restored);
+
+        Assert.NotNull(plan.MachineChanges);
+        Assert.Contains(plan.MachineChanges!, change => change.Contains("registry", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// A removal that records what it was asked to drop.
     /// </summary>
     private sealed class RecordingRemoval : ILaboratoryDatabaseRemoval
@@ -132,5 +170,72 @@ public sealed class UninstallerTests
         public List<string> Dropped { get; } = new();
 
         public void DropDatabase(string database) => Dropped.Add(database);
+    }
+
+    /// <summary>
+    /// A firewall that records the rules it was asked to remove.
+    /// </summary>
+    private sealed class RecordingFirewall : IFirewallService
+    {
+        public List<string> Removed { get; } = new();
+
+        public bool RuleExists(string ruleName) => true;
+
+        public bool EnsureInboundRule(string ruleName, string protocol, int localPort, string remoteNetwork) => false;
+
+        public bool RemoveRule(string ruleName)
+        {
+            Removed.Add(ruleName);
+
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// An instance that records that its registry was restored.
+    /// </summary>
+    private sealed class RecordingInstanceControl : ISqlInstanceControl
+    {
+        public bool Restored { get; set; }
+
+        public bool InstanceExists(string instanceName) => true;
+
+        public string? ServiceNameOf(string instanceName) => "MSSQL$" + instanceName;
+
+        public string? ServiceAccountOf(string instanceName) => "LocalSystem";
+
+        public void RestoreLaboratoryRegistry(string instanceName, string serviceName) => Restored = true;
+
+        public bool IsProtocolEnabled(string instanceName, string protocol) => true;
+
+        public void EnableProtocol(string instanceName, string protocol)
+        {
+        }
+
+        public bool IsServiceAutomatic(string serviceName) => true;
+
+        public void SetServiceAutomatic(string serviceName)
+        {
+        }
+
+        public bool IsServiceRunning(string serviceName) => true;
+
+        public void StartService(string serviceName)
+        {
+        }
+
+        public void RestartService(string serviceName)
+        {
+        }
+
+        public void SetServiceAccount(string serviceName, string account)
+        {
+        }
+
+        public bool IsMixedAuthenticationMode(string instanceName) => true;
+
+        public void SetMixedAuthenticationMode(string instanceName)
+        {
+        }
     }
 }

@@ -24,16 +24,24 @@ namespace RefLab.Infrastructure.Deployment.Server;
 public sealed class SqlLaboratoryMaintenance : ILaboratoryMaintenance
 {
     private readonly string _administrationConnectionString;
+    private readonly string _laboratoryConnectionString;
 
     /// <summary>Initialises a new maintenance.</summary>
     /// <param name="administrationConnectionString">
     /// The connection string of the <c>master</c> database of the instance.
     /// </param>
-    public SqlLaboratoryMaintenance(string administrationConnectionString)
+    /// <param name="laboratoryConnectionString">
+    /// The connection string of the laboratory database. The reconciliation
+    /// reports read the tables of the laboratory, so they are run against the
+    /// laboratory and not against <c>master</c>.
+    /// </param>
+    public SqlLaboratoryMaintenance(string administrationConnectionString, string laboratoryConnectionString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(administrationConnectionString);
+        ArgumentException.ThrowIfNullOrWhiteSpace(laboratoryConnectionString);
 
         _administrationConnectionString = administrationConnectionString;
+        _laboratoryConnectionString = laboratoryConnectionString;
     }
 
     /// <inheritdoc />
@@ -84,9 +92,20 @@ public sealed class SqlLaboratoryMaintenance : ILaboratoryMaintenance
     /// <inheritdoc />
     public IReadOnlyList<ReconciliationFinding> RunReconciliationReports(string folder)
     {
-        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        if (string.IsNullOrWhiteSpace(folder))
         {
-            return Array.Empty<ReconciliationFinding>();
+            throw new InvalidOperationException(
+                "The folder of the reconciliation reports was not named, so the laboratory was not changed. "
+                + "The reports are the gate of the upgrade: they are run before the migrations that create the "
+                + "unique indexes.");
+        }
+
+        if (!Directory.Exists(folder))
+        {
+            throw new InvalidOperationException(
+                "The folder of the reconciliation reports '" + folder + "' does not exist, so the laboratory was "
+                + "not changed. The reports are the gate of the upgrade: they are run before the migrations that "
+                + "create the unique indexes.");
         }
 
         var findings = new List<ReconciliationFinding>();
@@ -96,7 +115,12 @@ public sealed class SqlLaboratoryMaintenance : ILaboratoryMaintenance
         {
             var name = Path.GetFileNameWithoutExtension(file);
 
-            using var connection = new SqlConnection(_administrationConnectionString);
+            // The key of the report is the part of its name before the first
+            // underscore: the gate compares the reports that were run with
+            // the reports the laboratory carries.
+            var key = name.Split('_')[0];
+
+            using var connection = new SqlConnection(_laboratoryConnectionString);
 
             connection.Open();
 
@@ -115,7 +139,7 @@ public sealed class SqlLaboratoryMaintenance : ILaboratoryMaintenance
             }
 
             findings.Add(new ReconciliationFinding(
-                name,
+                key,
                 rows,
                 rows == 0
                     ? "the laboratory holds no duplicate of this kind"

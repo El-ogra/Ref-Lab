@@ -24,6 +24,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      The guard of the screen registration is internal, and the presentation
+      test project proves that it accepts every registered screen and that it
+      refuses a screen that cannot receive its view model.
+    -->
+    <InternalsVisibleTo Include="RefLab.Presentation.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\RefLab.Application\RefLab.Application.csproj" />
     <ProjectReference Include="..\RefLab.Domain\RefLab.Domain.csproj" />
     <ProjectReference Include="..\RefLab.Infrastructure\RefLab.Infrastructure.csproj" />

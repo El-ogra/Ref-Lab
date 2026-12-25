@@ -68,15 +68,6 @@ public static class Program
 
         try
         {
-            // The package of the laboratory is verified before anything is
-            // written to the machine: a package whose files were altered is
-            // not the package that was built, and the operator has to know
-            // that before the installer touches the machine.
-            if (!VerifyPackage(installDirectory, log))
-            {
-                return 5;
-            }
-
             if (options.Uninstall)
             {
                 return RunUninstaller(options, installDirectory, log);
@@ -87,7 +78,21 @@ public static class Program
                 return RunUpgrade(options, installDirectory, log);
             }
 
-            var role = options.Role ?? AskForRole(options.Interactive);
+            // The package of the laboratory is verified before anything is
+            // written to the machine: a package whose files were altered is
+            // not the package that was built, and the operator has to know
+            // that before the installer touches the machine. The uninstaller
+            // and the upgrade install nothing, and the installed folder
+            // carries no manifest, so they are not behind this gate.
+            if (!VerifyPackage(installDirectory, log, options.AllowUnpackaged))
+            {
+                return 5;
+            }
+
+            // The role is asked once and then remembered: the installation
+            // record beside the application carries it, and a run that does
+            // not name a role takes the saved one.
+            var role = options.Role ?? ReadSavedRole(installDirectory) ?? AskForRole(options.Interactive);
 
             log.Step("role", "the machine is the " + InstallationRoleParser.Describe(role));
 
@@ -122,7 +127,7 @@ public static class Program
             DatabaseName = options.DatabaseName ?? WorkstationConfiguration.DefaultLaboratoryDatabase,
             LaboratoryNetwork = options.Network ?? string.Empty,
             ServerAddress = options.ServerAddress ?? string.Empty,
-            SqlSetupMediaPath = options.SqlMediaPath ?? string.Empty,
+            SqlSetupMediaPath = options.SqlMediaPath ?? SqlMediaPathOf(installDirectory),
             InstallDirectory = installDirectory,
             LogFolder = options.LogFolder ?? Path.Combine(installDirectory, "logs"),
             ReportFolder = options.ReportFolder ?? Path.Combine(installDirectory, "deployment"),
@@ -329,18 +334,51 @@ public static class Program
 
 
     /// <summary>
-    /// Verifies the package of the laboratory, when it carries a manifest.
+    /// Verifies the package of the laboratory.
     /// </summary>
-    private static bool VerifyPackage(string installDirectory, InstallationLog log)
+    /// <param name="installDirectory">The folder the installer runs from.</param>
+    /// <param name="log">The log of the installation.</param>
+    /// <param name="allowUnpackaged">
+    /// Whether the operator said that this folder is not a built package.
+    /// </param>
+    /// <returns>Whether the package is the package that was built.</returns>
+    /// <remarks>
+    /// A package without a manifest cannot be verified, and a package that
+    /// cannot be verified is not installed: the run is refused. The operator
+    /// who runs the installer from a folder that was never packaged has to
+    /// say so, and the run says in the log that the verification was
+    /// skipped.
+    /// </remarks>
+    private static bool VerifyPackage(string installDirectory, InstallationLog log, bool allowUnpackaged)
     {
-        var manifestPath = Path.Combine(installDirectory, PackageManifest.FileName);
+        var manifestPath = PackageManifestPathOf(installDirectory);
 
-        if (!File.Exists(manifestPath))
+        if (manifestPath is null)
         {
-            return true;
+            if (allowUnpackaged)
+            {
+                log.Step("package", "the verification of the package was skipped by the operator");
+
+                return true;
+            }
+
+            log.Failure("package", "the package of the laboratory carries no manifest");
+
+            Console.Error.WriteLine(
+                "The package of the laboratory carries no manifest ('" + PackageManifest.FileName +
+                "'), so it cannot be verified. The installer is run from the folder of a package that was built " +
+                "by scripts/build_offline_package.ps1, or the operator says that this folder is not a package " +
+                "with --allow-unpackaged.");
+
+            return false;
         }
 
-        var verification = PackageManifest.Verify(installDirectory, manifestPath);
+        // The manifest names the files of the package by their path from the
+        // root of the package, and the root of the package is the folder the
+        // manifest lies in.
+        var packageRoot = Path.GetDirectoryName(manifestPath) ?? installDirectory;
+
+        var verification = PackageManifest.Verify(packageRoot, manifestPath);
 
         if (verification.IsIntact)
         {
@@ -357,6 +395,100 @@ public static class Program
         log.Failure("package", "the package of the laboratory is not intact");
 
         return false;
+    }
+
+    /// <summary>
+    /// The manifest of the package, when the package carries one.
+    /// </summary>
+    /// <param name="installDirectory">The folder the installer runs from.</param>
+    /// <returns>The path of the manifest, or <see langword="null"/> when there is none.</returns>
+    /// <remarks>
+    /// The manifest of the package lies at its root, and the application of
+    /// the package lives in a folder of it, so the manifest is looked for
+    /// beside the installer and in the folder above it.
+    /// </remarks>
+    private static string? PackageManifestPathOf(string installDirectory)
+    {
+        var beside = Path.Combine(installDirectory, PackageManifest.FileName);
+
+        if (File.Exists(beside))
+        {
+            return beside;
+        }
+
+        var root = Path.GetDirectoryName(installDirectory);
+
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return null;
+        }
+
+        var above = Path.Combine(root, PackageManifest.FileName);
+
+        return File.Exists(above) ? above : null;
+    }
+
+    /// <summary>
+    /// The role the machine was given before.
+    /// </summary>
+    /// <param name="installDirectory">The folder the application was installed into.</param>
+    /// <returns>The saved role, or <see langword="null"/> when there is none.</returns>
+    /// <remarks>
+    /// The installation record beside the application carries the role of the
+    /// machine. A run that does not name a role takes the saved one, and the
+    /// role can still be changed by naming the other one.
+    /// </remarks>
+    private static InstallationRole? ReadSavedRole(string installDirectory)
+    {
+        var record = InstallationRecordStore.Read(InstallationRecordStore.PathOf(installDirectory));
+
+        return record?.Role;
+    }
+
+    /// <summary>
+    /// The media of SQL Server Express that the package of the laboratory
+    /// carries.
+    /// </summary>
+    /// <param name="installDirectory">The folder the installer runs from.</param>
+    /// <returns>The folder of the media, or an empty string when there is none.</returns>
+    private static string SqlMediaPathOf(string installDirectory)
+    {
+        foreach (var candidate in new[]
+                 {
+                     Path.Combine(Path.GetDirectoryName(installDirectory) ?? string.Empty, "sqlserver-express-2022"),
+                     Path.Combine(installDirectory, "sqlserver-express-2022"),
+                 })
+        {
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// The folder the reconciliation reports of the laboratory live in.
+    /// </summary>
+    /// <param name="folder">The folder the operator named.</param>
+    /// <param name="installDirectory">The folder the application was installed into.</param>
+    /// <returns>The folder of the reports.</returns>
+    /// <remarks>
+    /// A folder that was not named is the one beside the application, and a
+    /// folder that was named relatively is resolved against the application
+    /// and not against the folder the run happens to start in.
+    /// </remarks>
+    private static string ReconciliationFolderOf(string? folder, string installDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return Path.Combine(installDirectory, "reconciliation");
+        }
+
+        return Path.IsPathRooted(folder)
+            ? folder
+            : Path.GetFullPath(folder, installDirectory);
     }
 
     /// <summary>
@@ -389,7 +521,11 @@ public static class Program
             removal = new SqlLaboratoryDatabaseRemoval(serverOptions.AdministrationConnectionString);
         }
 
-        var plan = Uninstaller.Execute(uninstallerOptions, removal);
+        var plan = Uninstaller.Execute(
+            uninstallerOptions,
+            removal,
+            new WindowsFirewallService(new WindowsCommandRunner()),
+            new WindowsSqlInstanceControl(new WindowsCommandRunner()));
 
         log.Step("uninstall", plan.RemovedFiles.Count + " file(s) were removed");
 
@@ -405,6 +541,11 @@ public static class Program
         foreach (var kept in plan.KeptPaths)
         {
             Console.WriteLine("  kept    : " + kept);
+        }
+
+        foreach (var change in plan.MachineChanges ?? Array.Empty<string>())
+        {
+            Console.WriteLine("  machine : " + change);
         }
 
         Console.WriteLine();
@@ -429,7 +570,7 @@ public static class Program
             InstallDirectory = installDirectory,
             DatabaseName = options.DatabaseName ?? WorkstationConfiguration.DefaultLaboratoryDatabase,
             BackupFolder = options.BackupFolder ?? string.Empty,
-            ReconciliationFolder = options.ReconciliationFolder ?? string.Empty,
+            ReconciliationFolder = ReconciliationFolderOf(options.ReconciliationFolder, installDirectory),
             ReportFolder = options.ReportFolder ?? Path.Combine(installDirectory, "deployment"),
         };
 
@@ -446,7 +587,9 @@ public static class Program
         var orchestrator = new LaboratoryUpgradeOrchestrator(
             upgradeOptions,
             database,
-            new SqlLaboratoryMaintenance(serverOptions.AdministrationConnectionString),
+            new SqlLaboratoryMaintenance(
+                serverOptions.AdministrationConnectionString,
+                serverOptions.LaboratoryConnectionString(".")),
             log);
 
         var report = orchestrator.RunAsync().GetAwaiter().GetResult();
@@ -494,6 +637,7 @@ public static class Program
         Console.WriteLine("Ref Lab — the installer of the laboratory");
         Console.WriteLine();
         Console.WriteLine("  --role <server|client>      the role of this machine; asked for when it is not given");
+        Console.WriteLine("  --allow-unpackaged          this folder is not a built package; the manifest is not verified");
         Console.WriteLine("  --server <address>           the server the laboratory database is reached at");
         Console.WriteLine("  --database <name>            the name of the laboratory database");
         Console.WriteLine("  --laboratory <name>          the name of the laboratory, as it is printed");
@@ -558,6 +702,8 @@ public static class Program
 
         public bool RemoveSharedRuntime { get; init; }
 
+        public bool AllowUnpackaged { get; init; }
+
         public bool Uninstall { get; init; }
 
         public bool Upgrade { get; init; }
@@ -597,6 +743,7 @@ public static class Program
             var removeSharedRuntime = false;
             var uninstall = false;
             var upgrade = false;
+            var allowUnpackaged = false;
             var discoveryTimeout = TimeSpan.FromSeconds(3);
             string? installDirectory = null;
             string? logPath = null;
@@ -758,6 +905,10 @@ public static class Program
                         upgrade = true;
                         break;
 
+                    case "--allow-unpackaged":
+                        allowUnpackaged = true;
+                        break;
+
                     case "--non-interactive":
                         interactive = false;
                         break;
@@ -790,6 +941,7 @@ public static class Program
                 RemoveConfiguration = removeConfiguration,
                 RemoveLog = removeLog,
                 RemoveSharedRuntime = removeSharedRuntime,
+                AllowUnpackaged = allowUnpackaged,
                 Uninstall = uninstall,
                 Upgrade = upgrade,
                 DiscoveryTimeout = discoveryTimeout,

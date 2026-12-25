@@ -301,11 +301,18 @@ public sealed class LaboratoryUpgradeOrchestrator
     {
         var findings = _maintenance.RunReconciliationReports(_options.ReconciliationFolder);
 
-        if (findings.Count == 0)
+        var run = findings.Select(finding => finding.Report).ToArray();
+
+        var missing = ReconciliationReports.Expected
+            .Where(expected => !run.Contains(expected, StringComparer.Ordinal))
+            .ToArray();
+
+        if (missing.Length > 0)
         {
-            return AlreadySatisfied(
-                LaboratoryUpgradeSteps.Reconciliation,
-                "No reconciliation report was found, so none was run.");
+            throw new InvalidOperationException(
+                "The reconciliation report(s) " + string.Join(", ", missing) + " were not found in '" +
+                _options.ReconciliationFolder + "', so the laboratory was not changed. Every unique index is "
+                + "gated by its own report, and a report that is missing cannot gate anything.");
         }
 
         var duplicates = findings.Where(finding => finding.FoundDuplicates).ToArray();
@@ -385,11 +392,23 @@ public sealed class LaboratoryUpgradeOrchestrator
                 new System.Text.UTF8Encoding(false));
         }
 
-        return Completed(
-            LaboratoryUpgradeSteps.Report,
-            readiness.IsReady
-                ? "The laboratory is ready after the upgrade."
-                : "The laboratory is not ready after the upgrade: " + string.Join(" ", readiness.Reasons));
+        var detail = readiness.IsReady
+            ? "The laboratory is ready after the upgrade."
+            : "The laboratory is not ready after the upgrade: " + string.Join(" ", readiness.Reasons);
+
+        if (!readiness.IsReady)
+        {
+            // The result of the readiness check is reviewed: a laboratory
+            // that is not ready is a failure of the upgrade, and the run
+            // says so instead of reporting a success.
+            return new LaboratoryUpgradeStepResult(
+                LaboratoryUpgradeSteps.Report,
+                LaboratoryUpgradeSteps.TitleOf(LaboratoryUpgradeSteps.Report),
+                ServerInstallationOutcome.Failed,
+                detail);
+        }
+
+        return Completed(LaboratoryUpgradeSteps.Report, detail);
     }
 
     /// <summary>

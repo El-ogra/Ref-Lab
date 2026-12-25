@@ -1,3 +1,7 @@
+using System.Windows.Controls;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System;
 using RefLab.Domain.Identity;
 using RefLab.Infrastructure.Session;
 using RefLab.Presentation.Common;
@@ -109,30 +113,29 @@ public sealed class ScreenPermissionGateTests
     [Fact]
     public void A_navigation_that_is_not_refused_leaves_no_refusal_behind()
     {
-        TestDictionary.Register();
+        RunOnStaThread(() =>
+        {
+            TestDictionary.Register();
 
-        var session = new SessionCurrentUser();
+            var session = new SessionCurrentUser();
+            var principal = Operator.Create(1, "operator", "hash", "Operator");
+            principal.SetActive(true);
+            session.SignIn(principal);
 
-        var principal = Operator.Create(1, "operator", "hash", "Operator");
+            var navigation = new NavigationService(
+                new AuditViewLocator(),
+                new OperatorSession(session),
+                new ScreenPermissionGate(new OperatorWith(new HashSet<Permission>())));
 
-        principal.SetActive(true);
+            navigation.NavigateTo(ScreenKeys.Statistics);
 
-        session.SignIn(principal);
+            Assert.NotNull(navigation.LastRefusal);
 
-        var navigation = new NavigationService(
-            new NullViewLocator(),
-            new OperatorSession(session),
-            new ScreenPermissionGate(new OperatorWith(new HashSet<Permission>())));
+            navigation.NavigateTo(ScreenKeys.Audit);
 
-        navigation.NavigateTo(ScreenKeys.Statistics);
-
-        Assert.NotNull(navigation.LastRefusal);
-
-        // The audit trail is open to every signed-in operator, so the
-        // refusal of the statistics screen is cleared by it.
-        navigation.NavigateTo(ScreenKeys.Audit);
-
-        Assert.Null(navigation.LastRefusal);
+            Assert.Null(navigation.LastRefusal);
+            Assert.Equal(ScreenKeys.Audit, navigation.CurrentScreenKey);
+        });
     }
 
     /// <summary>
@@ -167,5 +170,61 @@ public sealed class ScreenPermissionGateTests
     private sealed class NullViewLocator : IViewLocator
     {
         public object? Locate(string screenKey) => null;
+    }
+
+    [Fact]
+    public void An_authorized_navigation_that_cannot_locate_a_view_keeps_the_previous_refusal()
+    {
+        TestDictionary.Register();
+
+        var session = new SessionCurrentUser();
+        var principal = Operator.Create(1, "operator", "hash", "Operator");
+        principal.SetActive(true);
+        session.SignIn(principal);
+
+        var navigation = new NavigationService(
+            new NullViewLocator(),
+            new OperatorSession(session),
+            new ScreenPermissionGate(new OperatorWith(new HashSet<Permission>())));
+
+        navigation.NavigateTo(ScreenKeys.Statistics);
+
+        Assert.NotNull(navigation.LastRefusal);
+
+        navigation.NavigateTo(ScreenKeys.Audit);
+
+        Assert.NotNull(navigation.LastRefusal);
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? failure = null;
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+
+        if (!thread.Join(TimeSpan.FromSeconds(30)))
+            throw new TimeoutException("The STA test thread did not finish within 30 seconds.");
+
+        if (failure is not null)
+            ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private sealed class AuditViewLocator : IViewLocator
+    {
+        public object? Locate(string screenKey) =>
+            screenKey == ScreenKeys.Audit ? new UserControl() : null;
     }
 }
