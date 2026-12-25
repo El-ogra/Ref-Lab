@@ -159,6 +159,13 @@ public sealed class NavigationService : INavigationService
             return false;
         }
 
+        // The gate did not refuse this navigation, so the refusal of an
+        // earlier navigation is cleared. The screen is not opened when no
+        // view is found for it, but the refusal is not kept either: the
+        // refusal reports the verdict of the gate on the last navigation,
+        // and not the refusal of any earlier navigation.
+        SetRefusal(null);
+
         if (_viewLocator.Locate(screenKey) is not UserControl view)
         {
             return false;

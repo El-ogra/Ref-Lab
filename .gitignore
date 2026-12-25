@@ -555,3 +555,5 @@ Docs/Outside the Cloud/
 *.bak-before-fix
 
 *.bak-v2
+
+gate-dump.txt
