@@ -23,6 +23,25 @@ public sealed class ClinicalConstant
     /// <summary>The number of constant slots a group provides.</summary>
     public const int SlotCount = 7;
 
+    /// <summary>
+    /// The styles a numeric constant slot is read with.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A group separator is <b>not</b> one of them. The style that carries
+    /// <see cref="NumberStyles.AllowThousands"/> reads "3,3" as thirty-three
+    /// and "6,25" as six hundred and twenty-five, so an operator who types a
+    /// decimal comma — the way half the world writes a decimal — would store
+    /// a factor a hundred times too large, and every derived haematocrit of
+    /// the laboratory would be wrong without an error and without a warning.
+    /// </para>
+    /// <para>
+    /// A slot therefore holds a number written with a decimal point, and the
+    /// laboratory is told so when it writes a value that is not one.
+    /// </para>
+    /// </remarks>
+    public const NumberStyles NumericStyles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
+
     private ClinicalConstant()
     {
     }
@@ -87,7 +106,7 @@ public sealed class ClinicalConstant
         var text = Values[slot - 1];
 
         if (text is null ||
-            !decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value))
+            !decimal.TryParse(text, NumericStyles, CultureInfo.InvariantCulture, out var value))
         {
             throw new InvalidClinicalConstantException(GroupName, slot);
         }
@@ -104,7 +123,7 @@ public sealed class ClinicalConstant
         value = default;
 
         return text is not null &&
-               decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+               decimal.TryParse(text, NumericStyles, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>

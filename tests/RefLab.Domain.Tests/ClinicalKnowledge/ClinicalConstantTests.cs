@@ -118,4 +118,46 @@ public class ClinicalConstantTests
         Assert.Throws<ArgumentOutOfRangeException>(() => group.SetValue(0, "3"));
         Assert.Throws<ArgumentOutOfRangeException>(() => group.SetValue(8, "3"));
     }
+
+    /// <summary>
+    /// A group separator is not a decimal point.
+    /// </summary>
+    /// <remarks>
+    /// The style that carries the group separator reads "3,3" as
+    /// thirty-three and "6,25" as six hundred and twenty-five. An operator
+    /// who types a decimal comma — the way half the world writes a decimal —
+    /// would store a factor a hundred times too large, and every derived
+    /// haematocrit of the laboratory would be wrong without an error and
+    /// without a warning.
+    /// </remarks>
+    [Theory]
+    [InlineData("3,3")]
+    [InlineData("6,25")]
+    [InlineData("0,5")]
+    [InlineData("1,234.5")]
+    public void A_slot_that_carries_a_group_separator_holds_no_number(string value)
+    {
+        var group = ClinicalConstant.Create("CBCCONS", value);
+
+        Assert.False(group.TryGetNumber(1, out _));
+        Assert.False(group.HoldsPositiveNumber(1));
+        Assert.Throws<InvalidClinicalConstantException>(() => group.GetNumber(1));
+    }
+
+    /// <summary>
+    /// A number written with a decimal point is still a number.
+    /// </summary>
+    [Theory]
+    [InlineData("3.3", 3.3)]
+    [InlineData("33", 33)]
+    [InlineData("6.25", 6.25)]
+    [InlineData("-3.3", -3.3)]
+    public void A_number_written_with_a_decimal_point_is_still_a_number(string value, decimal expected)
+    {
+        var group = ClinicalConstant.Create("CBCCONS", value);
+
+        Assert.True(group.TryGetNumber(1, out var number));
+        Assert.Equal(expected, number);
+        Assert.Equal(expected, group.GetNumber(1));
+    }
 }

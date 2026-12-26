@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Logging.Debug;
 
 namespace RefLab.Infrastructure.Logging;
 
@@ -53,10 +55,18 @@ public static class WorkstationLogging
     /// </para>
     /// <para>
     /// The level of the console and of the debug output is placed as a rule
-    /// over the category of each provider. The framework offers no setter for
-    /// the level of those two providers, and the rule is the way it is set:
-    /// it holds for the records the provider writes, and it leaves the
-    /// support log file the whole trail.
+    /// <b>over the provider itself</b>, not over a category. A category rule
+    /// would match a category that happens to be named "Console" or "Debug",
+    /// and no category of the product is: every real category would then stay
+    /// at the default level of the host, and the console and the debug output
+    /// would carry every request the laboratory makes — and, at the error
+    /// level, the raw text of the exception that failed it.
+    /// </para>
+    /// <para>
+    /// The Entity Framework records are excluded from those two sinks
+    /// altogether. They carry the values of the records they wrote, and the
+    /// console and the debug output cannot withhold the text of a record the
+    /// way the support log file does.
     /// </para>
     /// </remarks>
     public static ILoggingBuilder AddWorkstationLogging(
@@ -71,8 +81,17 @@ public static class WorkstationLogging
         builder.AddConsole();
         builder.AddDebug();
 
-        builder.AddFilter("Console", ConsoleAndDebugLevel);
-        builder.AddFilter("Debug", ConsoleAndDebugLevel);
+        // The rule is placed over the provider: it holds for every category
+        // the provider writes, and it leaves the support log file the whole
+        // trail.
+        builder.AddFilter<ConsoleLoggerProvider>(category: null, ConsoleAndDebugLevel);
+        builder.AddFilter<DebugLoggerProvider>(category: null, ConsoleAndDebugLevel);
+
+        // The Entity Framework records carry the values of the records they
+        // wrote. The support log file withholds their text, and the console
+        // and the debug output carry none of them at all.
+        builder.AddFilter<ConsoleLoggerProvider>(LogPrivacy.EntityFrameworkCategory, LogLevel.None);
+        builder.AddFilter<DebugLoggerProvider>(LogPrivacy.EntityFrameworkCategory, LogLevel.None);
 
         builder.AddProvider(new FileLoggerProvider(logPath));
 

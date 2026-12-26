@@ -33,8 +33,12 @@
       The version of the build. It is incremented with the release notes:
       0.2.0 carries the delivery of Phase 8 (the bilingual operation and the
       right-to-left layout) and Phase 9 (deployment and release).
+      0.3.0 carries the release readiness remediation: the deployment of the
+      laboratory server, the discovery of the laboratory, the privacy of the
+      log of the workstation, the correctness of the clinical constants and
+      of the reference ranges, and the corrections of the catalogue.
     -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en;ar</SatelliteResourceLanguages>
   </PropertyGroup>

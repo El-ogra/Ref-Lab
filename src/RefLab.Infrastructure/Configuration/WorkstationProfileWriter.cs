@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RefLab.Infrastructure.Files;
 
 namespace RefLab.Infrastructure.Configuration;
 
@@ -46,6 +47,11 @@ public static class WorkstationProfileWriter
         }
 
         File.WriteAllText(path, JsonSerializer.Serialize(configuration, Options));
+
+        // The profile is the one file of the laboratory that can carry a
+        // credential, because an operator may type one into it. It is
+        // therefore written with the permissions of its owner alone.
+        OwnerOnlyFile.Restrict(path);
     }
 
     /// <summary>
@@ -56,12 +62,19 @@ public static class WorkstationProfileWriter
     /// <param name="database">The name of the laboratory database.</param>
     /// <param name="laboratoryName">The name of the laboratory, as it is printed.</param>
     /// <param name="currencyCode">The ISO 4217 code of the currency the laboratory bills in.</param>
+    /// <param name="logPath">
+    /// The file the diagnostic log of the workstation is written to. When it
+    /// is absent the application uses its own default, and the folder of
+    /// that default is the folder the permissions of the laboratory have to
+    /// be set on.
+    /// </param>
     /// <returns>The configuration of the workstation.</returns>
     public static WorkstationConfiguration ForServer(
         string server,
         string database,
         string? laboratoryName = null,
-        string currencyCode = "EGP")
+        string currencyCode = "EGP",
+        string? logPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(server);
         ArgumentException.ThrowIfNullOrWhiteSpace(database);
@@ -71,7 +84,8 @@ public static class WorkstationProfileWriter
             database,
             laboratoryName,
             currencyCode,
-            instance: null);
+            instance: null,
+            logPath);
     }
 
     /// <summary>
@@ -89,13 +103,20 @@ public static class WorkstationProfileWriter
     /// <param name="database">The name of the laboratory database.</param>
     /// <param name="laboratoryName">The name of the laboratory, as it is printed.</param>
     /// <param name="currencyCode">The ISO 4217 code of the currency the laboratory bills in.</param>
+    /// <param name="logPath">
+    /// The file the diagnostic log of the workstation is written to. When it
+    /// is absent the application uses its own default, and the folder of
+    /// that default is the folder the permissions of the laboratory have to
+    /// be set on.
+    /// </param>
     /// <returns>The configuration of the workstation.</returns>
     public static WorkstationConfiguration ForInstance(
         string server,
         string instance,
         string database,
         string? laboratoryName = null,
-        string currencyCode = "EGP")
+        string currencyCode = "EGP",
+        string? logPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(server);
         ArgumentException.ThrowIfNullOrWhiteSpace(instance);
@@ -106,7 +127,8 @@ public static class WorkstationProfileWriter
             database,
             laboratoryName,
             currencyCode,
-            instance);
+            instance,
+            logPath);
     }
 
     /// <summary>
@@ -118,6 +140,7 @@ public static class WorkstationProfileWriter
     /// <param name="laboratoryName">The name of the laboratory, as it is printed.</param>
     /// <param name="currencyCode">The ISO 4217 code of the currency the laboratory bills in.</param>
     /// <param name="instance">The named instance, or nothing for the default instance.</param>
+    /// <param name="logPath">The file the diagnostic log is written to.</param>
     /// <returns>The configuration of the workstation.</returns>
     /// <remarks>
     /// <para>
@@ -144,7 +167,8 @@ public static class WorkstationProfileWriter
         string database,
         string? laboratoryName,
         string currencyCode,
-        string? instance)
+        string? instance,
+        string? logPath = null)
     {
         var dataSource = DataSourceOf(server, instance);
 
@@ -154,6 +178,7 @@ public static class WorkstationProfileWriter
                 $"Server={dataSource};Database={database};Trusted_Connection=True;TrustServerCertificate=True",
             LaboratoryName = laboratoryName,
             CurrencyCode = currencyCode,
+            LogPath = string.IsNullOrWhiteSpace(logPath) ? null : logPath,
         };
     }
 
@@ -164,12 +189,17 @@ public static class WorkstationProfileWriter
     /// <param name="instance">The named instance, or nothing for the default instance.</param>
     /// <returns>The data source, as it is written into the connection string.</returns>
     /// <remarks>
+    /// The rule is shared with the deployment of the laboratory server, so
+    /// that the connection string the installer builds and the connection
+    /// string the workstation reads back are written the same way.
+    /// </remarks>
+    /// <remarks>
     /// A server that already names an instance is left alone, so that a
     /// profile that was written by an earlier version of the product is not
     /// given a second instance, and so that a server an operator named by
     /// hand is not rewritten behind the operator's back.
     /// </remarks>
-    private static string DataSourceOf(string server, string? instance)
+    public static string DataSourceOf(string server, string? instance)
     {
         var trimmed = server.Trim();
 

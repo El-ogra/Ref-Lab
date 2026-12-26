@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
@@ -112,6 +113,16 @@ public sealed record ClinicalCatalogueSeedReport(
     /// </para>
     /// </remarks>
     public IReadOnlyList<string> Information { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// The physiological conditions the catalogue names.
+    /// </summary>
+    /// <remarks>
+    /// A condition is the code a reference range and a patient name, and the
+    /// catalogue of the conditions is what makes a condition-qualified band
+    /// reachable at all.
+    /// </remarks>
+    public ClinicalCatalogueCounts Conditions { get; init; } = new(0, 0, 0, 0, 0);
 }
 
 /// <summary>
@@ -260,6 +271,17 @@ public sealed class ClinicalCatalogueSeeder
 
         var existingConstants = await _context.ClinicalConstants
             .Select(c => new { c.GroupName, c.Values })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingConditions = await _context.PhysiologicalConditions
+            .Select(condition => new
+            {
+                condition.Id,
+                condition.Code,
+                condition.DisplayName,
+                condition.IsActive,
+                condition.SortOrder,
+            })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var existingOutcomes = await _context.TestOutcomes
@@ -1133,6 +1155,96 @@ public sealed class ClinicalCatalogueSeeder
             outcomesSeeded++;
         }
 
+        // The physiological conditions the carried catalogue names. A band
+        // that is qualified by a condition names it by its code, and the
+        // code has to exist in the catalogue of the laboratory, or the band
+        // can never be selected for a patient.
+        var conditionsSeeded = 0;
+        var conditionsPresent = 0;
+        var conditionsRejected = 0;
+        var rejectedConditionCodes = new List<string>();
+
+        var conditionsByCode = existingConditions
+            .GroupBy(condition => condition.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First(),
+                StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in seed.Conditions)
+        {
+            if (row.Id <= 0 || string.IsNullOrWhiteSpace(row.Code) ||
+                string.IsNullOrWhiteSpace(row.DisplayName))
+            {
+                conditionsRejected++;
+                rejectedConditionCodes.Add(row.Id.ToString(CultureInfo.InvariantCulture));
+                rejections.Add(new ClinicalSeedRejection(
+                    "Physiological conditions",
+                    row.Id.ToString(CultureInfo.InvariantCulture),
+                    "the carried condition carries no identifier, no code or no name"));
+                continue;
+            }
+
+            if (conditionsByCode.TryGetValue(row.Code, out var existing))
+            {
+                conditionsPresent++;
+
+                var differing = new List<string>();
+
+                if (!string.Equals(existing.DisplayName, row.DisplayName, StringComparison.Ordinal))
+                {
+                    differing.Add("DisplayName");
+                }
+
+                if (existing.IsActive != row.IsActive)
+                {
+                    differing.Add("IsActive");
+                }
+
+                if (existing.SortOrder != row.SortOrder)
+                {
+                    differing.Add("SortOrder");
+                }
+
+                if (differing.Count > 0)
+                {
+                    conflicts.Add(new ClinicalSeedConflict(
+                        "Physiological conditions",
+                        row.Code,
+                        DescribeDifference(
+                            differing
+                                .Select(field => (
+                                    field,
+                                    Held: DescribeConditionField(
+                                        field,
+                                        existing.DisplayName,
+                                        existing.IsActive,
+                                        existing.SortOrder),
+                                    Carried: DescribeConditionField(field, row)))
+                                .ToArray()))
+                    {
+                        Fields = differing,
+                    });
+                }
+
+                continue;
+            }
+
+            var condition = PhysiologicalCondition.Create(
+                row.Id,
+                row.Code,
+                row.DisplayName,
+                row.IsActive,
+                row.SortOrder);
+
+            if (!dryRun)
+            {
+                _context.PhysiologicalConditions.Add(condition);
+            }
+
+            conditionsSeeded++;
+        }
+
         warnings.AddRange(Describe(
             seed,
             rangesRejected,
@@ -1148,7 +1260,9 @@ public sealed class ClinicalCatalogueSeeder
             constantsRejected,
             rejectedGroupNames,
             outcomesRejected,
-            rejectedOutcomeKeys));
+            rejectedOutcomeKeys,
+            conditionsRejected,
+            rejectedConditionCodes));
 
         information.AddRange(DescribeInformation(seed));
 
@@ -1221,6 +1335,12 @@ public sealed class ClinicalCatalogueSeeder
             Source = seed.SourceSummary,
             OutcomeVocabulary = seed.OutcomeVocabulary,
             Information = information,
+            Conditions = new ClinicalCatalogueCounts(
+                seed.Conditions.Count,
+                seed.Conditions.Count - conditionsRejected,
+                conditionsSeeded,
+                conditionsPresent,
+                conditionsRejected),
         };
     }
 
@@ -1350,7 +1470,9 @@ public sealed class ClinicalCatalogueSeeder
         int constantsRejected,
         IReadOnlyList<string> rejectedGroupNames,
         int outcomesRejected,
-        IReadOnlyList<string> rejectedOutcomeKeys)
+        IReadOnlyList<string> rejectedOutcomeKeys,
+        int conditionsRejected,
+        IReadOnlyList<string> rejectedConditionCodes)
     {
         if (rangesRejected > 0)
         {
@@ -1385,6 +1507,40 @@ public sealed class ClinicalCatalogueSeeder
         if (outcomesRejected > 0)
         {
             yield return $"{outcomesRejected} qualitative outcomes were not written. Their keys are {string.Join(", ", rejectedOutcomeKeys.Take(12))}{(rejectedOutcomeKeys.Count > 12 ? " ..." : string.Empty)}. An outcome is refused when it names no test that the catalogue contains, when the carried content holds it more than once, when its wording is empty, or when its classification is not one the outcome vocabulary knows.";
+        }
+
+        if (conditionsRejected > 0)
+        {
+            yield return $"{conditionsRejected} physiological conditions were not written: {string.Join(", ", rejectedConditionCodes)}. A condition is refused when it carries no identifier, no code or no name.";
+        }
+
+        // A band whose limit is not in its own printed sentence is a band
+        // that contradicts itself: the sentence is what the report prints and
+        // the limit is what the flag is made against. Which of the two is
+        // right is a clinical judgement, and the seeder does not make it: it
+        // names every band that disagrees with itself.
+        var contradictory = seed.ReferenceRanges
+            .Where(range => !string.IsNullOrWhiteSpace(range.RangeText))
+            .Where(LimitsNotInSentence)
+            .ToArray();
+
+        if (contradictory.Length > 0)
+        {
+            yield return $"{contradictory.Length} carried reference ranges carry a limit that their own printed sentence does not state: {string.Join(", ", contradictory.Take(12).Select(DescribeRangeKey))}{(contradictory.Length > 12 ? " ..." : string.Empty)}. The limit decides the flag and the sentence is what the report prints, so the two disagree. The laboratory decides which of the two is right; the seeder changes no clinical value.";
+        }
+
+        // A band that carries the pregnancy or smoking factor but names no
+        // condition can never be selected: it is removed from the bands that
+        // compete for a patient, and the condition branch of the selector
+        // accepts only a band that names the condition of the patient.
+        var unreachable = seed.ReferenceRanges
+            .Where(range => range.PregnancySmokingFactor is not null and not 0m)
+            .Where(range => string.IsNullOrWhiteSpace(range.ConditionCode))
+            .ToArray();
+
+        if (unreachable.Length > 0)
+        {
+            yield return $"{unreachable.Length} carried reference ranges carry the pregnancy or smoking factor but name no condition: {string.Join(", ", unreachable.Take(12).Select(DescribeRangeKey))}{(unreachable.Length > 12 ? " ..." : string.Empty)}. Such a band is removed from the bands that compete for a patient, and the condition branch of the selector accepts only a band that names the condition of the patient, so the band can never be selected for anybody.";
         }
 
         // The qualitative outcomes the project owner supplied were carried
@@ -1503,7 +1659,15 @@ public sealed class ClinicalCatalogueSeeder
         var pregnancyBands = seed.ReferenceRanges.Count(r => r.PregnancySmokingFactor is not null and not 0m);
         if (pregnancyBands > 0)
         {
-            yield return $"{pregnancyBands} reference ranges carry a pregnancy or smoking factor. The factor is carried forward for fidelity and is deliberately not used when a range is selected.";
+            var named = seed.ReferenceRanges.Count(
+                r => r.PregnancySmokingFactor is not null and not 0m && !string.IsNullOrWhiteSpace(r.ConditionCode));
+
+            yield return $"{pregnancyBands} reference ranges carry a pregnancy or smoking factor. {named} of them name the condition that qualifies them and are selected for a patient who carries that condition; the rest carry the factor for fidelity alone.";
+        }
+
+        if (seed.Conditions.Count > 0)
+        {
+            yield return $"The catalogue names {seed.Conditions.Count} physiological condition{(seed.Conditions.Count == 1 ? "" : "s")}: {string.Join(", ", seed.Conditions.Select(condition => condition.Code))}. A band that names a condition is selected for a patient who carries it, and a patient carries it when the laboratory records it at the registration of the patient. The laboratory adds the conditions it needs from the catalogue administration.";
         }
     }
 
@@ -1633,6 +1797,73 @@ public sealed class ClinicalCatalogueSeeder
 
         return units.Length == 1 ? units[0] : null;
     }
+
+    /// <summary>
+    /// Whether a carried range carries a limit that its own printed
+    /// sentence does not state.
+    /// </summary>
+    /// <param name="range">The carried range.</param>
+    /// <returns>
+    /// <see langword="true"/> when the range contradicts itself.
+    /// </returns>
+    /// <remarks>
+    /// The numbers of the sentence are read as numbers, so that a sentence
+    /// that writes "6.0" states the limit 6.0 and not the limit 6.
+    /// </remarks>
+    private static bool LimitsNotInSentence(SeedReferenceRange range)
+    {
+        var numbers = NumbersIn(range.RangeText!);
+
+        return (range.LowLimit.HasValue && !numbers.Contains(range.LowLimit.Value)) ||
+               (range.HighLimit.HasValue && !numbers.Contains(range.HighLimit.Value));
+    }
+
+    /// <summary>
+    /// The numbers a printed sentence states.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <returns>The numbers of the sentence.</returns>
+    private static HashSet<decimal> NumbersIn(string text) =>
+        new(Regex.Matches(text, @"\d+(?:[.,]\d+)?")
+            .Select(match => decimal.Parse(
+                match.Value.Replace(',', '.'),
+                CultureInfo.InvariantCulture)));
+
+    /// <summary>
+    /// The key of a carried range, so that it can be named.
+    /// </summary>
+    /// <param name="row">The carried range.</param>
+    /// <returns>The identifier of the range and the analyte it belongs to.</returns>
+    private static string DescribeRangeKey(SeedReferenceRange row) =>
+        row.Id.ToString(CultureInfo.InvariantCulture) + " (" + row.TestSimpleName + ")";
+
+    /// <summary>
+    /// The value of one field of a condition the laboratory holds.
+    /// </summary>
+    private static string DescribeConditionField(
+        string field,
+        string displayName,
+        bool isActive,
+        int sortOrder) =>
+        field switch
+        {
+            "DisplayName" => Describe(displayName),
+            "IsActive" => Describe(isActive),
+            "SortOrder" => Describe(sortOrder),
+            _ => string.Empty,
+        };
+
+    /// <summary>
+    /// The value of one field of a carried condition.
+    /// </summary>
+    private static string DescribeConditionField(string field, SeedCondition carried) =>
+        field switch
+        {
+            "DisplayName" => Describe(carried.DisplayName),
+            "IsActive" => Describe(carried.IsActive),
+            "SortOrder" => Describe(carried.SortOrder),
+            _ => string.Empty,
+        };
 
     /// <summary>
     /// Writes the key of a carried outcome, so that a refused or a conflicting

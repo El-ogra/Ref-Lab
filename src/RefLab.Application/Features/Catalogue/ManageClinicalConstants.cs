@@ -137,8 +137,16 @@ public sealed class ManageClinicalConstantsHandler
     /// <summary>Whether the value is empty.</summary>
     private static bool IsEmpty(string? value) => string.IsNullOrWhiteSpace(value);
 
-    /// <summary>Whether the value is a number greater than zero.</summary>
+    /// <summary>
+    /// Whether the value is a number greater than zero.
+    /// </summary>
+    /// <remarks>
+    /// The value is read with the styles of the domain, which carry no group
+    /// separator: "3,3" is not thirty-three, and it is not a positive
+    /// factor either — it is a value the laboratory has to write with a
+    /// decimal point.
+    /// </remarks>
     private static bool HoldsAPositiveNumber(string? value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) &&
+        decimal.TryParse(value, ClinicalConstant.NumericStyles, CultureInfo.InvariantCulture, out var number) &&
         number > 0m;
 }

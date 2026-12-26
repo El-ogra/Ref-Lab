@@ -1,7 +1,7 @@
 {
  "schemaVersion": 2,
  "source": "Clinical catalogue carried forward from the reference laboratory system.",
- "note": "Clinical content. Rows are carried faithfully; no name, limit, factor or constant is invented. Two adjustments are recorded in the source summary: the twenty-three unit names the conversion factors refer to had no row in the unit table of the source and were added with the exact spelling the factors use, and the haemoglobin-to-haematocrit factor of the blood-count group ships unset because the constant table of the source held it empty and the evidence does not support a value. The Arabic name of every test was translated from its English name for the laboratory and is carried for its review; the laboratory confirms each name from the catalogue administration, without a developer.",
+ "note": "Clinical content. Rows are carried faithfully; no name, limit, factor or constant is invented. Two adjustments are recorded in the source summary: the twenty-three unit names the conversion factors refer to had no row in the unit table of the source and were added with the exact spelling the factors use, and the haemoglobin-to-haematocrit factor of the blood-count group ships unset because the constant table of the source held it empty and the evidence does not support a value. The Arabic name of every test was translated from its English name for the laboratory and is carried for its review; the laboratory confirms each name from the catalogue administration, without a developer. One further adjustment is recorded: the three pregnancy bands of the catalogue carry the condition code PREGNANCY and the legacy marker of a band that is scoped by the sex and by the condition at once, so that a pregnant patient is judged against the band of the pregnancy and not against the band of the general population, and the catalogue of the physiological conditions of the laboratory is seeded with the condition those bands name.",
  "sourceSummary": {
   "note": "What the source held, before anything was carried forward. The seeder reports these numbers; it does not count them itself.",
   "testsReceived": 609,
@@ -303,6 +303,15 @@
    "name": "CYTOPATHOLOGY",
    "arabicName": "الباثولوجيا الخلوية",
    "isDeleteProtected": false
+  }
+ ],
+ "conditions": [
+  {
+   "id": 1,
+   "code": "PREGNANCY",
+   "displayName": "Pregnancy",
+   "isActive": true,
+   "sortOrder": 1
   }
  ],
  "tests": [
@@ -14727,9 +14736,9 @@
    "highComment": null,
    "rangeText": "Pregnancy: 221 – 362  ng/dL",
    "unit": "ng/dL",
-   "referenceRangeType": null,
+   "referenceRangeType": "3",
    "pregnancySmokingFactor": 1.0,
-   "conditionCode": null
+   "conditionCode": "PREGNANCY"
   },
   {
    "id": 376,
@@ -25346,7 +25355,7 @@
    "ageTo": 24.0,
    "ageUnit": "Months",
    "lowLimit": null,
-   "highLimit": 24.0,
+   "highLimit": 6.0,
    "lowExceptionText": null,
    "highExceptionText": null,
    "lowComment": null,
@@ -26193,9 +26202,9 @@
    "highComment": null,
    "rangeText": "Pregnancy: 7.8 – 18.3  ug/dL",
    "unit": "ug/dL",
-   "referenceRangeType": null,
+   "referenceRangeType": "3",
    "pregnancySmokingFactor": 1.0,
-   "conditionCode": null
+   "conditionCode": "PREGNANCY"
   },
   {
    "id": 403,
@@ -27117,9 +27126,9 @@
    "highComment": null,
    "rangeText": "Pregnancy: 18 - 34 %",
    "unit": "%",
-   "referenceRangeType": null,
+   "referenceRangeType": "3",
    "pregnancySmokingFactor": 1.0,
-   "conditionCode": null
+   "conditionCode": "PREGNANCY"
   },
   {
    "id": 488,
@@ -35851,7 +35860,7 @@
    "highExceptionText": "H",
    "lowComment": null,
    "highComment": null,
-   "rangeText": "33 - 65 %",
+   "rangeText": "33 - 55 %",
    "unit": null,
    "referenceRangeType": "0",
    "pregnancySmokingFactor": 0.0,

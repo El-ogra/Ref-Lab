@@ -1,4 +1,5 @@
 using RefLab.Infrastructure.Configuration;
+using RefLab.Infrastructure.Logging;
 using RefLab.Infrastructure.Persistence.Seeding;
 
 namespace RefLab.Infrastructure.Deployment.Server;
@@ -466,11 +467,17 @@ public sealed class ServerInstallationOrchestrator
 
         var server = string.IsNullOrWhiteSpace(_options.ServerAddress) ? "." : _options.ServerAddress;
 
+        // The profile names the file the diagnostic log of the workstation
+        // is written to. The application writes its log to the application
+        // data folder of the operator, and the folder that holds it is the
+        // folder whose permissions the installation sets — a folder the
+        // laboratory does not name is a folder nobody can harden.
         var profile = WorkstationProfileWriter.ForInstance(
             server,
             _options.Instance,
             _options.DatabaseName,
-            _options.LaboratoryName);
+            _options.LaboratoryName,
+            logPath: FileLoggerProvider.DefaultPath());
 
         var existing = WorkstationConfiguration.Read(path);
 
@@ -486,6 +493,32 @@ public sealed class ServerInstallationOrchestrator
         return Completed(
             ServerInstallationSteps.WriteProfile,
             "The connection profile was written at '" + path + "'. It carries no credential.");
+    }
+
+    /// <summary>
+    /// The folders that hold the diagnostic trail of the laboratory.
+    /// </summary>
+    /// <returns>
+    /// The folder of the installation and the folder the application writes
+    /// its diagnostic log to.
+    /// </returns>
+    private IEnumerable<string> LogFoldersToProtect()
+    {
+        var folders = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(_options.LogFolder))
+        {
+            folders.Add(_options.LogFolder);
+        }
+
+        var applicationLog = Path.GetDirectoryName(FileLoggerProvider.DefaultPath());
+
+        if (!string.IsNullOrWhiteSpace(applicationLog))
+        {
+            folders.Add(applicationLog!);
+        }
+
+        return folders.Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -647,23 +680,29 @@ public sealed class ServerInstallationOrchestrator
 
         details.Add("The installation record was written at '" + recordPath + "'.");
 
-        if (!string.IsNullOrWhiteSpace(_options.LogFolder))
+        // The folders that hold the diagnostic trail of the laboratory.
+        // The installation hardened the folder of the installation, and the
+        // log of the laboratory is not written there: the application writes
+        // it to the application data folder of the operator. Both folders
+        // are therefore created and hardened here, so that the folder the
+        // log is actually written to is the one whose permissions are set.
+        foreach (var folder in LogFoldersToProtect())
         {
-            Directory.CreateDirectory(_options.LogFolder);
+            Directory.CreateDirectory(folder);
 
             var acl = _commands.Run(
                 "icacls",
-                "\"" + _options.LogFolder + "\" /inheritance:r /grant:r "
+                "\"" + folder + "\" /inheritance:r /grant:r "
                 + "\"" + _machine.CurrentAccount + "\":(OI)(CI)F \"*S-1-5-32-544:(OI)(CI)F\" \"*S-1-5-18:(OI)(CI)F\"",
                 TimeSpan.FromMinutes(2));
 
             if (!acl.Succeeded)
             {
                 throw new InvalidOperationException(
-                    "The permissions of the log folder could not be set: " + acl.Output);
+                    "The permissions of the log folder '" + folder + "' could not be set: " + acl.Output);
             }
 
-            details.Add("The log folder was created and its permissions were set.");
+            details.Add("The log folder '" + folder + "' was created and its permissions were set.");
         }
 
         var readiness = await _database.ReadinessAsync(cancellationToken).ConfigureAwait(false);

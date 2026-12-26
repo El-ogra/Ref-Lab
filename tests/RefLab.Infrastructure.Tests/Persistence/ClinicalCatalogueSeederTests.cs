@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using RefLab.Domain.ClinicalKnowledge;
 using RefLab.Domain.Enums;
+using RefLab.Domain.Rules;
+using RefLab.Domain.ValueObjects;
 using RefLab.Infrastructure.Persistence.Seeding;
 
 namespace RefLab.Infrastructure.Tests.Persistence;
@@ -241,6 +243,201 @@ public sealed class ClinicalCatalogueSeederTests
     }
 
     /// <summary>
+    /// The band of the female infant carries the limit its own sentence
+    /// states.
+    /// </summary>
+    /// <remarks>
+    /// The band of the C-reactive protein of a female infant carried a
+    /// limit of 24.0 while its own printed sentence stated 6.0, and the
+    /// band of the male infant used 6.0. A female infant with a value of
+    /// 10 was therefore not flagged at all, and the report printed a
+    /// sentence that contradicted the flag. The limit of the female band is
+    /// now the one its sentence states and its sibling band uses.
+    /// </remarks>
+    [Fact]
+    public void The_band_of_the_female_infant_carries_the_limit_its_own_sentence_states()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var range = seed.ReferenceRanges.Single(candidate => candidate.Id == 290);
+
+        Assert.Equal(6.0m, range.HighLimit);
+        Assert.Contains("6.0", range.RangeText!, StringComparison.Ordinal);
+
+        // The band of the male infant states the same limit.
+        var male = seed.ReferenceRanges.Single(candidate => candidate.Id == 289);
+
+        Assert.Equal(male.HighLimit, range.HighLimit);
+    }
+
+    /// <summary>
+    /// The three pregnancy bands name the condition that qualifies them.
+    /// </summary>
+    /// <remarks>
+    /// The bands carried the pregnancy factor of the reference catalogue but
+    /// named no condition, so they were removed from the bands that compete
+    /// for a patient and were never selected for anybody: a pregnant
+    /// patient's thyroid results were judged against the band of the general
+    /// population. They now carry the condition code and the legacy marker
+    /// of a band that is scoped by the sex and by the condition at once.
+    /// </remarks>
+    [Fact]
+    public void The_pregnancy_bands_name_the_condition_that_qualifies_them()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        foreach (var id in new[] { 375, 402, 487 })
+        {
+            var range = seed.ReferenceRanges.Single(candidate => candidate.Id == id);
+
+            Assert.Equal("PREGNANCY", range.ConditionCode);
+            Assert.Equal("3", range.ReferenceRangeType);
+            Assert.NotEqual(0m, range.PregnancySmokingFactor);
+        }
+
+        // The catalogue of the conditions holds the condition they name.
+        Assert.Contains(seed.Conditions, condition => condition.Code == "PREGNANCY");
+    }
+
+    /// <summary>
+    /// A patient who carries the pregnancy condition is judged against the
+    /// pregnancy band.
+    /// </summary>
+    [Fact]
+    public void A_patient_who_carries_the_pregnancy_condition_is_judged_against_the_pregnancy_band()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var ranges = seed.ReferenceRanges
+            .Where(range => range.TestCode == 250)
+            .Select(ToDomain)
+            .ToArray();
+
+        var selection = ReferenceRangeSelector.SelectDetailed(
+            ranges,
+            250,
+            Sex.Female,
+            PatientAge.FromRecordedAge(20m, AgeUnit.Years),
+            "PREGNANCY");
+
+        Assert.NotNull(selection.Range);
+        Assert.Equal("PREGNANCY", selection.Range!.ConditionCode);
+        Assert.Equal(221m, selection.Range.Interval.LowLimit);
+        Assert.Equal(362m, selection.Range.Interval.HighLimit);
+    }
+
+    /// <summary>
+    /// A patient who carries no condition is judged against the general
+    /// band.
+    /// </summary>
+    [Fact]
+    public void A_patient_who_carries_no_condition_is_judged_against_the_general_band()
+    {
+        var seed = ClinicalCatalogueSeed.Load();
+
+        var ranges = seed.ReferenceRanges
+            .Where(range => range.TestCode == 250)
+            .Select(ToDomain)
+            .ToArray();
+
+        var selection = ReferenceRangeSelector.SelectDetailed(
+            ranges,
+            250,
+            Sex.Female,
+            PatientAge.FromRecordedAge(20m, AgeUnit.Years),
+            null);
+
+        Assert.NotNull(selection.Range);
+        Assert.Null(selection.Range!.ConditionCode);
+    }
+
+    /// <summary>
+    /// The report names the band that contradicts its own sentence.
+    /// </summary>
+    /// <remarks>
+    /// The band of the alkaline phosphatase of the adult female carries a
+    /// lower limit of 35 while its own sentence states only the upper limit
+    /// of 104. Which of the two is right is a clinical judgement, and the
+    /// seeder makes no clinical change: it names the band, so that the
+    /// laboratory decides.
+    /// </remarks>
+    [Fact]
+    public async Task The_report_names_the_band_that_contradicts_its_own_sentence()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.Contains(
+            report.Warnings,
+            warning => warning.Contains("carry a limit that their own printed sentence does not state", StringComparison.Ordinal) &&
+                       warning.Contains("15 (ALP)", StringComparison.Ordinal));
+
+        // The band of the female infant no longer contradicts itself.
+        Assert.DoesNotContain(
+            report.Warnings,
+            warning => warning.Contains("290 (CRP)", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The report names no band that the selector can never return.
+    /// </summary>
+    [Fact]
+    public async Task The_report_names_no_band_that_the_selector_can_never_return()
+    {
+        using var database = new SqliteTestDatabase();
+        using var context = database.CreateContext();
+
+        var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
+
+        Assert.DoesNotContain(
+            report.Warnings,
+            warning => warning.Contains("can never be selected for anybody", StringComparison.Ordinal));
+
+        // The conditions of the laboratory are written.
+        Assert.Equal(1, report.Conditions.Seeded);
+        Assert.Equal(1, await context.PhysiologicalConditions.CountAsync());
+    }
+
+    /// <summary>
+    /// A carried range, as the domain holds it.
+    /// </summary>
+    private static ReferenceRange ToDomain(SeedReferenceRange row) =>
+        ReferenceRange.Create(
+            row.Id,
+            row.TestCode!.Value,
+            row.TestSimpleName,
+            row.SubGroupCode,
+            row.SexScope switch
+            {
+                "Male" => SexScope.Male,
+                "Female" => SexScope.Female,
+                _ => SexScope.All,
+            },
+            AgeBand.Create(
+                row.AgeFrom,
+                row.AgeTo,
+                row.AgeUnit switch
+                {
+                    "Months" => AgeUnit.Months,
+                    "Days" => AgeUnit.Days,
+                    _ => AgeUnit.Years,
+                }),
+            ReferenceInterval.Create(
+                row.LowLimit,
+                row.HighLimit,
+                row.LowExceptionText,
+                row.HighExceptionText,
+                row.LowComment,
+                row.HighComment,
+                row.RangeText,
+                row.Unit),
+            row.ReferenceRangeType,
+            row.PregnancySmokingFactor,
+            row.ConditionCode);
+
+    /// <summary>
     /// The control index of the constant group carries no rounding error.
     /// </summary>
     /// <remarks>
@@ -297,23 +494,41 @@ public sealed class ClinicalCatalogueSeederTests
     /// The report of a clean seed carries the eight warnings that remain.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The report carried twelve warnings when the delivery began, and eight
     /// after the four warnings of the first round. None of them named an
     /// action the laboratory has to take: each named either a successful
     /// operation or a fact about the shape of the catalogue. A warning is an
-    /// action, so the report carries none, and what those statements say is
+    /// action, so the report carried none, and what those statements say was
     /// reported in the information section instead.
+    /// </para>
+    /// <para>
+    /// The report carries one warning now, and it names an action: the band
+    /// of the alkaline phosphatase of the adult female carries a lower limit
+    /// of 35 while its own printed sentence states only the upper limit of
+    /// 104, and the laboratory has to decide which of the two is right. The
+    /// seeder names the band and changes no clinical value.
+    /// </para>
     /// </remarks>
     [Fact]
-    public async Task The_report_of_a_clean_seed_carries_no_warnings()
+    public async Task The_report_of_a_clean_seed_carries_the_contradiction_of_a_band_and_nothing_else()
     {
         using var database = new SqliteTestDatabase();
         using var context = database.CreateContext();
 
         var report = await new ClinicalCatalogueSeeder(context).SeedAsync(ClinicalCatalogueSeed.Load());
 
-        Assert.Empty(report.Warnings);
         Assert.NotEmpty(report.Information);
+
+        var contradiction = report.Warnings
+            .Where(warning => warning.Contains("carry a limit that their own printed sentence does not state", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Single(contradiction);
+        Assert.Contains("15 (ALP)", contradiction[0], StringComparison.Ordinal);
+
+        // No other warning names an action the laboratory has to take.
+        Assert.Single(report.Warnings);
     }
 
     [Fact]
@@ -514,7 +729,12 @@ public sealed class ClinicalCatalogueSeederTests
         Assert.Contains(report.Information, statement =>
             statement.Contains("Arabic name", StringComparison.Ordinal));
 
-        Assert.Empty(report.Warnings);
+        // The facts are facts: the only warning of the report names the band
+        // that contradicts its own sentence.
+        Assert.Equal(
+            1,
+            report.Warnings.Count(warning =>
+                warning.Contains("carry a limit that their own printed sentence does not state", StringComparison.Ordinal)));
     }
 
     /// <summary>

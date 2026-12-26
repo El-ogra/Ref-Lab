@@ -62,7 +62,14 @@ public static class Program
         }
 
         var installDirectory = options.InstallDirectory ?? AppContext.BaseDirectory;
-        var logPath = options.LogPath ?? Path.Combine(installDirectory, "reflab-install.log");
+
+        // The log of the installation is written to the application data
+        // folder of the operator and not into the folder of the installation:
+        // a laboratory installs the product under Program Files, and a
+        // client installation that runs from an ordinary prompt cannot write
+        // into it. Every line of the log also carries the moment it was
+        // written, so that two installations are never written into one file.
+        var logPath = options.LogPath ?? DefaultLogPath();
 
         using var log = new InstallationLog(logPath);
 
@@ -116,6 +123,48 @@ public static class Program
     /// <returns>The version of the product.</returns>
     public static string ProductVersion() =>
         typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+
+    /// <summary>
+    /// The log of an installation, in the application data folder of the
+    /// operator.
+    /// </summary>
+    /// <returns>The path of the log file.</returns>
+    private static string DefaultLogPath()
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = AppContext.BaseDirectory;
+        }
+
+        var stamp = DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+
+        return Path.Combine(root, "RefLab", "logs", "install-" + stamp + ".log");
+    }
+
+    /// <summary>
+    /// Whether the session the installer runs in is elevated.
+    /// </summary>
+    /// <returns>
+    /// <see langword="true"/> when the session is elevated; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
+    private static bool IsElevated()
+    {
+        try
+        {
+            return new MachineEnvironment(new WindowsCommandRunner()).IsElevated;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Turns this machine into the laboratory server.
@@ -174,7 +223,24 @@ public static class Program
     /// </summary>
     private static int RunClientRole(Options options, string installDirectory, InstallationLog log)
     {
-        var profilePath = Path.Combine(installDirectory, WorkstationConfiguration.FileName);
+        // What the installation writes, and whether this session may write
+        // it. A laboratory installs the product under Program Files, and a
+        // client installation that runs from an ordinary prompt cannot write
+        // into it; the installation says so instead of failing later with an
+        // unhandled exception.
+        var plan = ClientInstallationPlan.Decide(installDirectory, IsElevated());
+
+        if (!plan.CanProceed)
+        {
+            Console.Error.WriteLine();
+            Console.Error.WriteLine(plan.Refusal);
+
+            log.Failure("installation", plan.Refusal ?? string.Empty);
+
+            return 5;
+        }
+
+        var profilePath = plan.ProfilePath;
 
         var profile = WorkstationConfiguration.Read(profilePath);
 
@@ -272,17 +338,38 @@ public static class Program
             return 4;
         }
 
-        WorkstationProfileWriter.Write(
-            WorkstationProfileWriter.ForInstance(
-                server,
-                instance,
-                database,
-                options.LaboratoryName),
-            profilePath);
+        try
+        {
+            WorkstationProfileWriter.Write(
+                WorkstationProfileWriter.ForInstance(
+                    server,
+                    instance,
+                    database,
+                    options.LaboratoryName),
+                profilePath);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            Console.Error.WriteLine(
+                "The connection profile could not be written at '" + profilePath + "': " + exception.Message);
+
+            log.Failure("profile", "the connection profile could not be written at " + profilePath);
+
+            return 5;
+        }
+        catch (IOException exception)
+        {
+            Console.Error.WriteLine(
+                "The connection profile could not be written at '" + profilePath + "': " + exception.Message);
+
+            log.Failure("profile", "the connection profile could not be written at " + profilePath);
+
+            return 5;
+        }
 
         log.Step("profile", "the connection profile was written at " + profilePath);
 
-        var record = InstallationRecordStore.Read(InstallationRecordStore.PathOf(installDirectory))
+        var record = InstallationRecordStore.Read(plan.RecordPath)
                      ?? InstallationRecord.Create(
                          InstallationRole.Client,
                          ProductVersion(),
@@ -297,7 +384,28 @@ public static class Program
             UpdatedOn = DateTimeOffset.UtcNow,
         };
 
-        InstallationRecordStore.Write(record, InstallationRecordStore.PathOf(installDirectory));
+        try
+        {
+            InstallationRecordStore.Write(record, plan.RecordPath);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            Console.Error.WriteLine(
+                "The installation record could not be written at '" + plan.RecordPath + "': " + exception.Message);
+
+            log.Failure("record", "the installation record could not be written at " + plan.RecordPath);
+
+            return 5;
+        }
+        catch (IOException exception)
+        {
+            Console.Error.WriteLine(
+                "The installation record could not be written at '" + plan.RecordPath + "': " + exception.Message);
+
+            log.Failure("record", "the installation record could not be written at " + plan.RecordPath);
+
+            return 5;
+        }
 
         Console.WriteLine();
         Console.WriteLine("The laboratory was installed on this machine as a client of " + server + ".");

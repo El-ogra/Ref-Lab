@@ -86,13 +86,48 @@ public sealed class GetReferenceRangeForPatientHandler
             .Where(range => range.TestCode == request.TestCode)
             .ToArray();
 
-        // The age of the patient on the day of their most recent visit: the
-        // same age semantics the ordering of a test uses.
         var orders = _db.Set<PatientOrder>()
             .Where(candidate => candidate.PatientId == patient.Id)
             .ToArray();
 
-        var patientAge = PatientAgeResolver.ForPatient(patient, orders);
+        // The order test whose range is refreshed, and the encounter it
+        // belongs to.
+        OrderTest? orderTest = null;
+        DateOnly? encounter = null;
+
+        if (request.OrderTestId.HasValue)
+        {
+            orderTest = _db.Set<OrderTest>()
+                .FirstOrDefault(candidate => candidate.Id == request.OrderTestId.Value)
+                ?? throw new NotFoundException(nameof(OrderTest), request.OrderTestId.Value);
+
+            var order = _db.Set<PatientOrder>()
+                .FirstOrDefault(candidate => candidate.Id == orderTest.OrderId)
+                ?? throw new NotFoundException(nameof(PatientOrder), orderTest.OrderId);
+
+            if (order.PatientId != patient.Id)
+            {
+                throw new ConflictException(
+                    "The requested test does not belong to the patient the reference range was resolved for.");
+            }
+
+            encounter = DateOnly.FromDateTime(order.RequestDate.UtcDateTime);
+        }
+
+        // The age of the patient on the day of the encounter the range is
+        // resolved for: the encounter of the order test that is refreshed,
+        // and the most recent visit otherwise. The same age semantics the
+        // ordering of a test uses.
+        //
+        // A range that is refreshed is judged against the age the patient
+        // had when the test was ordered. Resolving the age on the most
+        // recent visit instead would re-point a historical result at the
+        // band of the patient's present age — a four-month-old's
+        // haemoglobin judged against the band of an adult — and the report
+        // would print the new limits as if they had always applied.
+        var patientAge = encounter.HasValue
+            ? PatientAgeResolver.For(patient, encounter.Value)
+            : PatientAgeResolver.ForPatient(patient, orders);
 
         var selection = ReferenceRangeSelector.SelectDetailed(
             ranges,
@@ -161,9 +196,9 @@ public sealed class GetReferenceRangeForPatientHandler
             });
         }
 
-        if (request.OrderTestId.HasValue)
+        if (orderTest is not null)
         {
-            await RefreshSnapshotAsync(request.OrderTestId.Value, request, patient, selected, cancellationToken);
+            await RefreshSnapshotAsync(orderTest, request, selected, cancellationToken);
         }
 
         return ReferenceRangeDto.FromDomain(selected);
@@ -179,32 +214,16 @@ public sealed class GetReferenceRangeForPatientHandler
     /// refresh is recorded against the operator who performed it and against
     /// the moment it was performed.
     /// </remarks>
-    /// <param name="orderTestId">The requested test whose range is refreshed.</param>
+    /// <param name="orderTest">The requested test whose range is refreshed.</param>
     /// <param name="request">The request that carries the refresh.</param>
-    /// <param name="patient">The patient the range was resolved for.</param>
     /// <param name="selected">The range that applies.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     private async Task RefreshSnapshotAsync(
-        Guid orderTestId,
+        OrderTest orderTest,
         GetReferenceRangeForPatientQuery request,
-        Patient patient,
         ReferenceRange selected,
         CancellationToken cancellationToken)
     {
-        var orderTest = _db.Set<OrderTest>()
-            .FirstOrDefault(candidate => candidate.Id == orderTestId)
-            ?? throw new NotFoundException(nameof(OrderTest), orderTestId);
-
-        var order = _db.Set<PatientOrder>()
-            .FirstOrDefault(candidate => candidate.Id == orderTest.OrderId)
-            ?? throw new NotFoundException(nameof(PatientOrder), orderTest.OrderId);
-
-        if (order.PatientId != patient.Id)
-        {
-            throw new ConflictException(
-                "The requested test does not belong to the patient the reference range was resolved for.");
-        }
-
         // A result that has been confirmed as reviewed is not reclassified
         // against another range in place, unless the operator explicitly
         // overrides the refusal. The refusal is named here, so that the

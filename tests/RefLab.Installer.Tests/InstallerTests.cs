@@ -135,6 +135,69 @@ public sealed class InstallerTests : IDisposable
         Assert.Equal(0, exitCode);
     }
 
+    /// <summary>
+    /// A client installation into a folder that cannot be written is
+    /// refused with a message, and not with an unhandled exception.
+    /// </summary>
+    /// <remarks>
+    /// A laboratory installs the product under Program Files, and that
+    /// folder is writable by the administrators of the machine alone. A
+    /// client installation that runs from an ordinary prompt therefore
+    /// cannot write the installation record into it, and the installation
+    /// says so.
+    /// </remarks>
+    [Fact]
+    public void A_client_installation_into_a_folder_that_cannot_be_written_is_refused()
+    {
+        var plan = ClientInstallationPlan.Decide(
+            Path.Combine("C:\\Program Files", "RefLab"),
+            isElevated: false,
+            installDirectoryIsWritable: false);
+
+        Assert.False(plan.CanProceed);
+        Assert.NotNull(plan.Refusal);
+        Assert.Contains("Program Files", plan.Refusal!, StringComparison.Ordinal);
+        Assert.Contains("elevated", plan.Refusal!, StringComparison.OrdinalIgnoreCase);
+
+        // The connection profile belongs to the operator, so it is written
+        // into the folder of the operator even when the installation is
+        // refused.
+        Assert.Equal(WorkstationProfilePaths.Fallback, plan.ProfilePath);
+    }
+
+    /// <summary>
+    /// An elevated session may install into a folder that cannot be written
+    /// by an ordinary account.
+    /// </summary>
+    [Fact]
+    public void An_elevated_session_may_install_into_the_folder_of_the_installation()
+    {
+        var plan = ClientInstallationPlan.Decide(
+            Path.Combine("C:\\Program Files", "RefLab"),
+            isElevated: true,
+            installDirectoryIsWritable: false);
+
+        Assert.True(plan.CanProceed);
+        Assert.Null(plan.Refusal);
+    }
+
+    /// <summary>
+    /// The connection profile of a client is written beside the application
+    /// when the folder of the installation can be written.
+    /// </summary>
+    [Fact]
+    public void The_profile_of_a_client_is_written_beside_the_application()
+    {
+        var plan = ClientInstallationPlan.Decide(
+            _root,
+            isElevated: false,
+            installDirectoryIsWritable: true);
+
+        Assert.True(plan.CanProceed);
+        Assert.Equal(Path.Combine(_root, WorkstationConfiguration.FileName), plan.ProfilePath);
+        Assert.Equal(InstallationRecordStore.PathOf(_root), plan.RecordPath);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

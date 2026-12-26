@@ -12,9 +12,12 @@ namespace RefLab.Application.Tests.Features.Auditing;
 /// <remarks>
 /// The print audit trail reads the documents the laboratory has issued for
 /// the whole installation, so it is an administrator record and it is gated
-/// with the settings permission. The attendance register, on the other hand,
-/// records the movement of the laboratory own operators, so it requires a
-/// signed-in operator and no permission at all.
+/// with the settings permission. The trail of one test is the patient's own
+/// record and it names the documents issued for that case, so it is gated
+/// with the permission that governs the search of a patient — the permission
+/// the reception desk and the bench already hold. The attendance register,
+/// on the other hand, records the movement of the laboratory own operators,
+/// so it requires a signed-in operator and no permission at all.
 /// </remarks>
 public class AuditingPermissionTests
 {
@@ -55,10 +58,23 @@ public class AuditingPermissionTests
     }
 
     [Fact]
-    public async Task The_print_audit_trail_of_one_test_is_open_to_any_signed_in_operator()
+    public async Task The_print_audit_trail_of_one_test_is_refused_without_the_patient_permission()
     {
         using var host = new ApplicationTestHost(grantAllPermissions: false);
         host.Db.Seed(TestData.CreateOperator());
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            host.Sender.Send(
+                new GetPrintAuditTrailQuery(Guid.NewGuid(), PageRequest.First()),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_print_audit_trail_of_one_test_is_permitted_with_the_patient_permission()
+    {
+        using var host = new ApplicationTestHost(grantAllPermissions: false);
+        host.Db.Seed(TestData.CreateOperator());
+        host.User.Permissions.Add(Permission.SearchPatients);
 
         var result = await host.Sender.Send(
             new GetPrintAuditTrailQuery(Guid.NewGuid(), PageRequest.First()),

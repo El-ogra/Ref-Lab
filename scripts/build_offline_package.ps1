@@ -152,6 +152,15 @@ foreach ($attribution in @('LICENSE.txt', 'EULA.txt', 'REDISTRIBUTION-NOTICE.txt
     Copy-Item -Path (Join-Path $SqlMediaPath $attribution) -Destination $docsFolder -Force
 }
 
+Write-Step 'The size of the package is stated to the owner.'
+
+$packageBytes = (Get-ChildItem -Path $OutputPath -Recurse -File | Measure-Object -Property Length -Sum).Sum
+$packageMegabytes = [math]::Round($packageBytes / 1MB, 1)
+
+Set-Content -Path (Join-Path $OutputPath 'package-size.txt') -Value ("The package of the laboratory is $packageMegabytes MB.") -Encoding UTF8
+
+Write-Step "The package is $packageMegabytes MB."
+
 $files = Get-ChildItem -Path $OutputPath -Recurse -File |
     Where-Object { $_.Name -ne 'package-manifest.sha256' } |
     ForEach-Object { $_.FullName.Substring($OutputPath.Length + 1).Replace('\', '/') } |

@@ -95,7 +95,8 @@ public sealed class WorkstationConfiguration
     /// </summary>
     /// <param name="path">
     /// The path of the configuration file. When it is absent, the file next
-    /// to the executable is read.
+    /// to the executable is read, and the file of the per-user application
+    /// data folder when the first one does not exist.
     /// </param>
     /// <returns>
     /// The configuration of the workstation. A workstation that carries no
@@ -105,9 +106,9 @@ public sealed class WorkstationConfiguration
     /// </returns>
     public static WorkstationConfiguration Read(string? path = null)
     {
-        var file = path ?? Path.Combine(AppContext.BaseDirectory, FileName);
+        var file = path ?? WorkstationProfilePaths.ReadPath();
 
-        if (!File.Exists(file))
+        if (file is null || !File.Exists(file))
         {
             return new WorkstationConfiguration();
         }

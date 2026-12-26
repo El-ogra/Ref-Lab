@@ -105,6 +105,63 @@ public class ReferenceRangeRefreshTests
                 CancellationToken.None));
     }
 
+    /// <summary>
+    /// A refreshed range is judged against the age the patient had when the
+    /// test was ordered.
+    /// </summary>
+    /// <remarks>
+    /// A patient returns to the laboratory years after the visit whose
+    /// result is being refreshed. The age of the patient on their most
+    /// recent visit is not the age they had on the visit that is refreshed,
+    /// and a range that was judged against it would re-point a historical
+    /// result at the band of the patient's present age — an infant's
+    /// haemoglobin judged against the band of an adult, and the report
+    /// printing the new limits as if they had always applied.
+    /// </remarks>
+    [Fact]
+    public async Task A_refresh_is_judged_against_the_age_of_the_visit_that_is_refreshed()
+    {
+        using var host = new ApplicationTestHost();
+
+        var patient = Patient.Create(
+            "A patient of two visits",
+            Sex.Female,
+            birthDate: new DateOnly(2025, 9, 1));
+
+        var firstVisit = TestData.CreateOrder(
+            patient,
+            requestDate: new DateTimeOffset(2026, 1, 15, 9, 0, 0, TimeSpan.Zero));
+
+        var firstTest = TestData.CreateOrderTest(firstVisit);
+
+        var secondVisit = TestData.CreateOrder(
+            patient,
+            requestDate: new DateTimeOffset(2045, 9, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var secondTest = TestData.CreateOrderTest(secondVisit);
+
+        host.Db.Seed(patient, firstVisit, firstTest, secondVisit, secondTest);
+        host.Db.Seed(CreateInfantBand(2), CreateAdultBand(3));
+
+        // The first visit: the patient is four months old, and the band of
+        // the infant applies.
+        var infant = await host.Sender.Send(
+            new GetReferenceRangeForPatientQuery(patient.Id.Value, 56, firstTest.Id),
+            CancellationToken.None);
+
+        Assert.Equal("Female 2 - 4 months", infant.RangeText);
+        Assert.Equal("Female 2 - 4 months", firstTest.ReferenceSnapshot!.Interval.RangeText);
+
+        // The second visit: the patient is twenty years old, and the band of
+        // the adult applies.
+        var adult = await host.Sender.Send(
+            new GetReferenceRangeForPatientQuery(patient.Id.Value, 56, secondTest.Id),
+            CancellationToken.None);
+
+        Assert.Equal("Female 18 - 45 years", adult.RangeText);
+        Assert.Equal("Female 18 - 45 years", secondTest.ReferenceSnapshot!.Interval.RangeText);
+    }
+
     private static (Patient Patient, OrderTest OrderTest) SeedOrder(
         ApplicationTestHost host)
     {
@@ -117,6 +174,32 @@ public class ReferenceRangeRefreshTests
 
         return (patient, orderTest);
     }
+
+    private static ReferenceRange CreateInfantBand(int id) =>
+        ReferenceRange.Create(
+            id,
+            56,
+            "Hgb",
+            11,
+            SexScope.Female,
+            AgeBand.Create(0m, 4m, AgeUnit.Months),
+            ReferenceInterval.Create(
+                lowLimit: 11m,
+                highLimit: 13m,
+                rangeText: "Female 2 - 4 months"));
+
+    private static ReferenceRange CreateAdultBand(int id) =>
+        ReferenceRange.Create(
+            id,
+            56,
+            "Hgb",
+            11,
+            SexScope.Female,
+            AgeBand.Create(18m, 45m, AgeUnit.Years),
+            ReferenceInterval.Create(
+                lowLimit: 12m,
+                highLimit: 15.5m,
+                rangeText: "Female 18 - 45 years"));
 
     private static ReferenceRange CreateRange(int id) =>
         ReferenceRange.Create(

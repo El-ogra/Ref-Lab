@@ -46,6 +46,18 @@ The product reads its configuration from `reflab.workstation.json`, a file
 placed **next to the application executable**. The file that ships with the
 product is a template without any credential:
 
+**Where the file is read from and written to.** The file is *read* from the
+folder of the application, and — when that folder holds no file — from the
+application data folder of the operator
+(`%APPDATA%\\RefLab\\reflab.workstation.json`). It is *written* to the
+folder of the application when that folder can be written, and to the folder
+of the operator when it cannot: a laboratory installs the product under
+Program Files, and that folder is writable by the administrators of the
+machine alone. A workstation installed there therefore keeps its profile in
+the folder of its own operator, and the laboratory is not unreachable
+because of a file that may not be written. A profile that cannot be cached
+never stops the laboratory from opening.
+
 ```json
 {
   "connectionString": "",
@@ -256,10 +268,13 @@ of the workstation. The log is a file:
 **The log path is discoverable from the application:** the *About* screen of
 the shell names it, and the support information file of §8 carries it.
 
-**Windows permissions:** the application does not restrict the log folder on
-Windows. After the first start, run this in PowerShell, signed in as the
-Windows user who runs Ref Lab (the folder keeps access for that user, the
-local administrators and the system):
+**Windows permissions:** the **server role** of the installer sets the
+permissions of the folder the profile names — the folder the log of the
+workstation is actually written to — and of the folder of the installation.
+The **client role** and the running application do not, so on a client
+workstation run this in PowerShell, signed in as the Windows user who runs
+Ref Lab (the folder keeps access for that user, the local administrators
+and the system):
 
 ```powershell
 icacls "$env:APPDATA\RefLab\logs" /inheritance:r /grant:r "${env:USERDOMAIN}\${env:USERNAME}:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
@@ -538,6 +553,29 @@ What was found is written into `reflab.workstation.json` and read back at
 the next start-up. The status strip of the workstation names the server and
 the database it is attached to.
 
+**The folder of the installation and the session of the installer.** The
+client role writes the installation record into the folder of the
+installation, and that folder is writable by the administrators of the
+machine alone when the laboratory installs the product under Program Files.
+The installer therefore measures the folder before it writes anything:
+
+- the folder can be written: the installation goes on, from an ordinary
+  prompt;
+- the folder cannot be written and the session is **elevated**: the
+  installation goes on;
+- the folder cannot be written and the session is **not** elevated: the
+  installation is **refused** with a message that names the folder and the
+  way out, and with a non-zero exit code. Nothing is left half-written.
+
+The connection profile of the operator is written into the application data
+folder of the operator when the folder of the installation cannot be
+written, so that the workstation finds the laboratory either way.
+
+**The log of the installation** is written to the application data folder of
+the operator, as `install-<moment>.log`, so that two installations are
+never written into one file and an ordinary client installation never has to
+write into Program Files.
+
 The environment variable `REFLAB_CONNECTION_STRING` still overrides the
 profile of the workstation, for the occasions when it is needed.
 
@@ -605,8 +643,14 @@ application, the media of SQL Server Express 2022, the installer of the .NET
 media of the product.
 
 ```powershell
-.\scripts\build_offline_package.ps1 -OutputPath C:\Package -PublishPath C:\RefLab\publish -SqlMediaPath C:\SQLEXPR_2022
+.\scripts\build_offline_package.ps1 -OutputPath C:\Package -PublishPath C:\RefLab\publish -SqlMediaPath C:\SQLEXPR_2022 -DotnetRuntimePath C:\dotnet-desktop-runtime-8.0.11-win-x64.exe
 ```
+
+Every argument of the command is **mandatory**: the script refuses to build
+a package whose prerequisites are missing, and it names the one that is
+missing. The **size of the package is stated** by the script — it is printed
+at the end of the run and written into `package-size.txt` of the package —
+so that the owner knows what the laboratory has to carry.
 
 The script writes `package-manifest.sha256`, which names every file of the
 package with its SHA-256 digest, and **the installer verifies the manifest
@@ -632,7 +676,7 @@ machine of the laboratory.
 
 | Artefact | Where |
 |---|---|
-| The version of the build | The status strip of the shell and the *About* screen. Build 0.2.0 carries this delivery. |
+| The version of the build | The status strip of the shell and the *About* screen. Build 0.3.0 carries this delivery. |
 | The release notes | `RefLab_Release_Notes_EN.md`, at the root of the repository. |
 | The support information | The *About* screen writes `reflab-support-<timestamp>.txt` into the documents folder of the operator: the version, the build date, the runtime, the culture, the laboratory database, the server, the path of the diagnostic log and the path of the configuration file. |
 

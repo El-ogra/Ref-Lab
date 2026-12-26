@@ -541,16 +541,33 @@ public sealed partial class CatalogueAdministrationViewModel : ViewModelBase
         }).ConfigureAwait(true);
     }
 
-    /// <summary>Creates a reference range.</summary>
+    /// <summary>
+    /// Creates a reference range.
+    /// </summary>
+    /// <remarks>
+    /// The range belongs to the test whose code is composed, and it carries
+    /// the name and the clinical sub-group of that test. The command used to
+    /// be sent with an empty name and the sub-group zero, which every
+    /// validation refused, so a range could never be created from the
+    /// screen.
+    /// </remarks>
     [RelayCommand]
     private async Task CreateReferenceRangeAsync()
     {
+        var test = TestDefinitions.FirstOrDefault(candidate => candidate.Code == NewRangeTestCode);
+
+        if (test is null)
+        {
+            ErrorMessage = UiText.Resolve("Msg.SelectTest");
+            return;
+        }
+
         await RunAsync(async () =>
         {
             var created = await _executor.SendAsync(new CreateReferenceRangeCommand(
                 NewRangeTestCode,
-                string.Empty,
-                0,
+                test.Name,
+                test.SubGroupCode,
                 NewRangeSexScope,
                 NewRangeAgeUnit,
                 NewRangeAgeFrom,

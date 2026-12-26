@@ -73,6 +73,16 @@ public sealed class GetPrintAuditTrailHandler
             throw new ForbiddenException(
                 "An operator must be signed in to read the print audit trail.");
         }
+        else if (!_currentUser.HasPermission(Permission.SearchPatients))
+        {
+            // The trail of one test names the documents issued for a case of
+            // the laboratory, and it carries the identifier of that case. An
+            // operator who may not open a case may not read the documents
+            // issued for it — the permission that governs the search of a
+            // patient governs the reading of its print history.
+            throw new ForbiddenException(
+                "The operation requires the 'SearchPatients' permission.");
+        }
 
         var query = _db.Set<PrintAudit>().AsQueryable();
 

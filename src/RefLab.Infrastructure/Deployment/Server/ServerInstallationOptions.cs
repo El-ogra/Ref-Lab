@@ -118,6 +118,23 @@ public sealed record ServerInstallationOptions
     /// workstation and not only in the mind of the installer.
     /// </param>
     /// <returns>The connection string of the laboratory database.</returns>
+    /// <remarks>
+    /// <para>
+    /// The instance is written <b>into the data source</b> — the address
+    /// followed by the backslash and the name of the instance — and not as a
+    /// keyword of the connection string.
+    /// </para>
+    /// <para>
+    /// There is no <c>Instance</c> keyword in the connection string of SQL
+    /// Server. <c>SqlConnectionStringBuilder</c> refuses it with
+    /// "Keyword not supported: 'instance'", and a connection string that
+    /// carries it cannot even be constructed — so every step of the server
+    /// role that opens the laboratory database would fail at the moment it
+    /// built its connection, after the engine was installed and the database
+    /// existed. The form written here is the form the product's own profile
+    /// writer uses and the form the connection string is read back from.
+    /// </para>
+    /// </remarks>
     public string LaboratoryConnectionString(string server) =>
-        $"Server={server};Instance={Instance};Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True";
+        $"Server={WorkstationProfileWriter.DataSourceOf(server, Instance)};Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True";
 }

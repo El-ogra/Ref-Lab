@@ -28,8 +28,9 @@ public sealed class FileLogger : ILogger
         logLevel != LogLevel.None && (!IsFromEntityFramework || logLevel >= LogLevel.Warning);
 
     // Entity Framework messages can carry record values and exception texts.
-    private bool IsFromEntityFramework =>
-        _category.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal);
+    // The rule is the shared one, so that every sink of the workstation
+    // obeys the same privacy decision.
+    private bool IsFromEntityFramework => LogPrivacy.IsSensitiveCategory(_category);
 
     /// <inheritdoc />
     public void Log<TState>(
@@ -50,7 +51,7 @@ public sealed class FileLogger : ILogger
 
         if (IsFromEntityFramework)
         {
-            message = $"Entity Framework event {eventId.Id} {eventId.Name}; details withheld";
+            message = LogPrivacy.Withhold(_category, eventId);
         }
 
         if (string.IsNullOrWhiteSpace(message) && exception is null)

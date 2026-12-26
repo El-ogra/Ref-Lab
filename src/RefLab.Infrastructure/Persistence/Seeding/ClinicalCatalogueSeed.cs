@@ -82,6 +82,28 @@ public sealed record ClinicalCatalogueSeed(
     public IReadOnlyList<SeedOutcome> Outcomes { get; init; } = Array.Empty<SeedOutcome>();
 
     /// <summary>
+    /// The physiological conditions the carried catalogue names.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A band that is qualified by a condition names that condition by its
+    /// code, and the code has to exist in the catalogue of the laboratory:
+    /// a band that names a condition the laboratory does not hold can never
+    /// be selected for a patient.
+    /// </para>
+    /// <para>
+    /// The condition carried forward is the one the pregnancy bands of the
+    /// catalogue name. The vocabulary of the conditions of the laboratory is
+    /// the laboratory's own — the reference system filtered the bands of an
+    /// analyte on the pregnancy or smoking state of the patient, but the
+    /// values it compared were never traced — so the code is carried as the
+    /// laboratory's own code and the laboratory adds the conditions it
+    /// needs from the catalogue administration.
+    /// </para>
+    /// </remarks>
+    public IReadOnlyList<SeedCondition> Conditions { get; init; } = Array.Empty<SeedCondition>();
+
+    /// <summary>
     /// Where the qualitative outcome vocabulary came from.
     /// </summary>
     /// <remarks>
@@ -242,6 +264,21 @@ public sealed record SeedReferenceRange(
     string? ReferenceRangeType,
     decimal? PregnancySmokingFactor,
     string? ConditionCode);
+
+/// <summary>
+/// A physiological condition of the laboratory.
+/// </summary>
+/// <param name="Id">The identity of the condition.</param>
+/// <param name="Code">The code a reference range or a patient names it by.</param>
+/// <param name="DisplayName">The name the laboratory displays for it.</param>
+/// <param name="IsActive">Whether the condition may still be assigned.</param>
+/// <param name="SortOrder">The position of the condition in the list.</param>
+public sealed record SeedCondition(
+    int Id,
+    string Code,
+    string DisplayName,
+    bool IsActive,
+    int SortOrder);
 
 /// <summary>A unit of measurement.</summary>
 public sealed record SeedUnit(int Id, string Name);

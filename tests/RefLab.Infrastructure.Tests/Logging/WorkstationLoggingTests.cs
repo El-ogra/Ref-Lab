@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Logging.Debug;
+using Microsoft.Extensions.Options;
 using RefLab.Infrastructure.Logging;
 
 namespace RefLab.Infrastructure.Tests.Logging;
@@ -15,6 +18,14 @@ namespace RefLab.Infrastructure.Tests.Logging;
 /// duration and its failure.
 /// </para>
 /// <para>
+/// The level of the console and of the debug output is set over the
+/// <b>provider</b>. A rule over a category would match a category that
+/// happens to be named "Console" or "Debug", and no category of the product
+/// is: every real category would then stay at the default level of the host,
+/// and the two sinks would carry every request of the laboratory — and, at
+/// the error level, the raw text of the exception that failed it.
+/// </para>
+/// <para>
 /// The guard is provider-independent and holds on every provider the harness
 /// runs on.
 /// </para>
@@ -22,25 +33,105 @@ namespace RefLab.Infrastructure.Tests.Logging;
 public sealed class WorkstationLoggingTests
 {
     /// <summary>
+    /// The level of the console and of the debug output is placed over the
+    /// provider and not over a category.
+    /// </summary>
+    /// <remarks>
+    /// A rule over a category would match a category that happens to be
+    /// named "Console" or "Debug", and no category of the product is: every
+    /// real category would then stay at the default level of the host, and
+    /// the two sinks would carry every request of the laboratory.
+    /// </remarks>
+    [Fact]
+    public void The_level_of_the_console_and_the_debug_output_is_placed_over_the_provider()
+    {
+        using var provider = BuildProvider(LogPath());
+
+        var rules = provider.GetRequiredService<IOptions<LoggerFilterOptions>>().Value.Rules;
+
+        // The rules of the old form are gone.
+        Assert.DoesNotContain(rules, candidate => candidate.CategoryName is "Console" or "Debug");
+    }
+
+    /// <summary>
+    /// The console and the debug output are held at the warning level.
+    /// </summary>
+    /// <remarks>
+    /// The rule is read back from the logging itself, so that the assertion
+    /// is about the rule that is in force and not about a category that
+    /// happens to be named after a provider.
+    /// </remarks>
+    [Fact]
+    public void The_console_and_the_debug_output_are_held_at_the_warning_level()
+    {
+        using var provider = BuildProvider(LogPath());
+
+        var rules = provider.GetRequiredService<IOptions<LoggerFilterOptions>>().Value.Rules;
+
+        foreach (var providerName in new[]
+                 {
+                     typeof(ConsoleLoggerProvider).FullName!,
+                     typeof(DebugLoggerProvider).FullName!,
+                 })
+        {
+            // The rule is placed over the provider and holds for every
+            // category of it: the category of the rule is empty.
+            Assert.Contains(
+                rules,
+                candidate => candidate.ProviderName == providerName && candidate.CategoryName is null);
+        }
+    }
+
+    /// <summary>
+    /// The Entity Framework records never reach the console or the debug
+    /// output.
+    /// </summary>
+    /// <remarks>
+    /// An Entity Framework record carries the values of the records it wrote.
+    /// The support log file withholds their text, and the other two sinks
+    /// cannot withhold it — so they carry none of them at all.
+    /// </remarks>
+    [Fact]
+    public void The_entity_framework_records_never_reach_the_console_or_the_debug_output()
+    {
+        using var provider = BuildProvider(LogPath());
+
+        var rules = provider.GetRequiredService<IOptions<LoggerFilterOptions>>().Value.Rules;
+
+        foreach (var providerName in new[]
+                 {
+                     typeof(ConsoleLoggerProvider).FullName!,
+                     typeof(DebugLoggerProvider).FullName!,
+                 })
+        {
+            // The Entity Framework records are excluded from the provider by
+            // a rule of their own.
+            Assert.Contains(
+                rules,
+                candidate => candidate.ProviderName == providerName &&
+                             candidate.CategoryName == LogPrivacy.EntityFrameworkCategory);
+        }
+    }
+
+    /// <summary>
     /// The console and the debug output carry the warnings and the errors,
     /// and nothing else.
     /// </summary>
     [Fact]
     public void The_console_and_the_debug_output_carry_the_warnings_and_the_errors_only()
     {
-        using var factory = BuildFactory(LogPath());
+        var captured = CaptureConsole(
+            LogPath(),
+            "RefLab.Application.Features.Reporting.PrintPatientInvoiceHandler",
+            logger =>
+            {
+                logger.LogInformation("a request of the laboratory");
 
-        foreach (var category in new[] { "Console", "Debug" })
-        {
-            var logger = factory.CreateLogger(category);
+                logger.LogWarning("a warning of the laboratory");
+            });
 
-            Assert.False(logger.IsEnabled(LogLevel.Trace));
-            Assert.False(logger.IsEnabled(LogLevel.Debug));
-            Assert.False(logger.IsEnabled(LogLevel.Information));
-            Assert.True(logger.IsEnabled(LogLevel.Warning));
-            Assert.True(logger.IsEnabled(LogLevel.Error));
-            Assert.True(logger.IsEnabled(LogLevel.Critical));
-        }
+        Assert.DoesNotContain("a request of the laboratory", captured, StringComparison.Ordinal);
+        Assert.Contains("a warning of the laboratory", captured, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -49,9 +140,10 @@ public sealed class WorkstationLoggingTests
     [Fact]
     public void The_support_log_file_carries_the_whole_trail()
     {
-        using var factory = BuildFactory(LogPath());
+        using var provider = BuildProvider(LogPath());
 
-        var logger = factory.CreateLogger("RefLab.Application.Features.Reporting.PrintPatientInvoiceHandler");
+        var logger = provider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("RefLab.Application.Features.Reporting.PrintPatientInvoiceHandler");
 
         Assert.True(logger.IsEnabled(LogLevel.Information));
         Assert.True(logger.IsEnabled(LogLevel.Warning));
@@ -72,9 +164,11 @@ public sealed class WorkstationLoggingTests
             File.Delete(path);
         }
 
-        using (var factory = BuildFactory(path))
+        using (var provider = BuildProvider(path))
         {
-            factory.CreateLogger("RefLab.Test").LogInformation("a record of the trail");
+            provider.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("RefLab.Test")
+                .LogInformation("a record of the trail");
         }
 
         Assert.True(File.Exists(path));
@@ -111,15 +205,82 @@ public sealed class WorkstationLoggingTests
         Assert.DoesNotContain("patient identifier", text, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A patient identifier reaches none of the three sinks.
+    /// </summary>
+    /// <remarks>
+    /// The exception of the Entity Framework can carry the identifier of the
+    /// record it is about. The support log file withholds the text of the
+    /// record, and the console and the debug output carry none of them — so
+    /// the identifier reaches none of the three.
+    /// </remarks>
+    [Fact]
+    public void A_patient_identifier_reaches_none_of_the_three_sinks()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "RefLab-LoggingTests", "privacy.log");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+
+        var captured = CaptureConsole(
+            path,
+            "Microsoft.EntityFrameworkCore.Commands.CommandLogger",
+            logger => logger.LogError("Patient '3f2b9c1e' was not found"));
+
+        var text = File.ReadAllText(path);
+
+        Assert.Contains("details withheld", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("3f2b9c1e", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("3f2b9c1e", captured, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Writes to the console and returns what it carried.
+    /// </summary>
+    /// <param name="logPath">The file the support log is written to.</param>
+    /// <param name="category">The category of the record.</param>
+    /// <param name="write">What is written.</param>
+    /// <returns>What the console carried.</returns>
+    /// <remarks>
+    /// The console writes its records on a background thread, so the factory
+    /// is closed — and the records flushed — before the capture is read.
+    /// </remarks>
+    private static string CaptureConsole(string logPath, string category, Action<ILogger> write)
+    {
+        var original = Console.Out;
+
+        var captured = new StringWriter();
+
+        Console.SetOut(captured);
+
+        try
+        {
+            using (var provider = BuildProvider(logPath))
+            {
+                write(provider.GetRequiredService<ILoggerFactory>().CreateLogger(category));
+            }
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        return captured.ToString();
+    }
+
     private static string LogPath() =>
         Path.Combine(Path.GetTempPath(), "RefLab-LoggingTests", "reflab.log");
 
-    private static ILoggerFactory BuildFactory(string logPath)
+    private static ServiceProvider BuildProvider(string logPath)
     {
         var services = new ServiceCollection();
 
         services.AddLogging(builder => builder.AddWorkstationLogging(logPath));
 
-        return services.BuildServiceProvider().GetRequiredService<ILoggerFactory>();
+        return services.BuildServiceProvider();
     }
 }

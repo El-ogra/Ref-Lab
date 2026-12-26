@@ -40,6 +40,20 @@ namespace RefLab.Presentation.Navigation;
 /// desk — does carry <see cref="Permission.SearchPatients"/>, and the
 /// reception desk is gated by it.
 /// </para>
+/// <para>
+/// <b>The audit screen is a deliberate exception of the same kind, and it
+/// is a deliberate one.</b> The screen carries the attendance of the
+/// operators, which every operator records for themselves at the beginning
+/// and at the end of a shift, and gating the screen would take that away
+/// from the bench. The two records the screen discloses about the whole
+/// laboratory — the print audit of every document the laboratory has issued
+/// and the attendance register of every operator — are refused in the
+/// handler that serves them, by the permission that governs them, so that
+/// the data is never disclosed to an operator who may not see it. The
+/// refusal of the screen-level gate would not have protected anything that
+/// the refusal of the request does not already protect, and it would have
+/// removed a function the laboratory uses every day.
+/// </para>
 /// </remarks>
 public static class ScreenPermissionRegistry
 {

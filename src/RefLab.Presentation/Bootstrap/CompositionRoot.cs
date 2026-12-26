@@ -118,7 +118,7 @@ public static class CompositionRoot
         builder.Services.AddSingleton<IUiCultureService>(culture);
         builder.Services.AddSingleton(new WorkstationPaths(
             LogPathOf(configuration),
-            Path.Combine(AppContext.BaseDirectory, WorkstationConfiguration.FileName)));
+            WorkstationProfilePaths.ReadPath() ?? WorkstationProfilePaths.Primary));
 
         builder.Services.AddSingleton<WorkstationDatabase>(new WorkstationDatabase(
             WorkstationConfiguration.DatabaseNameOf(resolved),
@@ -211,9 +211,30 @@ public static class CompositionRoot
             configuration.LaboratoryName,
             configuration.CurrencyCode ?? "EGP");
 
-        var path = Path.Combine(AppContext.BaseDirectory, WorkstationConfiguration.FileName);
-
-        WorkstationProfileWriter.Write(profile, path);
+        // The profile is cached, so that the next start-up reads the address
+        // back instead of asking the network again. The cache is written to
+        // the folder of the application when that folder can be written, and
+        // to the application data folder of the operator when it cannot — a
+        // workstation installed under Program Files cannot write into the
+        // folder of the application, and the laboratory must not become
+        // unreachable because of a file that may not be written.
+        //
+        // A cache that cannot be written is not a failure of the start-up:
+        // the laboratory was found and the connection string was resolved,
+        // so the laboratory opens and the address is asked for again on the
+        // next start.
+        try
+        {
+            WorkstationProfileWriter.Write(profile, WorkstationProfilePaths.Preferred());
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The address of the laboratory is resolved either way.
+        }
+        catch (IOException)
+        {
+            // The address of the laboratory is resolved either way.
+        }
 
         return profile.ConnectionString!;
     }
